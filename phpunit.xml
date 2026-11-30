@@ -13,6 +13,9 @@
         <testsuite name="BBNIHS-Integration">
             <directory>tests/Integration</directory>
         </testsuite>
+        <testsuite name="BBNIHS-Security">
+            <directory>tests/Security</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

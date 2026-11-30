@@ -78,7 +78,9 @@ function db_start( $show_error = true )
                 // school schema on the shared Supabase DB.
                 // search_path MUST lead with the school schema or unqualified
                 // queries fail with "relation does not exist".
-                $connectstring .= " options='--search_path=kerrfairtex,public'";
+                // Use the "-c name=value" form: some PostgreSQL server builds
+                // (e.g. Termux/Android) reject the "--name=value" form.
+                $connectstring .= " options='-c search_path=kerrfairtex,public'";
 
 		if ( $DatabasePassword !== '' )
 		{

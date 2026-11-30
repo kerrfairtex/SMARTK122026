@@ -434,7 +434,7 @@ if ( empty( $_SESSION['STAFF_ID'] )
 
 	PopTable(
 		'header',
-		_( 'BATU-BATU NIHS LOGIN' )
+		_( 'BBNHS SIS LOGIN' )
 	);
 
 	if ( isset( $_REQUEST['reason'] ) )

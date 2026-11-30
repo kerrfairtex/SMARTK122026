@@ -47,7 +47,7 @@ switch ( $_REQUEST['modfunc'] ) {
                 // Online applications are reviewed in the staff dashboard. Relative
                 // link: this page is served from the site root as Modules.php.
                 echo '<div style="padding:0.75rem 1rem;background:#f0f9ff;border-bottom:1px solid #bae6fd;font-size:0.9rem;">';
-                echo '<strong>BBNIHS Enrollment Applications:</strong> ';
+                echo '<strong>BBNHS Enrollment Applications:</strong> ';
                 echo '<a href="dashboard.php" style="color:#1d4ed8;text-decoration:none;font-weight:600;">View Application Queue &rarr;</a> &middot; ';
                 echo '<a href="dashboard.php?view=students" style="color:#1d4ed8;text-decoration:none;font-weight:600;">Enrolled Students &rarr;</a>';
                 echo '</div>';

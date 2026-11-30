@@ -60,7 +60,7 @@ final class Config
 
         return new self([
             'app' => [
-                'name'         => 'SmartCampus K-12 / BBNIHS',
+                'name'         => 'BBNHS Student Information System',
                 'theme'        => $theme,
                 'default_syear'=> (int)$syear,
                 'locale'       => 'en_US.utf8',

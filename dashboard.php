@@ -213,7 +213,7 @@ tr:last-child td{border-bottom:none}
       <div class="eyebrow">Students &middot; <?php echo $syear_label; ?></div>
       <div class="title-row">
         <h1 class="page-title disp"><?php echo $role === 'admin' ? 'Enrolled Students' : 'My Students'; ?></h1>
-        <a class="btn-link" href="Modules.php?modname=Students/Student.php&amp;search_modfunc=list">Full student records in RosarioSIS &rarr;</a>
+        <a class="btn-link" href="Modules.php?modname=Students/Student.php&amp;search_modfunc=list">Full student records &rarr;</a>
       </div>
 
       <div class="stats" id="stats"></div>

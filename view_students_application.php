@@ -28,14 +28,77 @@ if (isset($_SESSION['STAFF_ID']) && in_array($_SESSION['PROFILE'] ?? '', ['admin
     exit;
 }
 
+/**
+ * Client IP, as RosarioSIS core login does (index.php): the first
+ * X-Forwarded-For entry when it is a valid IP (Render runs behind a proxy),
+ * else REMOTE_ADDR. It can be forged, so bans also count per username.
+ */
+function staff_login_client_ip(): string
+{
+    $forwarded = trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
+
+    return filter_var($forwarded, FILTER_VALIDATE_IP) ? $forwarded : (string)($_SERVER['REMOTE_ADDR'] ?? '');
+}
+
+/**
+ * Too many failed logins in the last 10 minutes, from this IP + browser or
+ * for this username. Shares access_log and the FAILED_LOGIN_LIMIT setting
+ * with the core login, so attempts on either page count together.
+ */
+function staff_login_is_banned($conn, string $ip, string $user_agent, string $username): bool
+{
+    $limit = (int)Config('FAILED_LOGIN_LIMIT') ?: 30;
+
+    $result = pg_query_params(
+        $conn,
+        "SELECT
+            COUNT(*) FILTER (WHERE status = 'B' AND ip_address = $1 AND user_agent = $2) AS banned,
+            COUNT(*) FILTER (WHERE (status IS NULL OR status = 'B') AND ip_address = $1 AND user_agent = $2) AS by_client,
+            COUNT(*) FILTER (WHERE (status IS NULL OR status = 'B') AND UPPER(username) = UPPER($3)) AS by_username
+        FROM access_log
+        WHERE created_at > CURRENT_TIMESTAMP - INTERVAL '10 minutes'",
+        [$ip, $user_agent, $username]
+    );
+    $counts = $result ? pg_fetch_assoc($result) : false;
+
+    // Fail closed: if the check itself fails, do not allow unlimited guesses.
+    if (!$counts) {
+        return true;
+    }
+
+    return (int)$counts['banned'] > 0
+        || (int)$counts['by_client'] >= $limit
+        || (int)$counts['by_username'] >= $limit;
+}
+
+/**
+ * Record the attempt in access_log (Users > Access Log), like the core login.
+ * Status: 'Y' success, NULL failed, 'B' banned.
+ */
+function staff_login_record($conn, string $username, string $profile, string $ip, string $user_agent, ?string $status): void
+{
+    pg_query_params(
+        $conn,
+        'INSERT INTO access_log (syear, username, profile, ip_address, user_agent, status)
+        VALUES ($1, $2, $3, $4, $5, $6)',
+        [Config('SYEAR'), mb_substr($username, 0, 100), $profile, $ip, $user_agent, $status]
+    );
+}
+
 $login_error = '';
+
+// One message for unknown user and wrong password, so usernames can't be probed.
+const STAFF_LOGIN_FAILED = 'Invalid username or password.';
 
 // Handle login form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['username'], $_POST['password'])) {
     $username = trim((string)$_POST['username']);
     $password = (string)$_POST['password'];
 
-    if ($username === '' || $password === '') {
+    if (empty($_SESSION['token']) || !hash_equals($_SESSION['token'], (string)($_POST['token'] ?? ''))) {
+        // Missing or stale CSRF token: not a guess, so not counted as a failed login.
+        $login_error = 'Your session expired. Please sign in again.';
+    } elseif ($username === '' || $password === '') {
         $login_error = 'Please enter both username and password.';
     } else {
         try {
@@ -44,45 +107,71 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['username'], $_POST['p
                 throw new Exception('Database unavailable');
             }
 
-            // Check credentials against staff table — only admin and teacher profiles allowed
+            $ip = staff_login_client_ip();
+            $user_agent = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+
+            $banned = staff_login_is_banned($conn, $ip, $user_agent, $username);
+
+            if ($banned) {
+                staff_login_record($conn, $username, '', $ip, $user_agent, 'B');
+                $login_error = 'Too many failed login attempts. Please try again in 10 minutes.';
+            }
+
+            // Admin and teacher accounts of the current school year only, like the core login.
             $sql = "SELECT s.STAFF_ID, s.USERNAME, s.PASSWORD, s.PROFILE
                     FROM staff s
                     WHERE UPPER(s.USERNAME) = UPPER($1)
+                    AND s.SYEAR = $2
                     AND s.PROFILE IN ('admin', 'teacher')";
-            $result = pg_query_params($conn, $sql, [$username]);
+            $result = $banned ? false : pg_query_params($conn, $sql, [$username, Config('SYEAR')]);
             $staff = $result ? pg_fetch_assoc($result) : false;
 
-            if (!$staff) {
-                $login_error = 'Invalid credentials or insufficient permissions.';
+            // Verify password using RosarioSIS-compatible hash verification
+            $pwd = $staff ? ($staff['PASSWORD'] ?? $staff['password'] ?? '') : '';
+            $verified = $staff && $pwd !== '' && (function_exists('match_password')
+                ? match_password($pwd, $password)
+                : hash_equals($pwd, crypt($password, $pwd)));
+
+            if ($banned) {
+                // Message set above; the password is not checked while banned.
+            } elseif (!$verified) {
+                staff_login_record($conn, $username, '', $ip, $user_agent, null);
+                pg_query_params(
+                    $conn,
+                    'UPDATE staff SET failed_login = COALESCE(failed_login, 0) + 1
+                    WHERE UPPER(username) = UPPER($1) AND syear = $2',
+                    [$username, Config('SYEAR')]
+                );
+                $login_error = STAFF_LOGIN_FAILED;
             } else {
-                // Verify password using RosarioSIS-compatible hash verification
-                $pwd = $staff['PASSWORD'] ?? $staff['password'] ?? '';
-                $verified = function_exists('match_password')
-                    ? match_password($pwd, $password)
-                    : (crypt($password, $pwd) === $pwd);
-                if ($verified) {
-                    session_regenerate_id(true);
-                    $staffId = $staff['STAFF_ID'] ?? $staff['staff_id'] ?? $staff['STAFFID'] ?? null;
-                    $_SESSION['STAFF_ID'] = $staffId ? (int)$staffId : 0;
-                    $_SESSION['USERNAME'] = $staff['USERNAME'] ?? $staff['username'] ?? '';
-                    $_SESSION['PROFILE'] = $staff['PROFILE'] ?? $staff['profile'] ?? '';
-                    $_SESSION['LAST_LOGIN'] = date('Y-m-d H:i:s');
-                    $_SESSION['FAILED_LOGIN'] = null;
+                $profile = (string)($staff['PROFILE'] ?? $staff['profile'] ?? '');
+                staff_login_record($conn, $username, $profile, $ip, $user_agent, 'Y');
+                session_regenerate_id(true);
+                $staffId = $staff['STAFF_ID'] ?? $staff['staff_id'] ?? $staff['STAFFID'] ?? null;
+                $_SESSION['STAFF_ID'] = $staffId ? (int)$staffId : 0;
+                $_SESSION['USERNAME'] = $staff['USERNAME'] ?? $staff['username'] ?? '';
+                $_SESSION['PROFILE'] = $profile;
+                $_SESSION['LAST_LOGIN'] = date('Y-m-d H:i:s');
+                $_SESSION['FAILED_LOGIN'] = null;
 
-                    // Ensure school context is available
-                    if (!isset($_SESSION['UserSchool'])) {
-                        $_SESSION['UserSchool'] = DBGetOne("SELECT id FROM schools LIMIT 1");
-                    }
-                    if (!isset($_SESSION['UserSyear'])) {
-                        $_SESSION['UserSyear'] = Config('SYEAR');
-                    }
+                pg_query_params(
+                    $conn,
+                    'UPDATE staff SET last_login = CURRENT_TIMESTAMP, failed_login = NULL
+                    WHERE staff_id = $1',
+                    [$_SESSION['STAFF_ID']]
+                );
 
-                    // Redirect to dashboard
-                    header('Location: dashboard.php');
-                    exit;
-                } else {
-                    $login_error = 'Invalid username or password.';
+                // Ensure school context is available
+                if (!isset($_SESSION['UserSchool'])) {
+                    $_SESSION['UserSchool'] = DBGetOne("SELECT id FROM schools LIMIT 1");
                 }
+                if (!isset($_SESSION['UserSyear'])) {
+                    $_SESSION['UserSyear'] = Config('SYEAR');
+                }
+
+                // Redirect to dashboard
+                header('Location: dashboard.php');
+                exit;
             }
         } catch (Exception $e) {
             $login_error = 'Login temporarily unavailable. Please try again.';
@@ -243,6 +332,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['username'], $_POST['p
     <?php endif; ?>
 
     <form method="post" autocomplete="off">
+      <input type="hidden" name="token" value="<?= htmlspecialchars($_SESSION['token'] ?? '', ENT_QUOTES) ?>">
       <div class="field">
         <label for="username">Username</label>
         <input type="text" id="username" name="username" required autofocus autocomplete="username">

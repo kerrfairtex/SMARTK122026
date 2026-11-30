@@ -1,7 +1,7 @@
 <?php
 /**
- * EnrollmentShell.inc.php — dev-mode include. See PortalShell.inc.php
- * for the CSP production note.
+ * EnrollmentShell.inc.php — outputs the enrollment.html fragment.
+ * See PortalShell.inc.php.
  */
 ?>
 <div id="smartcampus-root">

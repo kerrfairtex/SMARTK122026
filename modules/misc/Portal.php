@@ -122,9 +122,12 @@ echo ErrorMessage( $warning, 'warning' );
   */
 if ( ! function_exists( 'renderKPICard' ) )
 {
-	function renderKPICard( $label, $value, $icon = '', $trend = '', $value_class = '', $ring_percent = null )
+	function renderKPICard( $label, $value, $icon = '', $trend = '', $value_class = '', $ring_percent = null, $href = '' )
 	{
-		echo '<div class="sc-kpi-card">';
+		// A card with $href is a link to the page behind the number.
+		echo $href ?
+			'<a class="sc-kpi-card sc-kpi-card--link" href="' . URLEscape( $href ) . '">' :
+			'<div class="sc-kpi-card">';
 		echo '  <div class="sc-kpi-header">';
 		echo '    <div class="sc-kpi-icon">' . $icon . '</div>';
 		if ( $trend )
@@ -150,7 +153,7 @@ if ( ! function_exists( 'renderKPICard' ) )
 			echo '    </div>';
 		}
 		echo '  </div>';
-		echo '</div>';
+		echo $href ? '</a>' : '</div>';
 	}
 }
 
@@ -237,7 +240,7 @@ echo '<div class="sc-kpi-grid">';
 if ( User( 'PROFILE' ) === 'admin' )
 {
 	$att_today = getTodayAttendanceRate( UserSchool() );
-	renderKPICard( 'Enrolled Students', getEnrollCount( UserSchool(), UserSyear() ), '👥', 'Active', 'sc-val-enrolled' );
+	renderKPICard( 'Enrolled Students', getEnrollCount( UserSchool(), UserSyear() ), '👥', 'Active', 'sc-val-enrolled', null, 'Modules.php?modname=SmartCampus/StudentList.php' );
 	renderKPICard( 'Attendance Today', $att_today . '%', '📅', 'Daily Rate', 'sc-val-attendance', $att_today );
 }
 elseif ( User( 'PROFILE' ) === 'teacher' )

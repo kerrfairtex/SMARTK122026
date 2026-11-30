@@ -691,7 +691,7 @@ function Warehouse( $mode )
 
 			// @since 12.3 Cache killer: use file last modified time hash instead of RosarioSIS version
 			$stylesheet_css_hash = hash( 'adler32', filemtime( $stylesheet_css ) );
-			$title = 'Batu-Batu NIHS — Student Information System';
+			$title = 'BBNHS Student Information System';
 			if ( $_ROSARIO['page'] === 'modules' && ! empty( $_ROSARIO['ProgramLoaded'] ) )
 			{
 				$title = ParseMLField( Config( 'TITLE' ) );

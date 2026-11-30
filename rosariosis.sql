@@ -2274,8 +2274,8 @@ INSERT INTO attendance_codes VALUES (NEXTVAL('attendance_codes_id_seq'), 2026, 1
 
 INSERT INTO config VALUES (0, 'LOGIN', 'No');
 INSERT INTO config VALUES (0, 'VERSION', '12.9.2');
-INSERT INTO config VALUES (0, 'TITLE', 'BATU-BATU National High School');
-INSERT INTO config VALUES (0, 'NAME', 'BBNIHS');
+INSERT INTO config VALUES (0, 'TITLE', 'Batu-Batu National High School');
+INSERT INTO config VALUES (0, 'NAME', 'BBNHS SIS');
 INSERT INTO config VALUES (0, 'MODULES', 'a:14:{s:12:"School_Setup";b:1;s:8:"Students";b:1;s:5:"Users";b:1;s:10:"Scheduling";b:1;s:6:"Grades";b:1;s:10:"Attendance";b:1;s:11:"Eligibility";b:1;s:10:"Discipline";b:1;s:10:"Accounting";b:1;s:15:"Student_Billing";b:1;s:12:"Food_Service";b:1;s:9:"Resources";b:1;s:6:"Custom";b:1;s:11:"SmartCampus";b:1;}');
 INSERT INTO config VALUES (0, 'PLUGINS', 'a:2:{s:23:"Content_Security_Policy";b:1;s:6:"Moodle";b:0;}');
 INSERT INTO config VALUES (0, 'THEME', 'FlatSIS');

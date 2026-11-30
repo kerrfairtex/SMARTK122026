@@ -19,7 +19,7 @@ header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
       "@context": "https://schema.org",
       "@type": "School",
       "name": "Batu-Batu National High School",
-      "alternateName": "BBNIHS",
+      "alternateName": "BBNHS",
       "description": "A public K-12 national high school in Panglima Sugala, Tawi-Tawi, BARMM, serving the Batu-Batu community since 1982.",
       "url": "https://smartcampk12.onrender.com/",
       "telephone": "(062) 992-4151",
@@ -1531,8 +1531,8 @@ img[width], img[height] {
          checkbox-toggled. -->
     <nav class="top-nav" aria-label="Primary">
         <a href="#home" class="top-nav__brand">
-            <img src="assets/images/BATUBATULOGO20261111111.jpg" class="nav-logo" alt="BBNIHS Logo" style="vertical-align:middle;margin-right:8px;">
-            BBNIHS
+            <img src="assets/images/BATUBATULOGO20261111111.jpg" class="nav-logo" alt="BBNHS Logo" style="vertical-align:middle;margin-right:8px;">
+            BBNHS
         </a>
 
         <input type="checkbox" id="navToggle" class="top-nav__toggle-input" aria-label="Toggle navigation menu">
@@ -1738,12 +1738,12 @@ img[width], img[height] {
                         <figcaption>An aerial view of the surrounding coastal community, showing the stilt-house architecture typical of Tawi-Tawi.</figcaption>
                     </figure>
                     <figure>
-                        <img src="assets/images/Batu-batu3_full.jpeg" alt="BBNIHS classroom or activity room with learners during a school event, tropical ceiling fans visible." loading="lazy" width="720" height="405" >
-                        <figcaption>A BBNIHS classroom or activity room during a school event.</figcaption>
+                        <img src="assets/images/Batu-batu3_full.jpeg" alt="BBNHS classroom or activity room with learners during a school event, tropical ceiling fans visible." loading="lazy" width="720" height="405" >
+                        <figcaption>A BBNHS classroom or activity room during a school event.</figcaption>
                     </figure>
                     <figure>
-                        <img src="assets/images/Batu-batu4_full.jpeg" alt="Group photo of BBNIHS learners in a school setting." loading="lazy" width="640" height="480" >
-                        <figcaption>A BBNIHS learner group photo, taken on campus.</figcaption>
+                        <img src="assets/images/Batu-batu4_full.jpeg" alt="Group photo of BBNHS learners in a school setting." loading="lazy" width="640" height="480" >
+                        <figcaption>A BBNHS learner group photo, taken on campus.</figcaption>
                     </figure>
                 </div>
 <div class="gallery-toggle-wrapper">
@@ -1761,27 +1761,27 @@ img[width], img[height] {
                     </figure>
                     <figure>
                         <img src="assets/images/bbnihs-graduation.jpeg" alt="School event photo," loading="lazy" width="640" height="480" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Filename suggests a graduation ceremony. <em>To confirm: which batch and date, and is the venue the BBNIHS gym or another location?</em></p>
+                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Filename suggests a graduation ceremony. <em>To confirm: which batch and date, and is the venue the BBNHS gym or another location?</em></p>
                     </figure>
                     <figure>
                         <img src="assets/images/bbnihs-legacy.jpg" alt="School event photo," loading="lazy" width="554" height="554" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Filename suggests a legacy / alumni event. <em>To confirm: which alumni batch, and is the photo BBNIHS-specific?</em></p>
+                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Filename suggests a legacy / alumni event. <em>To confirm: which alumni batch, and is the photo BBNHS-specific?</em></p>
                     </figure>
                     <figure>
                         <img src="assets/images/bbnihs-scholarship.jpeg" alt="School event photo," loading="lazy" width="738" height="415" >
                                                 <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Filename suggests a scholarship / awards event. <em>To confirm: which scholarship program and school year?</em></p>
                     </figure>
                     <figure>
-                        <img src="assets/images/bbnihs-staff.jpeg" alt="BBNIHS faculty and staff group photo." loading="lazy" width="720" height="405" >
-                        <figcaption>BBNIHS faculty and staff group photo (vision-verified). Individual names are listed in the faculty directory, pending confirmation from the school registrar.</figcaption>
+                        <img src="assets/images/bbnihs-staff.jpeg" alt="BBNHS faculty and staff group photo." loading="lazy" width="720" height="405" >
+                        <figcaption>BBNHS faculty and staff group photo (vision-verified). Individual names are listed in the faculty directory, pending confirmation from the school registrar.</figcaption>
                     </figure>
                     <figure>
                         <img src="assets/images/classroom1.jpeg" alt="Classroom photo," loading="lazy" width="800" height="533" >
-                                                <p>Classroom interior. <em>To confirm: which grade level and subject, and is this BBNIHS or another school?</em></p>
+                                                <p>Classroom interior. <em>To confirm: which grade level and subject, and is this BBNHS or another school?</em></p>
                     </figure>
                     <figure>
                         <img src="assets/images/classroom2.jpeg" alt="Classroom photo," loading="lazy" width="480" height="640" >
-                                                <p>Classroom interior. <em>To confirm: which grade level and subject, and is this BBNIHS or another school?</em></p>
+                                                <p>Classroom interior. <em>To confirm: which grade level and subject, and is this BBNHS or another school?</em></p>
                     </figure>
                     <figure>
                         <img src="assets/images/img-01.jpeg" alt="School photo, awaiting confirmation." loading="lazy" width="554" height="554" >
@@ -1817,7 +1817,7 @@ img[width], img[height] {
                     </figure>
                     <figure>
                         <img src="assets/images/img-campus.jpg" alt="Campus photo, awaiting confirmation." loading="lazy" width="1600" height="1200" >
-                                                <p>Filename suggests a campus shot. <em>To confirm: is this BBNIHS or another school, and is the date recent?</em></p>
+                                                <p>Filename suggests a campus shot. <em>To confirm: is this BBNHS or another school, and is the date recent?</em></p>
                     </figure>
                     <figure>
                         <img src="assets/images/img-education.jpg" alt="Education photo, awaiting confirmation." loading="lazy" width="1600" height="1066" >
@@ -1837,7 +1837,7 @@ img[width], img[height] {
                     </figure>
                     <figure>
                         <img src="assets/images/img-campus-small.jpg" alt="Campus photo, awaiting confirmation." loading="lazy" width="1600" height="1200" >
-                                                <p>Filename suggests a campus shot. <em>To confirm: is this BBNIHS or another school, and is the date recent? (Awaiting vision verification before final caption.)</em></p>
+                                                <p>Filename suggests a campus shot. <em>To confirm: is this BBNHS or another school, and is the date recent? (Awaiting vision verification before final caption.)</em></p>
                     </figure>
                 </div>
 </div>
@@ -1860,7 +1860,7 @@ img[width], img[height] {
                     </li>
                     <li class="history-timeline__item reveal">
                         <p class="history-timeline__year">Pre-1979</p>
-                        <p class="history-timeline__text">Batu-Batu itself served as the provincial capital of Tawi-Tawi before the seat of provincial government was transferred to Bongao in 1979. The school is therefore older than the conversion to a national high school in 1982, and predates the post-1979 provincial reorganization. This is part of why the community context of BBNIHS includes both the local (Batu-Batu, the former capital) and the provincial (Tawi-Tawi, the southernmost province) layers.</p>
+                        <p class="history-timeline__text">Batu-Batu itself served as the provincial capital of Tawi-Tawi before the seat of provincial government was transferred to Bongao in 1979. The school is therefore older than the conversion to a national high school in 1982, and predates the post-1979 provincial reorganization. This is part of why the community context of BBNHS includes both the local (Batu-Batu, the former capital) and the provincial (Tawi-Tawi, the southernmost province) layers.</p>
                     </li>
                     <li class="history-timeline__item reveal">
                         <p class="history-timeline__year">Today</p>

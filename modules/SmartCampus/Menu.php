@@ -17,6 +17,7 @@ $menu['SmartCampus']['admin'] = [
 	'title'   => _( 'SmartCampus' ),
 	'default' => 'SmartCampus/SmartCampus.php',
 	'SmartCampus/SmartCampus.php'      => _( 'Portal' ),
+	'SmartCampus/StudentList.php'      => _( 'Student List' ),
 	1 => _( 'Enrollment' ),
 	'SmartCampus/Enrollment.php'       => _( 'Enrollment List' ),
 	2 => _( 'Attendance' ),
@@ -29,6 +30,7 @@ $menu['SmartCampus']['teacher'] = [
 	'title'   => _( 'SmartCampus' ),
 	'default' => 'SmartCampus/SmartCampus.php',
 	'SmartCampus/SmartCampus.php'      => _( 'Portal' ),
+	'SmartCampus/StudentList.php'      => _( 'Student List' ),
 	'SmartCampus/TakeAttendance.php'   => _( 'Take Attendance' ),
 ] + issetVal( $menu['SmartCampus']['teacher'], [] );
 

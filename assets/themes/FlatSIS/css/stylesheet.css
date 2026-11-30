@@ -2381,3 +2381,15 @@ template {
 .sizep2 {
 	font-size: 17px
 }
+
+/* Portal card that links to the page behind its number (Enrolled Students). */
+a.sc-kpi-card--link{display:flex;flex-direction:column;color:inherit;text-decoration:none}
+a.sc-kpi-card--link:focus-visible{outline:3px solid #0D8A92;outline-offset:2px}
+
+/* SmartCampus > Student List. 44px touch targets; table scrolls sideways on phones. */
+.sc-student-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;margin:8px 0 16px}
+.sc-student-filters label{display:flex;flex-direction:column;gap:4px}
+.sc-student-filters input,.sc-student-filters select,.sc-student-filters a,.sc-student-pages a{min-height:44px}
+.sc-student-filters a,.sc-student-pages a{display:inline-flex;align-items:center}
+.sc-student-table-wrap{overflow-x:auto}
+.sc-student-pages{display:flex;align-items:center;gap:16px;margin:16px 0}

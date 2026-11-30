@@ -523,9 +523,11 @@ function SmartCampusEnrollApplication( $conn, int $application_id ): array
 /**
  * Students actively enrolled in the current school and year.
  *
+ * @param int $section_id Advisory course period (section) to filter on; 0 for all.
+ *
  * @return array Rows, totals and the grade levels for the filter.
  */
-function SmartCampusListStudents( $conn, string $search, int $grade_id, int $page, int $per_page, int $teacher_id = 0 ): array
+function SmartCampusListStudents( $conn, string $search, int $grade_id, int $page, int $per_page, int $teacher_id = 0, int $section_id = 0 ): array
 {
 	$context = SmartCampusSchoolContext( $conn );
 	$per_page = min( 50, max( 1, $per_page ) );
@@ -549,6 +551,16 @@ function SmartCampusListStudents( $conn, string $search, int $grade_id, int $pag
 	{
 		$params[] = $grade_id;
 		$where .= ' AND se.grade_id = $' . count( $params );
+	}
+
+	if ( $section_id > 0 )
+	{
+		$params[] = $section_id;
+		$where .= ' AND EXISTS (
+			SELECT 1 FROM schedule sec
+			WHERE sec.student_id = s.student_id AND sec.course_period_id = $' . count( $params ) . '
+			AND (sec.end_date IS NULL OR sec.end_date >= CURRENT_DATE)
+		)';
 	}
 
 	// Teachers only see students currently scheduled in one of their classes.
@@ -581,16 +593,24 @@ function SmartCampusListStudents( $conn, string $search, int $grade_id, int $pag
 	$total_pages = max( 1, (int) ceil( $total / $per_page ) );
 	$page = min( max( 1, $page ), $total_pages );
 
-	$list_params = array_merge( $params, [ $per_page, ( $page - 1 ) * $per_page ] );
+	$list_params = array_merge( $params, [ $per_page, ( $page - 1 ) * $per_page, SMARTCAMPUS_ADVISORY ] );
 	$n = count( $params );
 
 	$lrn_select = $lrn_column ? 's.' . pg_escape_identifier( $conn, $lrn_column ) : 'NULL';
 
+	// Section = the student's current Advisory class (see School Year Setup).
 	$result = pg_query_params(
 		$conn,
 		"SELECT s.student_id, s.first_name, s.middle_name, s.last_name, s.username,
 			" . $lrn_select . " AS lrn,
 			gl.title AS grade, se.start_date,
+			(SELECT cp.short_name FROM schedule sch
+				JOIN course_periods cp ON cp.course_period_id = sch.course_period_id
+				JOIN courses c ON c.course_id = cp.course_id
+				JOIN course_subjects cs ON cs.subject_id = c.subject_id
+				WHERE sch.student_id = s.student_id AND sch.syear = $1 AND cs.title = $" . ( $n + 3 ) . "
+				AND (sch.end_date IS NULL OR sch.end_date >= CURRENT_DATE)
+				ORDER BY sch.start_date DESC LIMIT 1) AS section,
 			(SELECT ref FROM enrollment_applications ea
 				WHERE ea.student_id = s.student_id ORDER BY ea.id DESC LIMIT 1) AS application_ref
 		" . $from . "
@@ -614,6 +634,7 @@ function SmartCampusListStudents( $conn, string $search, int $grade_id, int $pag
 			'username' => (string) $row['username'],
 			'lrn' => (string) $row['lrn'],
 			'grade' => (string) $row['grade'],
+			'section' => (string) $row['section'],
 			'enrolled_on' => (string) $row['start_date'],
 			'application_ref' => (string) $row['application_ref'],
 		];

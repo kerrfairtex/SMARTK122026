@@ -55,7 +55,7 @@ final class DataAccess
             \PDO::ATTR_EMULATE_PREPARES => false,
         ]);
         // search_path lives in the connection string options on libpq.
-        // Source: database.inc.php:80  --search_path=kerrfairtex,public
+        // Source: database.inc.php  options='-c search_path=kerrfairtex,public'
         $pdo->exec("SET search_path TO " . $db['search_path']);
         $this->pdo = $pdo;
         return $pdo;

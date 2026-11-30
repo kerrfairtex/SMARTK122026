@@ -7,13 +7,11 @@
  * by the time Modules.php reaches this include; Warehouse( 'footer' )
  * runs after Modules.php returns).
  *
- * readfile() here is a placeholder for local development so you can
- * iterate on client.html without touching PHP. For production, inline
- * client.html's <body> contents directly into this file (and move its
- * <style>/<script> blocks into assets/themes/.../stylesheet.css and
- * warehouse.js) so the page passes RosarioSIS's Content-Security-Policy
- * headers set in Warehouse.php — inline <script> tags will otherwise
- * be blocked once CSP is enforced (not just Report-Only).
+ * The *.html files are HTML fragments with no inline JavaScript: their
+ * scripts live in assets/js/csp/modules/smartcampus/ and read the page
+ * settings from <div id="smartcampus-boot" data-boot="...">, so the
+ * pages pass the Content Security Policy (Warehouse.php). Keep it that
+ * way: no inline <script> and no onclick="" attributes.
  *
  * @package SmartCampus
  * @since   1.0
@@ -24,7 +22,6 @@
 	$client_path = __DIR__ . '/../client.html';
 
 	if ( is_file( $client_path ) ) {
-		// Dev convenience only — see note above for production.
 		readfile( $client_path );
 	} else {
 		echo '<p>SmartCampus client.html not found at ' . AttrEscape( $client_path ) . '</p>';

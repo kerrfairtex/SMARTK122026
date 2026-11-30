@@ -38,17 +38,17 @@ switch ( $_REQUEST['modfunc'] ) {
                 $course_period_id = (int) UserCoursePeriod();
                 $period_id         = (int) ( $_REQUEST['period_id'] ?? 0 );
 
+                // Page settings for the SmartCampus scripts, as data (not an inline
+                // <script>) so the page passes the Content Security Policy.
                 ?>
-                <script>
-                        window.SMARTCAMPUS_BOOT = {
-                                schoolId: <?php echo (int) $school_id; ?>,
-                                syear: <?php echo (int) $syear; ?>,
-                                coursePeriodId: <?php echo $course_period_id; ?>,
-                                periodId: <?php echo $period_id; ?>,
-                                ajaxUrl: 'Modules.php?modname=SmartCampus/Ajax.php',
-                                token: '<?php echo AttrEscape( $_SESSION['token'] ); ?>'
-                        };
-                </script>
+                <div id="smartcampus-boot" hidden data-boot="<?php echo AttrEscape( json_encode( [
+                        'schoolId' => (int) $school_id,
+                        'syear' => (int) $syear,
+                        'coursePeriodId' => $course_period_id,
+                        'periodId' => $period_id,
+                        'ajaxUrl' => 'Modules.php?modname=SmartCampus/Ajax.php',
+                        'token' => $_SESSION['token'],
+                ] ) ); ?>"></div>
                 <?php
                 include 'includes/AttendanceShell.inc.php';
 

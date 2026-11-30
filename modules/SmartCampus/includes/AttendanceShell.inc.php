@@ -1,9 +1,7 @@
 <?php
 /**
- * AttendanceShell.inc.php — dev-mode include. See PortalShell.inc.php
- * for the CSP production note (applies here too): inline <script> in
- * the included HTML will be blocked once CSP is enforced, not just
- * Report-Only.
+ * AttendanceShell.inc.php — outputs the attendance.html fragment.
+ * See PortalShell.inc.php.
  */
 ?>
 <div id="smartcampus-root">

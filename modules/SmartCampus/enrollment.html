@@ -1,18 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<title>Enrollment — BBNHS</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@500;600&display=swap" rel="stylesheet">
+<!-- SmartCampus > Enrollment List
+     Fragment shown inside #smartcampus-root; scripts live in
+     assets/js/csp/modules/smartcampus/ so the page passes the Content Security Policy. -->
 <style>
-  :root{
+  #smartcampus-root{
     --ink:#16233F; --page:#F2F4F8; --card:#FFFFFF; --border:#E2E5EC;
     --text:#1B2333; --text-2:#63697A; --text-3:#9498A6; --coral:#D1573F; --coral-light:#FBE7E2;
     --gold-light:#F3E4C6; --sans:'Inter',sans-serif; --serif:'Lora',Georgia,serif;
   }
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{font-family:var(--sans);background:var(--page);color:var(--text);font-size:13.5px;}
+  #smartcampus-root *{box-sizing:border-box;margin:0;padding:0;}
+  #smartcampus-root{font-family:var(--sans);background:var(--page);color:var(--text);font-size:13.5px;}
   .shell{display:flex;flex-direction:column;height:100vh;}
   .topbar{height:56px;background:var(--ink);display:flex;align-items:center;padding:0 20px;gap:16px;color:#fff;}
   .brand{font-family:var(--serif);font-weight:600;font-size:16px;}
@@ -23,10 +19,10 @@
   table.data{width:100%;border-collapse:collapse;font-size:12.5px;}
   table.data th{text-align:left;color:var(--text-2);font-weight:600;font-size:11px;text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--border);}
   table.data td{padding:9px 10px;border-bottom:1px solid #F0F1F5;}
+  #smartcampus-root .sc-muted{color:var(--text-3);}
+  #smartcampus-root .sc-error{color:var(--coral);}
   .error-banner{background:var(--coral-light);color:var(--coral);border-radius:8px;padding:10px 14px;font-size:12px;margin-bottom:14px;display:none;}
 </style>
-</head>
-<body>
 <div class="shell">
   <div class="topbar"><div class="brand">SmartCampus — Enrollment</div></div>
   <div class="main">
@@ -37,67 +33,10 @@
     <div class="panel">
       <table class="data" id="enrTable">
         <tr><th>Learner</th><th>Grade</th><th>Start</th><th>End</th><th>Enroll Code</th><th>Drop Code</th></tr>
-        <tr><td colspan="6" style="color:var(--text-3)">Loading enrollments…</td></tr>
+        <tr><td colspan="6" class="sc-muted">Loading enrollments…</td></tr>
       </table>
     </div>
   </div>
 </div>
-
-<script>
-  var BOOT = window.SMARTCAMPUS_BOOT || {
-    schoolId: 1, syear: 2026,
-    ajaxUrl: 'Modules.php?modname=SmartCampus/Ajax.php',
-    token: 'demo-token'
-  };
-
-  function showError(msg){
-    var b = document.getElementById('errorBanner');
-    b.textContent = msg;
-    b.style.display = 'block';
-  }
-
-  function callService(modfunc, params){
-    params = params || {};
-    var url = BOOT.ajaxUrl + '&modfunc=' + encodeURIComponent(modfunc);
-    Object.keys(params).forEach(function(k){ url += '&' + k + '=' + encodeURIComponent(params[k]); });
-    return fetch(url, { credentials: 'same-origin' }).then(function(res){
-      if (!res.ok) throw new Error('Service returned ' + res.status);
-      return res.json();
-    });
-  }
-
-  callService('enrollment_list').then(function(data){
-    var table = document.getElementById('enrTable');
-    var rows = '<tr><th>Learner</th><th>Grade</th><th>Start</th><th>End</th><th>Enroll Code</th><th>Drop Code</th></tr>';
-    var enrollments = data.enrollments || [];
-    if (enrollments.length === 0) {
-      table.innerHTML = '<tr><td colspan="6" style="color:var(--text-3)">No enrollment records found.</td></tr>';
-      return;
-    }
-    enrollments.forEach(function(e){
-      var firstName = e.first_name || e.FIRST_NAME || '';
-      var lastName = e.last_name || e.LAST_NAME || '';
-      var grade = e.grade_id || e.GRADE_ID || '—';
-      var startDate = e.start_date || e.START_DATE || '—';
-      var endDate = e.end_date || e.END_DATE || '—';
-      var enrollCode = e.enrollment_code !== null && e.enrollment_code !== undefined ? (e.enrollment_code || e.ENROLLMENT_CODE) : '—';
-      var dropCode = e.drop_code !== null && e.drop_code !== undefined ? (e.drop_code || e.DROP_CODE) : '—';
-
-      rows += '<tr>' +
-        '<td>' + firstName + ' ' + lastName + '</td>' +
-        '<td>' + grade + '</td>' +
-        '<td>' + startDate + '</td>' +
-        '<td>' + endDate + '</td>' +
-        '<td>' + (enrollCode || '—') + '</td>' +
-        '<td>' + (dropCode || '—') + '</td>' +
-      '</tr>';
-    });
-    table.innerHTML = rows;
-  }).catch(function(err){
-    showError('Could not load enrollments: ' + err.message);
-    document.getElementById('enrTable').innerHTML =
-      '<tr><td colspan="6" style="color:var(--coral)">Could not load enrollments: ' + err.message + '</td></tr>';
-  });
-</script>
-</body>
-</html>
+<script src="assets/js/csp/modules/smartcampus/Boot.js?v=1"></script>
+<script src="assets/js/csp/modules/smartcampus/Enrollment.js?v=1"></script>

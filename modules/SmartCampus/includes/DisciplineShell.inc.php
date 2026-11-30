@@ -1,7 +1,7 @@
 <?php
 /**
- * DisciplineShell.inc.php — dev-mode include. See PortalShell.inc.php
- * for the CSP production note.
+ * DisciplineShell.inc.php — outputs the discipline.html fragment.
+ * See PortalShell.inc.php.
  */
 ?>
 <div id="smartcampus-root">

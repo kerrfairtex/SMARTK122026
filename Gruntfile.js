@@ -104,6 +104,7 @@ module.exports = function(grunt) {
 						'assets/themes/FlatSIS/css/icons.css',
 						'assets/themes/FlatSIS/css/stylesheet.css',
 						'assets/themes/FlatSIS/css/zresponsive.css',
+						'assets/themes/FlatSIS/css/tokens.css',
 						'assets/themes/FlatSIS/css/rtl.css'
 					],
 					'assets/themes/FlatSIS/stylesheet_wkhtmltopdf.css': [

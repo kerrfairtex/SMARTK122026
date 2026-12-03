@@ -64,7 +64,13 @@ Parent accounts cannot sign in.
   attendance). Print with the browser's Print; the print stylesheet hides
   the app's menus. Admins open every section and whole-grade SF1; teachers
   open the sections they advise.
-- Next: Phase 5, retire RosarioSIS.
+- Phase 5a (done): sign-in is this app. Apache redirects `/login.php`, the
+  RosarioSIS screens (`index.php`, `Modules.php`, …) and the old staff pages
+  (`dashboard.php`, `announcements.php`, `school_setup.php`, `sf1.php`,
+  `sf2.php`, `admin_enroll.php`, `view_students_application.php`) to their
+  pages here. The public site and enrollment pages are unchanged.
+- Next: 5b remove the RosarioSIS code (never its tables: this app uses them,
+  and the database is shared with other projects).
 
 ## Time zone
 

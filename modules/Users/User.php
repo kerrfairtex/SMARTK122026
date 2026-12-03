@@ -761,6 +761,14 @@ if (  ( UserStaffID()
 
 		foreach ( (array) $categories_RET as $category )
 		{
+			// Hide tabs whose add-on file is gone (ex.: removed Food Service module).
+			if ( mb_strpos( (string) $category['INCLUDE'], '/' )
+				&& ! file_exists( 'plugins/' . $category['INCLUDE'] . '.inc.php' )
+				&& ! file_exists( 'modules/' . $category['INCLUDE'] . '.inc.php' ) )
+			{
+				continue;
+			}
+
 			if ( ! empty( $can_use_RET['Users/User.php&category_id=' . $category['ID']] ) )
 			{
 				$tabs[] = [

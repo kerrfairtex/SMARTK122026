@@ -1,0 +1,56 @@
+<?php
+/**
+ * @var string $kind
+ * @var array<string,mixed> $account
+ * @var string $username
+ * @var list<string> $errors
+ * @var string $csrf
+ * @var bool $isSelf
+ */
+use SmartCampus\App\Csrf;
+use SmartCampus\App\Format;
+use SmartCampus\App\TeacherPages;
+use SmartCampus\App\UserAccounts;
+use SmartCampus\App\View;
+
+$hasUsername = $account['username'] !== '';
+?>
+<h1><?= View::e(trim($account['first_name'] . ' ' . $account['last_name'])) ?></h1>
+<p><a href="<?= View::e(TeacherPages::url('users', ['kind' => $kind])) ?>">← All <?= $kind === 'staff' ? 'teachers &amp; staff' : 'students' ?></a></p>
+
+<dl class="facts">
+    <dt>Role</dt><dd><?= View::e(UserAccounts::PROFILES[$account['profile']] ?? 'Student') ?></dd>
+    <dt>Username</dt><dd><?= $hasUsername ? View::e((string) $account['username']) : '<span class="muted">None yet</span>' ?></dd>
+    <dt>Last sign-in</dt><dd><?= $account['last_login'] ? View::e(Format::date((string) $account['last_login'])) : 'Never' ?></dd>
+</dl>
+
+<div class="panel">
+    <h2><?= $hasUsername ? 'Set a new password' : 'Create a sign-in' ?></h2>
+    <?php if ($isSelf) : ?>
+        <p class="notice">This is your own account. You'll use the new password the next time you sign in.</p>
+    <?php endif; ?>
+    <?php if ($errors !== []) : ?>
+        <div class="alert" role="alert">
+            <?php foreach ($errors as $error) : ?>
+                <p><?= View::e($error) ?></p>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
+    <form method="post" action="<?= View::e(TeacherPages::url('users', ['kind' => $kind, 'id' => $account['id']])) ?>" class="stack">
+        <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+
+        <?php if (!$hasUsername) : ?>
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" value="<?= View::e($username) ?>" maxlength="50" required autocomplete="off">
+        <?php endif; ?>
+
+        <label for="password">New password (<?= UserAccounts::PASSWORD_MIN ?> characters or more)</label>
+        <input id="password" name="password" type="password" minlength="<?= UserAccounts::PASSWORD_MIN ?>" maxlength="<?= UserAccounts::PASSWORD_MAX ?>" required autocomplete="new-password">
+
+        <label for="confirm">Type it again</label>
+        <input id="confirm" name="confirm" type="password" minlength="<?= UserAccounts::PASSWORD_MIN ?>" maxlength="<?= UserAccounts::PASSWORD_MAX ?>" required autocomplete="new-password">
+
+        <button type="submit" class="button">Save password</button>
+    </form>
+</div>

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/bootstrap.php';
 
+use SmartCampus\App\AdminPages;
 use SmartCampus\App\Auth;
 use SmartCampus\App\ClassAnnouncements;
 use SmartCampus\App\Csrf;
@@ -155,6 +156,12 @@ function renderReadyPage(string $page, array $user, array $get, array $post, boo
 
     if ($user['role'] === Roles::TEACHER && in_array($page, TeacherPages::PAGES, true)) {
         $pages = new TeacherPages(Db::connectFromEnv(getenv()), $user, Http::schoolYear(), $today);
+
+        return $pages->handle($page, $get, $post, $isPost, $session);
+    }
+
+    if ($user['role'] === Roles::ADMIN && in_array($page, AdminPages::PAGES, true)) {
+        $pages = new AdminPages(Db::connectFromEnv(getenv()), $user['id'], Http::schoolYear(), $today);
 
         return $pages->handle($page, $get, $post, $isPost, $session);
     }

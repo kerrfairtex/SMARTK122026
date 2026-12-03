@@ -17,7 +17,7 @@ Parent accounts cannot sign in.
 - `index.php`: every page goes through here (`/app/?page=...`).
 - `src/`: `Auth` (sign-in rules), `PdoAccountStore` (SQL), `Menu` (pages per role),
   `Session`, `Csrf`, `View`, `Http`, `Db`; `StudentPages`/`StudentRecords` and
-  `TeacherPages`/`TeacherRecords`/`AttendanceTaker`/`ClassAnnouncements`/`GradePages`/`Gradebook` for each role.
+  `TeacherPages`/`TeacherRecords`/`AttendanceTaker`/`ClassAnnouncements`/`GradePages`/`Gradebook`; `AdminPages` with `StudentDirectory`/`UserAccounts`/`SchoolAnnouncements` for each role.
 - `views/`: page templates. Escape everything with `View::e()`.
 - `assets/`: stylesheet and logo. Colours and fonts come from `/css/tokens.css`.
 
@@ -45,7 +45,13 @@ Parent accounts cannot sign in.
   RosarioSIS's gradebook tables (assignment types, assignments, grades) and
   posts the quarterly grade to `student_report_card_grades` the way Input
   Final Grades does. No new tables.
-- Next: registrar/admin pages.
+- Phase 4a (done): admin Students (`StudentDirectory`: search, correct names,
+  LRN, sex, birthdate), Users & Passwords (`UserAccounts`: new passwords with
+  `password_hash()`, which RosarioSIS's `crypt()` check also accepts; new
+  teacher/admin accounts) and school-wide Announcements
+  (`SchoolAnnouncements`, migration 009, same rules as `announcements.php`).
+- Next: 4b School Year & Quarters, Sections & Schedules, Enrollment;
+  4c DepEd Forms.
 
 ## Time zone
 

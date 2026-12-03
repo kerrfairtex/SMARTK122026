@@ -1,0 +1,194 @@
+<?php
+/**
+ * Runs the admin pages' SQL (StudentDirectory, UserAccounts,
+ * SchoolAnnouncements) against the real RosarioSIS schema.
+ *
+ * Needs TEST_DB_HOST (and TEST_DB_*) pointing at a disposable test
+ * database, never production. Loads rosariosis.sql, migration 009 and the
+ * LRN field into its own schema, smartcampus_admin_test, dropped at the end.
+ */
+
+declare(strict_types=1);
+
+namespace SmartCampus\App\Tests;
+
+require_once __DIR__ . '/bootstrap.php';
+
+use DateTimeImmutable;
+use PDO;
+use PHPUnit\Framework\TestCase;
+use SmartCampus\App\Db;
+use SmartCampus\App\SchoolAnnouncements;
+use SmartCampus\App\StudentDirectory;
+use SmartCampus\App\UserAccounts;
+
+final class AppAdminTest extends TestCase
+{
+    private const SCHEMA = 'smartcampus_admin_test';
+    private const SYEAR = 2026;
+
+    private static ?PDO $db = null;
+
+    public static function setUpBeforeClass(): void
+    {
+        $host = getenv('TEST_DB_HOST') ?: '';
+
+        if ($host === '') {
+            self::markTestSkipped('Set TEST_DB_HOST (and TEST_DB_*) to run integration tests against a test database.');
+        }
+
+        self::$db = Db::connect(
+            $host,
+            getenv('TEST_DB_PORT') ?: '5432',
+            getenv('TEST_DB_NAME') ?: 'postgres',
+            getenv('TEST_DB_USER') ?: 'postgres',
+            getenv('TEST_DB_PASSWORD') ?: '',
+            getenv('TEST_DB_SSLMODE') ?: 'prefer',
+            self::SCHEMA
+        );
+
+        $schema = self::SCHEMA;
+        $root = dirname(__DIR__, 2);
+        self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
+        self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
+
+        self::$db->exec(str_replace(
+            'kerrfairtex.',
+            $schema . '.',
+            (string) file_get_contents($root . '/migrations/009_announcements.sql')
+        ));
+        // The LRN field as migration 007 creates it (its backfill needs the enrollment tables).
+        self::$db->exec("INSERT INTO custom_fields (id, type, title, sort_order, category_id) VALUES (900, 'text', 'LRN', 0, 1);
+            ALTER TABLE students ADD COLUMN custom_900 text;");
+        // Last school year, for a learner who isn't enrolled this year.
+        self::$db->exec("INSERT INTO schools (syear, id, title) SELECT 2025, id, title FROM schools WHERE syear = 2026 AND id = 1");
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        if (self::$db !== null) {
+            self::$db->exec('DROP SCHEMA IF EXISTS ' . self::SCHEMA . ' CASCADE');
+            self::$db = null;
+        }
+    }
+
+    protected function setUp(): void
+    {
+        self::$db->exec('TRUNCATE announcements');
+        self::$db->exec("DELETE FROM staff WHERE username NOT IN ('admin', 'teacher', 'parent')");
+        self::$db->exec("DELETE FROM student_enrollment WHERE student_id <> 1; DELETE FROM students WHERE student_id <> 1");
+        self::$db->exec("INSERT INTO students (student_id, last_name, first_name, username) VALUES
+            (2, 'Dela Cruz', 'Bea', 'bea'), (3, 'Reyes', 'Carl', NULL), (4, 'Old', 'Dan', 'dan')");
+        self::$db->exec("INSERT INTO student_enrollment (syear, school_id, student_id, grade_id, start_date, calendar_id) VALUES
+            (2026, 1, 2, 8, '2026-06-15', 1), (2026, 1, 3, 9, '2026-06-15', 1), (2025, 1, 4, 8, '2025-06-15', 1)");
+    }
+
+    public function testStudentSearch(): void
+    {
+        $directory = new StudentDirectory(self::$db, self::SYEAR);
+        $lrn = $this->lrnColumn();
+        self::$db->exec("UPDATE students SET {$lrn} = '111122223333' WHERE student_id = 2");
+
+        $this->assertSame([2, 3, 1], array_map('intval', array_column($directory->search('', null), 'student_id')), 'enrolled this year only');
+        $this->assertContains(4, array_map('intval', array_column($directory->search('', null, true), 'student_id')));
+        $this->assertSame([2], array_map('intval', array_column($directory->search('2222', null), 'student_id')), 'by LRN');
+        $this->assertSame([2], array_map('intval', array_column($directory->search('dela', null), 'student_id')), 'by name');
+        $this->assertSame([3], array_map('intval', array_column($directory->search('', 9), 'student_id')), 'by grade');
+        $this->assertSame([], $directory->search('%', null), 'wildcards are literal');
+    }
+
+    public function testStudentValidationAndUpdate(): void
+    {
+        $directory = new StudentDirectory(self::$db, self::SYEAR);
+        $today = new DateTimeImmutable('2026-12-04');
+        $lrn = $this->lrnColumn();
+        self::$db->exec("UPDATE students SET {$lrn} = '111122223333' WHERE student_id = 2");
+        $form = ['last_name' => 'Reyes', 'first_name' => 'Carlo', 'middle_name' => 'M', 'lrn' => '999988887777', 'gender' => 'Male', 'birthdate' => '2013-05-01'];
+
+        $this->assertSame([], $directory->validate(3, $form, $today));
+        $this->assertSame(['Another learner already has this LRN.'], $directory->validate(3, ['lrn' => '111122223333'] + $form, $today));
+        $this->assertSame([], $directory->validate(2, ['lrn' => '111122223333'] + $form, $today), 'own LRN is fine');
+        $this->assertSame(
+            ['First name is required.', 'The LRN must be exactly 12 digits.', 'Please choose Male or Female.', 'Please enter a valid birthdate in the past.'],
+            $directory->validate(3, ['first_name' => '', 'lrn' => '12345', 'gender' => 'M', 'birthdate' => '2027-01-01'] + $form, $today)
+        );
+
+        $directory->update(3, $form);
+        $student = $directory->find(3);
+        $this->assertSame(
+            ['first_name' => 'Carlo', 'middle_name' => 'M', 'lrn' => '999988887777', 'gender' => 'Male', 'birthdate' => '2013-05-01'],
+            array_intersect_key($student, array_flip(['first_name', 'middle_name', 'lrn', 'gender', 'birthdate']))
+        );
+
+        $directory->update(3, ['lrn' => '', 'middle_name' => '', 'birthdate' => ''] + $form);
+        $this->assertSame(['', null, null], [$directory->find(3)['middle_name'], $directory->find(3)['lrn'], $directory->find(3)['birthdate']]);
+    }
+
+    public function testStaffListAndPasswordsWorkInBothSystems(): void
+    {
+        $accounts = new UserAccounts(self::$db, self::SYEAR);
+
+        $this->assertSame(['admin', 'teacher'], array_column($accounts->staff(''), 'username'), 'parents are not listed');
+        // Enrolled this year, by last name: Dela Cruz, Reyes (no sign-in yet), Student. Dan isn't enrolled.
+        $this->assertSame(['bea', '', 'student'], array_column($accounts->students(''), 'username'));
+
+        $teacherId = (int) $accounts->staff('teacher')[0]['id'];
+        self::$db->exec("UPDATE staff SET failed_login = 5 WHERE staff_id = {$teacherId}");
+        $accounts->setPassword('staff', $teacherId, 'new-secret-1');
+        $row = self::$db->query("SELECT password, failed_login FROM staff WHERE staff_id = {$teacherId}")->fetch();
+
+        $this->assertTrue(password_verify('new-secret-1', $row['password']), 'new app sign-in');
+        $this->assertTrue(hash_equals($row['password'], crypt('new-secret-1', $row['password'])), 'RosarioSIS match_password()');
+        $this->assertFalse(password_verify('wrong', $row['password']));
+        $this->assertNull($row['failed_login']);
+
+        // A student with no sign-in gets a username with the password; an existing username is kept.
+        $accounts->setPassword('student', 3, 'carl-pass-1', 'carl.reyes');
+        $accounts->setPassword('student', 2, 'bea-pass-12', 'ignored');
+        $this->assertSame(['carl.reyes', 'bea'], [$accounts->find('student', 3)['username'], $accounts->find('student', 2)['username']]);
+        $this->assertNull($accounts->find('staff', 3), 'parent accounts are not found');
+    }
+
+    public function testCreateStaffAndUniqueUsernames(): void
+    {
+        $accounts = new UserAccounts(self::$db, self::SYEAR);
+
+        $this->assertSame(['That username is already used. Please choose another.'], $accounts->validateUsername('TEACHER'));
+        $this->assertSame(['That username is already used. Please choose another.'], $accounts->validateUsername('Bea'), 'students too');
+        $this->assertSame(['The username must be 3 to 50 letters, numbers, dots, dashes or underscores.'], $accounts->validateUsername('a b'));
+
+        $form = ['first_name' => 'Maria', 'last_name' => 'Santos', 'username' => 'msantos', 'profile' => 'teacher'];
+        $this->assertSame([], $accounts->validateStaff($form));
+        $id = $accounts->createStaff($form, 'maria-pass-1', 1);
+
+        $row = self::$db->query("SELECT s.syear, s.current_school_id, s.profile, s.schools, p.profile AS profile_name, s.password
+            FROM staff s JOIN user_profiles p ON p.id = s.profile_id WHERE s.staff_id = {$id}")->fetch();
+        $this->assertSame(['2026', 1, 'teacher', ',1,', 'teacher'], [(string) $row['syear'], (int) $row['current_school_id'], $row['profile'], $row['schools'], $row['profile_name']]);
+        $this->assertTrue(password_verify('maria-pass-1', $row['password']));
+        $this->assertSame(['That username is already used. Please choose another.'], $accounts->validateUsername('MSantos'));
+        $this->assertSame(['Please choose Teacher or Administrator.'], $accounts->validateStaff(['profile' => 'parent', 'username' => 'newone'] + $form));
+    }
+
+    public function testSchoolAnnouncements(): void
+    {
+        $announcements = new SchoolAnnouncements(self::$db);
+        $form = SchoolAnnouncements::form(['title' => 'Foundation Day', 'category' => 'event', 'event_date' => '2027-01-15', 'body' => 'Program at 8 AM', 'is_published' => '1']);
+
+        $this->assertTrue($announcements->save($form, 1));
+        $saved = $announcements->all()[0];
+        $this->assertSame(['Foundation Day', 'event', '2027-01-15', true], [$saved['title'], $saved['category'], $saved['event_date'], $saved['is_published']]);
+
+        $this->assertTrue($announcements->save(['id' => (int) $saved['id'], 'category' => 'news', 'is_published' => false] + $form, 1));
+        $updated = $announcements->find((int) $saved['id']);
+        $this->assertSame(['news', null, false], [$updated['category'], $updated['event_date'], $updated['is_published']], 'event date dropped for news');
+
+        $this->assertTrue($announcements->delete((int) $saved['id']));
+        $this->assertFalse($announcements->delete((int) $saved['id']));
+        $this->assertFalse($announcements->save(['id' => (int) $saved['id']] + $form, 1), 'editing a deleted post');
+    }
+
+    private function lrnColumn(): string
+    {
+        return (string) self::$db->query("SELECT 'custom_' || id FROM custom_fields WHERE title = 'LRN' AND category_id = 1")->fetchColumn();
+    }
+}

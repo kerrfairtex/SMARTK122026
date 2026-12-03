@@ -50,8 +50,14 @@ Parent accounts cannot sign in.
   `password_hash()`, which RosarioSIS's `crypt()` check also accepts; new
   teacher/admin accounts) and school-wide Announcements
   (`SchoolAnnouncements`, migration 009, same rules as `announcements.php`).
-- Next: 4b School Year & Quarters, Sections & Schedules, Enrollment;
-  4c DepEd Forms.
+- Phase 4b (done): Enrollment (`Enrollment`: approve / reject / enroll online
+  applications, same rules and guardian SMS as `enroll_api.php`), Sections &
+  Schedules (`SchoolSetup`: wraps the `school_setup.php` helpers, and changes a
+  class's teacher, time slot, days and room) and School Year & Quarters
+  (`SchoolYear`: dates, grade posting dates; periods stay inside their parent
+  and don't overlap). The SmartCampus helpers use `pg_*`, so these pages also
+  open a pgsql connection (`Db::pgConnectFromEnv()`).
+- Next: 4c DepEd Forms (SF1, SF2, report card).
 
 ## Time zone
 

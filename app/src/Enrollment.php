@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SmartCampus\App;
+
+use PgSql\Connection;
+use RuntimeException;
+
+require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusEnrollment.fnc.php';
+require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusSms.fnc.php';
+
+/**
+ * Online enrollment applications (enrollment_applications), with the same
+ * steps as the staff dashboard (enroll_api.php):
+ *   submitted / under review -> approve or reject -> enroll an approved one.
+ * Enrolling creates the student, enrollment, contacts and section placement
+ * (SmartCampusEnrollApplication). The guardian gets the same SMS as before
+ * (only logged when SEMAPHORE_API_KEY is not set).
+ */
+final class Enrollment
+{
+    public const STATUSES = [
+        'submitted' => 'Submitted',
+        'under_review' => 'Under review',
+        'approved' => 'Approved',
+        'enrolled' => 'Enrolled',
+        'rejected' => 'Rejected',
+    ];
+    private const LIMIT = 100;
+
+    public function __construct(private readonly Connection $conn)
+    {
+    }
+
+    /**
+     * @return list<array<string,mixed>>
+     */
+    public function applications(string $status, string $query): array
+    {
+        $where = [];
+        $params = [];
+
+        if (isset(self::STATUSES[$status])) {
+            $params[] = $status;
+            $where[] = 'status = $' . count($params);
+        }
+
+        if ($query !== '') {
+            $params[] = '%' . addcslashes($query, '%_\\') . '%';
+            $n = count($params);
+            $where[] = "(learner_name ILIKE \${$n} OR first_name ILIKE \${$n} OR last_name ILIKE \${$n}"
+                . " OR ref ILIKE \${$n} OR learner_ref_no ILIKE \${$n})";
+        }
+
+        return $this->rows(
+            "SELECT id, ref, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', first_name, last_name)), ''), learner_name, '') AS name,
+                COALESCE(grade_level, '') AS grade_level, COALESCE(status, '') AS status, student_id, created_at
+            FROM enrollment_applications"
+            . ($where === [] ? '' : ' WHERE ' . implode(' AND ', $where)) . '
+            ORDER BY created_at DESC, id DESC LIMIT ' . self::LIMIT,
+            $params
+        );
+    }
+
+    /**
+     * Applications per status.
+     *
+     * @return array<string,int>
+     */
+    public function counts(): array
+    {
+        $counts = array_fill_keys(array_keys(self::STATUSES), 0);
+
+        foreach ($this->rows('SELECT status, count(*) AS n FROM enrollment_applications GROUP BY status', []) as $row) {
+            if (isset($counts[$row['status']])) {
+                $counts[$row['status']] = (int) $row['n'];
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    public function find(int $id): ?array
+    {
+        return $this->rows('SELECT * FROM enrollment_applications WHERE id = $1', [$id])[0] ?? null;
+    }
+
+    /**
+     * Approve or reject a submitted / under-review application.
+     *
+     * @return string SMS result (sent, dry_run, skipped, failed).
+     */
+    public function decide(int $id, bool $approve): string
+    {
+        $status = $approve ? 'approved' : 'rejected';
+        $updated = $this->rows(
+            "UPDATE enrollment_applications SET status = $1, updated_at = NOW()
+            WHERE id = $2 AND status IN ('submitted', 'under_review') RETURNING id",
+            [$status, $id]
+        );
+
+        if ($updated === []) {
+            $current = $this->find($id);
+
+            throw new RuntimeException($current === null
+                ? 'Application not found.'
+                : 'This application is already ' . str_replace('_', ' ', (string) $current['status']) . '.');
+        }
+
+        return SmartCampusNotifyGuardian($this->conn, $id, $status);
+    }
+
+    /**
+     * Enroll an approved application.
+     *
+     * @return array{student_id:int, username:string, password:string, name:string, section:?string, sms:string}
+     */
+    public function enroll(int $id): array
+    {
+        $student = SmartCampusEnrollApplication($this->conn, $id);
+        $student['sms'] = SmartCampusNotifyGuardian($this->conn, $id, 'enrolled', ['section' => $student['section'] ?? '']);
+
+        return $student;
+    }
+
+    /**
+     * @param list<mixed> $params
+     * @return list<array<string,mixed>>
+     */
+    private function rows(string $sql, array $params): array
+    {
+        $result = pg_query_params($this->conn, $sql, $params);
+
+        if ($result === false) {
+            throw new RuntimeException('Database query failed: ' . pg_last_error($this->conn));
+        }
+
+        return pg_fetch_all($result) ?: [];
+    }
+}

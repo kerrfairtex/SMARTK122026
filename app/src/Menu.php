@@ -23,7 +23,7 @@ final class Menu
             ['page' => 'home', 'label' => 'Home', 'summary' => 'Your day at a glance.', 'ready' => true],
             ['page' => 'classes', 'label' => 'My Classes', 'summary' => 'The classes you teach this school year.', 'ready' => true],
             ['page' => 'take-attendance', 'label' => 'Take Attendance', 'summary' => 'Mark today\'s attendance for a class.', 'ready' => true],
-            ['page' => 'enter-grades', 'label' => 'Enter Grades', 'summary' => 'Record written work, performance tasks and quarterly assessments.', 'ready' => false],
+            ['page' => 'enter-grades', 'label' => 'Enter Grades', 'summary' => 'Record written work, performance tasks and quarterly assessments.', 'ready' => true],
             ['page' => 'students', 'label' => 'Student List', 'summary' => 'The learners in your classes.', 'ready' => true],
             ['page' => 'announcements', 'label' => 'Announcements', 'summary' => 'Post news for students.', 'ready' => true],
         ],

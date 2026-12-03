@@ -10,14 +10,15 @@ use PDO;
 use RuntimeException;
 
 /**
- * The teacher pages: My Classes, Take Attendance, Student List, Announcements.
+ * The teacher pages: My Classes, Take Attendance, Enter Grades (GradePages),
+ * Student List, Announcements.
  *
  * handle() returns either ['html' => ...] or ['redirect' => ...] (after a
  * successful form post, with a message left in $session['flash']).
  */
 final class TeacherPages
 {
-    public const PAGES = ['classes', 'take-attendance', 'students', 'announcements'];
+    public const PAGES = ['classes', 'take-attendance', 'enter-grades', 'students', 'announcements'];
 
     private readonly int $staffId;
 
@@ -50,6 +51,8 @@ final class TeacherPages
         return match ($page) {
             'classes' => ['html' => View::render('classes', ['classes' => $this->records()->classes()])],
             'take-attendance' => $this->takeAttendance($get, $post, $isPost, $session),
+            'enter-grades' => (new GradePages($this->db, $this->staffId, $this->syear, $this->today))
+                ->handle($get, $post, $isPost, $session),
             'students' => $this->students($get),
             'announcements' => $this->announcements($get, $post, $isPost, $session),
             default => throw new InvalidArgumentException('Unknown teacher page: ' . $page),
@@ -76,7 +79,7 @@ final class TeacherPages
     {
         $kept = [];
 
-        foreach (['date', 'cp', 'period', 'class'] as $key) {
+        foreach (['date', 'cp', 'period', 'class', 'quarter', 'activity'] as $key) {
             if (isset($get[$key]) && is_string($get[$key]) && preg_match('/^[0-9-]{1,10}$/', $get[$key])) {
                 $kept[$key] = $get[$key];
             }
@@ -252,7 +255,7 @@ final class TeacherPages
     /**
      * @param array<string,mixed> $source
      */
-    private static function stringParam(array $source, string $key): string
+    public static function stringParam(array $source, string $key): string
     {
         return isset($source[$key]) && is_string($source[$key]) ? $source[$key] : '';
     }
@@ -260,7 +263,7 @@ final class TeacherPages
     /**
      * @param array<string,mixed> $source
      */
-    private static function intParam(array $source, string $key): ?int
+    public static function intParam(array $source, string $key): ?int
     {
         $value = self::stringParam($source, $key);
 

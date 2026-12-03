@@ -17,7 +17,7 @@ Parent accounts cannot sign in.
 - `index.php`: every page goes through here (`/app/?page=...`).
 - `src/`: `Auth` (sign-in rules), `PdoAccountStore` (SQL), `Menu` (pages per role),
   `Session`, `Csrf`, `View`, `Http`, `Db`; `StudentPages`/`StudentRecords` and
-  `TeacherPages`/`TeacherRecords`/`AttendanceTaker`/`ClassAnnouncements` for each role.
+  `TeacherPages`/`TeacherRecords`/`AttendanceTaker`/`ClassAnnouncements`/`GradePages`/`Gradebook` for each role.
 - `views/`: page templates. Escape everything with `View::e()`.
 - `assets/`: stylesheet and logo. Colours and fonts come from `/css/tokens.css`.
 
@@ -39,7 +39,13 @@ Parent accounts cannot sign in.
   Schools with rotating schedule days are not supported yet. Class
   announcements are stored in `class_announcements` (migration 015) and shown
   on the student Calendar & Announcements page.
-- Next: Enter Grades (3b), then registrar/admin pages.
+- Phase 3b (done): Enter Grades, the DepEd class record (DepEd Order 8,
+  s. 2015). `DepEdGrading` has the weights per learning area and the
+  transmutation table; `Gradebook` keeps components, activities and scores in
+  RosarioSIS's gradebook tables (assignment types, assignments, grades) and
+  posts the quarterly grade to `student_report_card_grades` the way Input
+  Final Grades does. No new tables.
+- Next: registrar/admin pages.
 
 ## Time zone
 

@@ -334,3 +334,168 @@ label {
         transition: none !important;
     }
 }
+
+/* Student pages: tables, lists, attendance totals. */
+
+h2 {
+    margin: var(--space-5) 0 var(--space-3);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.empty {
+    margin-top: var(--space-4);
+}
+
+.table-scroll {
+    margin-top: var(--space-4);
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3);
+    background: var(--panel);
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th,
+.table td {
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.table thead th {
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+.table tbody th {
+    font-weight: 500;
+}
+
+/* Keep the subject visible while scrolling the grade columns on phones. */
+.grades tbody th,
+.grades thead th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--panel);
+}
+
+.num {
+    text-align: right;
+    font-family: var(--font-utility);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.table .num {
+    text-align: right;
+}
+
+.list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.list > li {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3);
+    background: var(--panel);
+}
+
+.list p {
+    margin: 0;
+}
+
+.list .tag {
+    justify-self: start;
+}
+
+.class-item {
+    grid-template-columns: 1fr;
+}
+
+.class-when {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: baseline;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-2);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.stat {
+    display: grid;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3);
+    background: var(--panel);
+}
+
+.stat-value {
+    font-family: var(--font-utility);
+    font-size: 1.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.stat-alert {
+    border-color: var(--reef-coral);
+}
+
+.tag-alert {
+    background: transparent;
+    border: 1px solid var(--reef-coral);
+    color: var(--sand);
+}
+
+@media (min-width: 640px) {
+    .stats {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .class-item {
+        grid-template-columns: 12rem 1fr;
+    }
+
+    .class-when {
+        display: grid;
+        gap: 0;
+    }
+}

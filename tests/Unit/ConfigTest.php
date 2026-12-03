@@ -73,7 +73,8 @@ final class ConfigTest extends TestCase
         $this->assertContains('School_Setup', $core);
         $this->assertContains('Students', $core);
         $this->assertContains('SmartCampus', $core);
-        $this->assertCount(14, $core);
+        $this->assertNotContains('Food_Service', $core);
+        $this->assertCount(13, $core);
     }
 
     public function testGetReturnsDefaultForMissingKey(): void

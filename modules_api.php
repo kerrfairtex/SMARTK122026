@@ -2,7 +2,7 @@
 /**
  * Modules Status API (Tier 3 / re-categorized Tier 2, public read endpoint)
  *
- * Returns the current enabled/disabled state of the 13 RosarioSIS
+ * Returns the current enabled/disabled state of the RosarioSIS
  * modules from the school config table as JSON. The public landing
  * page uses this to render "active / not yet active" dots on the
  * feature tiles without needing the RosarioSIS session.
@@ -13,7 +13,7 @@
  *           "School_Setup": true, "Students": true, "Users": true,
  *           "Scheduling": true, "Grades": true, "Attendance": true,
  *           "Eligibility": true, "Discipline": true, "Accounting": true,
- *           "Student_Billing": true, "Food_Service": true, "Resources": true,
+ *           "Student_Billing": true, "Resources": true,
  *           "Custom": true
  *        },
  *        "updated_at": "..."
@@ -61,7 +61,7 @@ try {
             'School_Setup' => true, 'Students' => true, 'Users' => true,
             'Scheduling'   => true, 'Grades'  => true, 'Attendance' => true,
             'Eligibility'  => true, 'Discipline' => true, 'Accounting' => true,
-            'Student_Billing' => true, 'Food_Service' => true, 'Resources' => true,
+            'Student_Billing' => true, 'Resources' => true,
             'Custom' => true,
         ];
     }
@@ -76,7 +76,7 @@ try {
             'School_Setup' => true, 'Students' => true, 'Users' => true,
             'Scheduling'   => true, 'Grades'  => true, 'Attendance' => true,
             'Eligibility'  => true, 'Discipline' => true, 'Accounting' => true,
-            'Student_Billing' => true, 'Food_Service' => true, 'Resources' => true,
+            'Student_Billing' => true, 'Resources' => true,
             'Custom' => true,
         ],
         'updated_at' => null,

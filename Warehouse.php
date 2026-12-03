@@ -532,7 +532,6 @@ $RosarioCoreModules = [
 	'Discipline',
 	'Accounting',
 	'Student_Billing',
-	'Food_Service',
 	'Resources',
 	'Custom',
 	'SmartCampus',

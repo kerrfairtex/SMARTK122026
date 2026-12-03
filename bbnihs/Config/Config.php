@@ -90,7 +90,7 @@ final class Config
                 'core' => [
                     'School_Setup','Students','Users','Scheduling','Grades',
                     'Attendance','Eligibility','Discipline','Accounting',
-                    'Student_Billing','Food_Service','Resources','Custom',
+                    'Student_Billing','Resources','Custom',
                     'SmartCampus',
                 ],
                 // Source: Warehouse.php:558-559 — RosarioPlugins

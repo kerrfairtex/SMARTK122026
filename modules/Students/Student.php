@@ -788,6 +788,14 @@ if (  ( UserStudentID()
 
 		foreach ( (array) $categories_RET as $category )
 		{
+			// Hide tabs whose add-on file is gone (ex.: removed Food Service module).
+			if ( mb_strpos( (string) $category['INCLUDE'], '/' )
+				&& ! file_exists( 'plugins/' . $category['INCLUDE'] . '.inc.php' )
+				&& ! file_exists( 'modules/' . $category['INCLUDE'] . '.inc.php' ) )
+			{
+				continue;
+			}
+
 			if ( isset( $can_use_RET['Students/Student.php&category_id=' . $category['ID']] ) )
 			{
 				//FJ Remove $_REQUEST['include']

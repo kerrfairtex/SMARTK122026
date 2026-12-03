@@ -13,7 +13,7 @@
  *           "School_Setup": true, "Students": true, "Users": true,
  *           "Scheduling": true, "Grades": true, "Attendance": true,
  *           "Eligibility": true, "Discipline": true, "Accounting": true,
- *           "Student_Billing": true, "Resources": true,
+ *           "Resources": true,
  *           "Custom": true
  *        },
  *        "updated_at": "..."
@@ -60,7 +60,7 @@ try {
             'School_Setup' => true, 'Students' => true, 'Users' => true,
             'Scheduling'   => true, 'Grades'  => true, 'Attendance' => true,
             'Eligibility'  => true, 'Discipline' => true, 'Accounting' => true,
-            'Student_Billing' => true, 'Resources' => true,
+            'Resources' => true,
             'Custom' => true,
         ];
     }
@@ -75,7 +75,7 @@ try {
             'School_Setup' => true, 'Students' => true, 'Users' => true,
             'Scheduling'   => true, 'Grades'  => true, 'Attendance' => true,
             'Eligibility'  => true, 'Discipline' => true, 'Accounting' => true,
-            'Student_Billing' => true, 'Resources' => true,
+            'Resources' => true,
             'Custom' => true,
         ],
         'updated_at' => null,

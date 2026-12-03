@@ -102,12 +102,14 @@ final class AppStudentPagesTest extends TestCase
     {
         $news = StudentPages::news(
             [['title' => 'Old news', 'body' => 'Plain body', 'created_at' => '2026-11-01 08:00:00+08']],
-            [['title' => 'Office note', 'content' => '<p>Hi <i>all</i></p>', 'created_at' => '2026-12-01 09:00:00']]
+            [['title' => 'Office note', 'content' => '<p>Hi <i>all</i></p>', 'created_at' => '2026-12-01 09:00:00']],
+            [['title' => 'Quiz', 'body' => 'Chapter 3', 'created_at' => '2026-11-15 10:00:00', 'subject' => 'Math', 'teacher' => 'Ms. Cruz']]
         );
 
-        $this->assertSame(['Office note', 'Old news'], array_column($news, 'title'));
+        $this->assertSame(['Office note', 'Quiz', 'Old news'], array_column($news, 'title'));
         $this->assertSame('Hi all', $news[0]['body']);
         $this->assertSame('Tue, Dec 1, 2026', $news[0]['date']);
+        $this->assertSame(['', 'Math · Ms. Cruz', ''], array_column($news, 'from'));
     }
 
     public function testClassesMarkTodaysMeetings(): void
@@ -144,7 +146,7 @@ final class AppStudentPagesTest extends TestCase
         ]]]);
         $calendar = View::render('calendar', [
             'events' => [['date' => 'x', 'title' => $evil, 'description' => $evil]],
-            'news' => [['title' => $evil, 'body' => $evil, 'date' => 'x']],
+            'news' => [['title' => $evil, 'body' => $evil, 'date' => 'x', 'from' => $evil]],
         ]);
 
         foreach ([$grades, $schedule, $calendar] as $html) {

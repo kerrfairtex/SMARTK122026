@@ -1,7 +1,7 @@
 <?php
 /**
  * @var list<array{date:string, title:string, description:string}> $events
- * @var list<array{title:string, body:string, date:string}> $news
+ * @var list<array{title:string, body:string, date:string, from:string}> $news
  */
 use SmartCampus\App\View;
 ?>
@@ -32,7 +32,7 @@ use SmartCampus\App\View;
         <?php foreach ($news as $item) : ?>
             <li>
                 <span class="card-title"><?= View::e($item['title']) ?></span>
-                <span class="muted small"><?= View::e($item['date']) ?></span>
+                <span class="muted small"><?= View::e(implode(' · ', array_filter([$item['from'], $item['date']]))) ?></span>
                 <?php if ($item['body'] !== '') : ?>
                     <p><?= nl2br(View::e($item['body'])) ?></p>
                 <?php endif; ?>

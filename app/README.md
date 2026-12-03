@@ -16,7 +16,8 @@ Parent accounts cannot sign in.
 
 - `index.php`: every page goes through here (`/app/?page=...`).
 - `src/`: `Auth` (sign-in rules), `PdoAccountStore` (SQL), `Menu` (pages per role),
-  `Session`, `Csrf`, `View`, `Http`, `Db`.
+  `Session`, `Csrf`, `View`, `Http`, `Db`; `StudentPages`/`StudentRecords` and
+  `TeacherPages`/`TeacherRecords`/`AttendanceTaker`/`ClassAnnouncements` for each role.
 - `views/`: page templates. Escape everything with `View::e()`.
 - `assets/`: stylesheet and logo. Colours and fonts come from `/css/tokens.css`.
 
@@ -30,7 +31,21 @@ Parent accounts cannot sign in.
   Attendance is counted per class from `attendance_period`, because the
   SmartCampus Take Attendance page does not update the daily totals
   (`attendance_day`).
-- Next: teacher pages, then registrar/admin pages.
+- Phase 3a (done): teacher pages My Classes, Take Attendance, Student List,
+  Announcements. `TeacherRecords` only returns the teacher's own classes
+  (main or secondary teacher). `AttendanceTaker` follows RosarioSIS Take
+  Attendance's rules and saves the same records, and `DailyAttendance`
+  recalculates the daily totals as RosarioSIS does (`UpdateAttendanceDaily`).
+  Schools with rotating schedule days are not supported yet. Class
+  announcements are stored in `class_announcements` (migration 015) and shown
+  on the student Calendar & Announcements page.
+- Next: Enter Grades (3b), then registrar/admin pages.
+
+## Time zone
+
+"Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another
+time zone. It is set for PHP in `bootstrap.php` and for the database session
+in `Db::connect()`.
 
 ## Adding a page
 

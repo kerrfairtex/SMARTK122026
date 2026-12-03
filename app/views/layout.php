@@ -4,6 +4,7 @@
  * @var list<array{page:string, label:string, summary:string, ready:bool}> $menu
  * @var array{page:string, label:string}|null $current
  * @var string $csrf
+ * @var array{type:string, text:string}|null $flash Message after a form was saved.
  * @var string $content Already-escaped page HTML.
  */
 use SmartCampus\App\Csrf;
@@ -46,6 +47,9 @@ use SmartCampus\App\View;
 </nav>
 
 <main id="main" class="content">
+    <?php if (!empty($flash['text'])) : ?>
+        <p class="<?= ($flash['type'] ?? '') === 'error' ? 'alert' : 'notice' ?>" role="status"><?= View::e((string) $flash['text']) ?></p>
+    <?php endif; ?>
     <?= $content ?>
 </main>
 </body>

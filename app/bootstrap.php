@@ -21,3 +21,7 @@ spl_autoload_register(static function (string $class): void {
         require $file;
     }
 });
+
+// The school's own day decides "today" (attendance dates, expiry), not the
+// server's UTC clock. APP_TIMEZONE can override it.
+date_default_timezone_set(\SmartCampus\App\Db::timezone(getenv('APP_TIMEZONE') ?: ''));

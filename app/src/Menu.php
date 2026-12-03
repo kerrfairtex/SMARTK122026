@@ -21,11 +21,11 @@ final class Menu
         ],
         Roles::TEACHER => [
             ['page' => 'home', 'label' => 'Home', 'summary' => 'Your day at a glance.', 'ready' => true],
-            ['page' => 'classes', 'label' => 'My Classes', 'summary' => 'The classes you teach this school year.', 'ready' => false],
-            ['page' => 'take-attendance', 'label' => 'Take Attendance', 'summary' => 'Mark today\'s attendance for a class.', 'ready' => false],
+            ['page' => 'classes', 'label' => 'My Classes', 'summary' => 'The classes you teach this school year.', 'ready' => true],
+            ['page' => 'take-attendance', 'label' => 'Take Attendance', 'summary' => 'Mark today\'s attendance for a class.', 'ready' => true],
             ['page' => 'enter-grades', 'label' => 'Enter Grades', 'summary' => 'Record written work, performance tasks and quarterly assessments.', 'ready' => false],
-            ['page' => 'students', 'label' => 'Student List', 'summary' => 'The learners in your classes.', 'ready' => false],
-            ['page' => 'announcements', 'label' => 'Announcements', 'summary' => 'Post news for students.', 'ready' => false],
+            ['page' => 'students', 'label' => 'Student List', 'summary' => 'The learners in your classes.', 'ready' => true],
+            ['page' => 'announcements', 'label' => 'Announcements', 'summary' => 'Post news for students.', 'ready' => true],
         ],
         Roles::ADMIN => [
             ['page' => 'home', 'label' => 'Home', 'summary' => 'The school at a glance.', 'ready' => true],

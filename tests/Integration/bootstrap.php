@@ -9,3 +9,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../bbnihs/vendor/autoload.php';
+
+// New SmartCampus app classes (app/src).
+require_once __DIR__ . '/../../app/bootstrap.php';

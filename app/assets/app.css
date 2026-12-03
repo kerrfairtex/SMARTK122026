@@ -1,0 +1,336 @@
+/* SmartCampus K12 app. Colours, fonts and spacing come from /css/tokens.css. */
+
+:root {
+    --panel: #0F1D2C;
+    --panel-raised: #14263A;
+    --border: #1F3247;
+    --muted: #9DB0B4;
+    --touch: 44px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--ink-deep);
+    color: var(--sand);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+h1 {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    line-height: 1.2;
+}
+
+a {
+    color: var(--sun-gold);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid var(--sun-gold);
+    outline-offset: 2px;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+.small {
+    font-size: 0.875rem;
+}
+
+.skip-link {
+    position: absolute;
+    left: var(--space-2);
+    top: -100px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--sun-gold);
+    color: var(--ink-deep);
+    border-radius: var(--radius-2);
+}
+
+.skip-link:focus {
+    top: var(--space-2);
+}
+
+/* Buttons and fields */
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch);
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-2);
+    background: var(--sun-gold);
+    color: var(--ink-deep);
+    font: 600 1rem var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button:hover {
+    filter: brightness(1.08);
+}
+
+.button-quiet {
+    background: transparent;
+    color: var(--sand);
+    border: 1px solid var(--border);
+    padding: 0 var(--space-3);
+}
+
+input[type="text"],
+input[type="password"] {
+    width: 100%;
+    min-height: var(--touch);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2);
+    background: var(--ink-deep);
+    color: var(--sand);
+    font: 1rem var(--font-body);
+}
+
+label {
+    font-weight: 600;
+}
+
+.stack {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.stack .button {
+    margin-top: var(--space-3);
+}
+
+.alert {
+    padding: var(--space-3);
+    border: 1px solid var(--reef-coral);
+    border-left-width: 4px;
+    border-radius: var(--radius-2);
+    background: var(--panel-raised);
+}
+
+.tag {
+    display: inline-block;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-4);
+    background: var(--sun-gold-overlay-12);
+    color: var(--sun-gold);
+    font-family: var(--font-utility);
+    font-size: 0.75rem;
+}
+
+.panel {
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3);
+    background: var(--panel);
+}
+
+.panel p {
+    margin: 0 0 var(--space-3);
+}
+
+.panel p:last-child {
+    margin-bottom: 0;
+}
+
+/* Sign-in page */
+
+.login-page {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: var(--space-3);
+}
+
+.login-card {
+    width: 100%;
+    max-width: 380px;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3);
+    background: var(--panel);
+    box-shadow: var(--elev-2);
+    text-align: center;
+}
+
+.login-card form {
+    text-align: left;
+}
+
+.login-logo {
+    border-radius: 50%;
+}
+
+/* Signed-in pages: top bar, menu, content. Mobile first. */
+
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch);
+    color: var(--sand);
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.brand img {
+    border-radius: 50%;
+}
+
+.account {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.account form {
+    margin: 0;
+}
+
+.menu {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+}
+
+.menu ul {
+    display: flex;
+    gap: var(--space-1);
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    list-style: none;
+    overflow-x: auto;
+}
+
+.menu a {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-2);
+    color: var(--sand);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.menu a:hover {
+    background: var(--panel-raised);
+}
+
+.menu a[aria-current="page"] {
+    background: var(--sun-gold);
+    color: var(--ink-deep);
+    font-weight: 600;
+}
+
+.content {
+    max-width: 960px;
+    padding: var(--space-4) var(--space-3);
+}
+
+.cards {
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.card {
+    display: grid;
+    gap: var(--space-1);
+    height: 100%;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3);
+    background: var(--panel);
+    color: var(--sand);
+    text-decoration: none;
+}
+
+.card:hover {
+    background: var(--panel-raised);
+    border-color: var(--sun-gold);
+}
+
+.card-title {
+    font-weight: 600;
+    font-size: 1.125rem;
+}
+
+.card .tag {
+    justify-self: start;
+}
+
+@media (min-width: 640px) {
+    .cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* Wide screens: menu becomes a sidebar. */
+@media (min-width: 960px) {
+    body:not(.login-page) {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        grid-template-rows: auto 1fr;
+        min-height: 100vh;
+    }
+
+    .topbar {
+        grid-column: 1 / -1;
+    }
+
+    .menu {
+        border-bottom: 0;
+        border-right: 1px solid var(--border);
+    }
+
+    .menu ul {
+        flex-direction: column;
+        padding: var(--space-3);
+        overflow: visible;
+    }
+
+    .content {
+        padding: var(--space-5) var(--space-4);
+    }
+
+    .cards {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}

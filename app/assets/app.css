@@ -783,3 +783,142 @@ details[open] > summary {
 .indent-2 {
     padding-left: var(--space-5);
 }
+
+/* DepEd forms: on screen a dark sheet; printed, plain black on white. */
+
+.form-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.sheet h1 {
+    font-size: 1.25rem;
+    margin-bottom: var(--space-1);
+}
+
+.sheet h2 {
+    font-size: 1rem;
+    margin-top: var(--space-4);
+}
+
+.sheet-sub,
+.sheet-note {
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.sheet-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-3) 0;
+}
+
+.sheet-meta div {
+    display: flex;
+    gap: var(--space-1);
+}
+
+.sheet-meta dt {
+    font-weight: 600;
+}
+
+.sheet-meta dt::after {
+    content: ":";
+}
+
+.sheet-meta dd {
+    margin: 0;
+}
+
+.sheet-table {
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+    min-width: 100%;
+}
+
+.sheet-table th,
+.sheet-table td {
+    border: 1px solid var(--border);
+    padding: var(--space-1) var(--space-2);
+    text-align: left;
+    vertical-align: top;
+}
+
+.sheet-table thead th {
+    font-weight: 600;
+}
+
+.sheet-table .mark {
+    text-align: center;
+    font-family: var(--font-utility);
+}
+
+.sheet-days th,
+.sheet-days td {
+    padding: var(--space-1);
+}
+
+.sheet-group th {
+    background: var(--panel-raised);
+    letter-spacing: 0.05em;
+}
+
+.sheet-totals {
+    margin-top: var(--space-2);
+}
+
+.sheet-signatures {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+    text-align: center;
+}
+
+@media print {
+    .topbar,
+    .menu,
+    .skip-link,
+    .no-print,
+    .notice,
+    .alert {
+        display: none !important;
+    }
+
+    body,
+    .content,
+    .sheet-group th {
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .content {
+        padding: 0;
+        max-width: none;
+    }
+
+    .sheet-sub,
+    .sheet-note,
+    .failing {
+        color: #000 !important;
+    }
+
+    .sheet-table th,
+    .sheet-table td {
+        border-color: #000;
+    }
+
+    .table-scroll {
+        overflow: visible;
+    }
+
+    @page {
+        size: landscape;
+        margin: 10mm;
+    }
+}

@@ -12,6 +12,7 @@ use SmartCampus\App\Auth;
 use SmartCampus\App\ClassAnnouncements;
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Db;
+use SmartCampus\App\FormPages;
 use SmartCampus\App\Http;
 use SmartCampus\App\LoginResult;
 use SmartCampus\App\Menu;
@@ -116,6 +117,10 @@ if ($item === null) {
             Http::redirect($result['redirect']);
         }
 
+        if (isset($result['download'])) {
+            Http::download($result['download']['name'], $result['download']['type'], $result['download']['body']);
+        }
+
         $content = $result['html'];
     } catch (Throwable $exception) {
         error_log('[SmartCampus app] page ' . $item['page'] . ' failed: ' . $exception->getMessage());
@@ -141,7 +146,7 @@ echo View::render('layout', [
  * @param array<string,mixed> $get
  * @param array<string,mixed> $post
  * @param array<string,mixed> $session
- * @return array{html?:string, redirect?:string}
+ * @return array{html?:string, redirect?:string, download?:array{name:string, type:string, body:string}}
  */
 function renderReadyPage(string $page, array $user, array $get, array $post, bool $isPost, array &$session): array
 {
@@ -153,6 +158,17 @@ function renderReadyPage(string $page, array $user, array $get, array $post, boo
         $classNews = new ClassAnnouncements($db, Http::schoolYear());
 
         return ['html' => StudentPages::render($page, $records, $today, $classNews)];
+    }
+
+    if ($page === FormPages::PAGE && ($user['role'] === Roles::ADMIN || $user['role'] === Roles::TEACHER)) {
+        $pages = new FormPages(
+            Db::connectFromEnv(getenv()),
+            Db::pgConnectFromEnv(getenv()),
+            $user['role'] === Roles::TEACHER ? $user['id'] : null,
+            $today
+        );
+
+        return $pages->handle($get, $session);
     }
 
     if ($user['role'] === Roles::TEACHER && in_array($page, TeacherPages::PAGES, true)) {

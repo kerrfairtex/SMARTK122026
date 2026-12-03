@@ -20,6 +20,19 @@ final class Http
         header('Cache-Control: no-store');
     }
 
+    /**
+     * Send a generated file (e.g. a CSV export) as an attachment.
+     */
+    public static function download(string $name, string $type, string $body): never
+    {
+        $name = preg_replace('/[^A-Za-z0-9._-]/', '_', $name) ?: 'download';
+        header('Content-Type: ' . $type);
+        header('Content-Disposition: attachment; filename="' . $name . '"');
+        header('Content-Length: ' . strlen($body));
+        echo $body;
+        exit;
+    }
+
     public static function redirect(string $location): never
     {
         header('Location: ' . $location, true, 303);

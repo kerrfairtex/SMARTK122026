@@ -119,23 +119,35 @@ switch ( $_REQUEST['modfunc'] ) {
 
 		$course_period_id = (int) ( $_REQUEST['course_period_id'] ?? 0 );
 		$period_id         = (int) ( $_REQUEST['period_id'] ?? 0 );
+		$conn              = SmartCampusConnection();
 
-		$RET = DBQuery( "SELECT s.student_id, s.first_name, s.last_name,
+		if ( ! SmartCampusAttendanceClass( $conn, $course_period_id, $period_id ) ) {
+			http_response_code( 403 );
+			echo json_encode( [ 'error' => 'Not your class' ] );
+			break;
+		}
+
+		// Students scheduled in this class today and enrolled this school year.
+		$RET = pg_query_params( $conn, "SELECT DISTINCT s.student_id, s.first_name, s.last_name,
 				s.custom_200000003 AS id_number,
-				ap.attendance_code
+				COALESCE(ap.attendance_teacher_code, ap.attendance_code) AS attendance_code
 			FROM students s
 			INNER JOIN schedule sch ON sch.student_id = s.student_id
 			INNER JOIN student_enrollment se ON se.student_id = s.student_id
+				AND se.syear = sch.syear AND se.school_id = sch.school_id
 			LEFT JOIN attendance_period ap
 				ON ap.student_id = s.student_id
 				AND ap.school_date = CURRENT_DATE
-				AND ap.course_period_id = sch.course_period_id
-				AND ap.period_id = '" . $period_id . "'
-			WHERE sch.course_period_id = '" . $course_period_id . "'
-			AND se.school_id = '" . (int) $school_id . "'
-			AND se.syear = '" . (int) $syear . "'
+				AND ap.period_id = $2
+			WHERE sch.course_period_id = $1
+			AND sch.syear = $3
+			AND sch.school_id = $4
+			AND sch.start_date <= CURRENT_DATE
+			AND ( sch.end_date IS NULL OR sch.end_date >= CURRENT_DATE )
+			AND ( se.start_date IS NULL OR se.start_date <= CURRENT_DATE )
 			AND ( se.end_date IS NULL OR se.end_date >= CURRENT_DATE )
-			ORDER BY s.last_name, s.first_name" );
+			ORDER BY s.last_name, s.first_name",
+			[ $course_period_id, $period_id, (int) $syear, (int) $school_id ] );
 
 		$rows = $RET ? pg_fetch_all( $RET ) : [];
 		echo json_encode( [ 'learners' => ( $rows === false ? [] : $rows ) ] );
@@ -144,11 +156,17 @@ switch ( $_REQUEST['modfunc'] ) {
 	// -----------------------------------------------------------
 	// marks: { student_id: attendance_code_id (integer, from the
 	// attendance_codes list — NOT a 'P'/'A'/'T' letter) }
+	// Saved the way Attendance > Take Attendance does: teacher codes only,
+	// students on today's class list only, an admin's official code is
+	// kept, the daily total is recalculated and the period marked taken.
 	case 'attendance_save':
+
+		require_once 'modules/Attendance/includes/UpdateAttendanceDaily.fnc.php';
 
 		$course_period_id = (int) ( $_REQUEST['course_period_id'] ?? 0 );
 		$period_id         = (int) ( $_REQUEST['period_id'] ?? 0 );
 		$marks             = $_REQUEST['marks'] ?? [];
+		$conn              = SmartCampusConnection();
 
 		if ( ! is_array( $marks ) || ! $course_period_id || ! $period_id ) {
 			http_response_code( 400 );
@@ -156,19 +174,80 @@ switch ( $_REQUEST['modfunc'] ) {
 			break;
 		}
 
+		$class = SmartCampusAttendanceClass( $conn, $course_period_id, $period_id );
+
+		if ( ! $class ) {
+			http_response_code( 403 );
+			echo json_encode( [ 'error' => 'Not your class' ] );
+			break;
+		}
+
+		$codes_RET = pg_query_params( $conn, "SELECT id FROM attendance_codes
+			WHERE syear = $1 AND school_id = $2 AND type = 'teacher' AND table_name = 0",
+			[ (int) $syear, (int) $school_id ] );
+		$allowed_codes = $codes_RET ? array_map( 'intval', pg_fetch_all_columns( $codes_RET, 0 ) ) : [];
+
+		$roster_RET = pg_query_params( $conn, "SELECT DISTINCT student_id FROM schedule
+			WHERE course_period_id = $1 AND syear = $2 AND school_id = $3
+			AND start_date <= CURRENT_DATE AND ( end_date IS NULL OR end_date >= CURRENT_DATE )",
+			[ $course_period_id, (int) $syear, (int) $school_id ] );
+		$roster = $roster_RET ? array_map( 'intval', pg_fetch_all_columns( $roster_RET, 0 ) ) : [];
+
+		foreach ( $marks as $code_id ) {
+			if ( ! in_array( (int) $code_id, $allowed_codes, true ) ) {
+				http_response_code( 400 );
+				echo json_encode( [ 'error' => 'Unknown attendance code' ] );
+				break 2;
+			}
+		}
+
+		$quarter_id = GetCurrentMP( 'QTR', DBDate(), false );
+		$saved = 0;
+
+		pg_query( $conn, 'BEGIN' );
+
 		foreach ( $marks as $student_id => $code_id ) {
 			$student_id = (int) $student_id;
 			$code_id    = (int) $code_id;
 
-			DBQuery( "INSERT INTO attendance_period
-					(student_id, school_date, period_id, attendance_code, course_period_id)
-				VALUES
-					('" . $student_id . "', CURRENT_DATE, '" . $period_id . "', '" . $code_id . "', '" . $course_period_id . "')
-				ON CONFLICT (student_id, school_date, period_id)
-				DO UPDATE SET attendance_code = EXCLUDED.attendance_code" );
+			if ( ! in_array( $student_id, $roster, true ) ) {
+				continue;
+			}
+
+			$inserted = pg_query_params( $conn, "INSERT INTO attendance_period
+					(student_id, school_date, period_id, marking_period_id, course_period_id,
+					attendance_code, attendance_teacher_code, comment)
+				VALUES ($1, CURRENT_DATE, $2, $3, $4, $5, $5, '')
+				ON CONFLICT (student_id, school_date, period_id) DO UPDATE SET
+					attendance_teacher_code = EXCLUDED.attendance_teacher_code,
+					course_period_id = EXCLUDED.course_period_id,
+					attendance_code = CASE
+						WHEN attendance_period.admin = 'Y' AND attendance_period.attendance_code IS NOT NULL
+						THEN attendance_period.attendance_code
+						ELSE EXCLUDED.attendance_code END",
+				[ $student_id, $period_id, $quarter_id ? (int) $quarter_id : null, $course_period_id, $code_id ] );
+
+			if ( ! $inserted ) {
+				pg_query( $conn, 'ROLLBACK' );
+				http_response_code( 500 );
+				echo json_encode( [ 'error' => 'Attendance was not saved' ] );
+				break 2;
+			}
+
+			UpdateAttendanceDaily( $student_id, DBDate() );
+			$saved++;
 		}
 
-		echo json_encode( [ 'ok' => true, 'saved' => count( $marks ) ] );
+		if ( $saved ) {
+			pg_query_params( $conn, "INSERT INTO attendance_completed (staff_id, school_date, period_id, table_name)
+				VALUES ($1, CURRENT_DATE, $2, 0)
+				ON CONFLICT (staff_id, school_date, period_id, table_name) DO NOTHING",
+				[ (int) $class['teacher_id'], $period_id ] );
+		}
+
+		pg_query( $conn, 'COMMIT' );
+
+		echo json_encode( [ 'ok' => true, 'saved' => $saved ] );
 		break;
 
 	// -----------------------------------------------------------
@@ -286,4 +365,58 @@ switch ( $_REQUEST['modfunc'] ) {
 default:
 		http_response_code( 404 );
 	echo json_encode( [ 'error' => 'Unknown modfunc: ' . $_REQUEST['modfunc'] ] );
+}
+
+/**
+ * The class (course period) if attendance may be taken for it in this
+ * period: it is this school year's, meets in that period, and the user is
+ * an admin or one of its teachers. Otherwise false.
+ *
+ * @param resource|\PgSql\Connection $conn             Database connection.
+ * @param int                        $course_period_id Course period ID.
+ * @param int                        $period_id        School period ID.
+ *
+ * @return array|false Course period row (teacher_id) or false.
+ */
+function SmartCampusAttendanceClass( $conn, $course_period_id, $period_id )
+{
+	$result = pg_query_params( $conn, "SELECT cp.course_period_id, cp.teacher_id, cp.secondary_teacher_id
+		FROM course_periods cp
+		JOIN course_period_school_periods cpsp ON cpsp.course_period_id = cp.course_period_id
+		WHERE cp.course_period_id = $1 AND cpsp.period_id = $2
+		AND cp.syear = $3 AND cp.school_id = $4",
+		[ (int) $course_period_id, (int) $period_id, (int) UserSyear(), (int) UserSchool() ] );
+
+	$class = $result ? pg_fetch_assoc( $result ) : false;
+
+	if ( ! $class ) {
+		return false;
+	}
+
+	if ( User( 'PROFILE' ) === 'admin' ) {
+		return $class;
+	}
+
+	$staff_id = (int) User( 'STAFF_ID' );
+
+	return ( (int) $class['teacher_id'] === $staff_id || (int) $class['secondary_teacher_id'] === $staff_id )
+		? $class
+		: false;
+}
+
+/**
+ * RosarioSIS's shared connection (the one DBQuery uses), so a transaction
+ * here also covers the queries UpdateAttendanceDaily() runs.
+ *
+ * @return resource|\PgSql\Connection
+ */
+function SmartCampusConnection()
+{
+	global $db_connection;
+
+	if ( ! isset( $db_connection ) ) {
+		$db_connection = db_start();
+	}
+
+	return $db_connection;
 }

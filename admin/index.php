@@ -12,21 +12,7 @@
  * Reversible: delete this file. No DB or other-file changes.
  */
 
-require_once __DIR__ . '/../database.inc.php';
-// BUGFIX: Warehouse.php loads its helper functions via
-//     $functions = glob( 'functions/*.php', GLOB_NOSORT );
-//     foreach ( $functions as $function ) { require_once $function; }
-// When this admin file lives in admin/, the working directory is
-// admin/, where there is no functions/ directory, so the glob
-// returns empty. That means do_action() (functions/Actions.php),
-// ErrorSendEmail (functions/Misc.fnc.php), and ~30 other
-// action/hook shims are never loaded, and Warehouse.php's init
-// crashes on its first DBQuery and on register_shutdown_function.
-// chdir to the repo root before pulling Warehouse.php so the
-// relative globs find their target files.
-chdir( __DIR__ . '/..' );
-require_once __DIR__ . '/../functions/Actions.php'; // belt-and-braces: force the action shim
-require_once __DIR__ . '/../Warehouse.php';
+require_once __DIR__ . '/../public_bootstrap.php';
 
 function admin_db() {
     static $c = null;

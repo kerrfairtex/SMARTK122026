@@ -38,8 +38,7 @@
  *   - POST /about_edit.php?signed...   (save body)
  */
 
-require_once 'database.inc.php';
-require_once 'Warehouse.php';
+require_once __DIR__ . '/public_bootstrap.php';
 
 header('Cache-Control: no-store');
 

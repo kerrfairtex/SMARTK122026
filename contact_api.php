@@ -3,8 +3,7 @@
  * Contact form API (public landing page -> SmartCampus project team).
  * Stores messages in the school schema (contact_messages).
  */
-require_once 'database.inc.php';
-require_once 'Warehouse.php';
+require_once __DIR__ . '/public_bootstrap.php';
 
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');

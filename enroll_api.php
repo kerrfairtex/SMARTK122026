@@ -2,9 +2,9 @@
 /**
  * SmartCampus K-12 Enrollment API
  *
- * Public enrollment submission endpoint. Uses the existing RosarioSIS
- * PostgreSQL connection layer (database.inc.php + Warehouse.php) — NOT a
- * separate MySQLi layer.
+ * Public enrollment endpoint: enrollment configuration, application
+ * status, and new applications. Staff review and enroll applications in
+ * the SmartCampus app (/app/?page=enrollment).
  *
  * Grounded in the live kerrfairtex schema:
  *   - enrollment_applications: id, ref, learner_name, first_name, middle_name,
@@ -18,9 +18,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/database.inc.php';
-require_once __DIR__ . '/Warehouse.php';
-require_once __DIR__ . '/ProgramFunctions/SmartCampusEnrollment.fnc.php';
+require_once __DIR__ . '/public_bootstrap.php';
 require_once __DIR__ . '/ProgramFunctions/SmartCampusSms.fnc.php';
 
 // Error handling — never display errors to applicants
@@ -510,137 +508,6 @@ function getApplicationStatus($ref) {
     ];
 }
 
-/**
- * Require a logged-in staff session with one of the given profiles.
- * Exception code is used as the HTTP status.
- */
-function requireStaff(array $profiles) {
-    if (empty($_SESSION['STAFF_ID'])) {
-        throw new Exception('Your session has expired. Please log in again.', 401);
-    }
-    if (!in_array($_SESSION['PROFILE'] ?? '', $profiles, true)) {
-        throw new Exception('You do not have permission to do this.', 403);
-    }
-}
-
-/**
- * Staff state changes must be POST with the session CSRF token.
- */
-function requireCsrfPost() {
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-        throw new Exception('This action requires POST.', 405);
-    }
-    $sent = (string)($_POST['token'] ?? '');
-    if ($sent === '' || empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $sent)) {
-        throw new Exception('Security token expired. Please reload the page.', 403);
-    }
-}
-
-/**
- * Application id from the POST body.
- */
-function postedApplicationId(): int {
-    $appId = (int)($_POST['application_id'] ?? 0);
-    if ($appId <= 0) {
-        throw new Exception('Missing required parameter: application_id', 400);
-    }
-    return $appId;
-}
-
-/**
- * List enrollment applications with search and filter support.
- * Requires authenticated teacher or admin session.
- */
-function listApplications($search, $status, $page, $perPage) {
-    requireStaff(['admin', 'teacher']);
-
-    $conn = db_conn();
-
-    // Clamp pagination params
-    $page = max(1, $page);
-    $perPage = min(50, max(1, $perPage));
-    $offset = ($page - 1) * $perPage;
-
-    $where = '';
-    $params = [];
-    $paramIndex = 1;
-
-    // Search across ref, learner name, guardian name
-    if ($search !== '') {
-        $where .= ($where !== '' ? ' AND ' : 'WHERE ') .
-            '(LOWER(ref) LIKE LOWER($' . $paramIndex . ') OR LOWER(learner_name) LIKE LOWER($' . $paramIndex . ') OR LOWER(parent_name) LIKE LOWER($' . $paramIndex . ') OR learner_ref_no LIKE $' . $paramIndex . ')';
-        $params[] = '%' . $search . '%';
-        $paramIndex++;
-    }
-
-    // Status filter
-    if ($status !== 'all') {
-        $where .= ($where !== '' ? ' AND ' : 'WHERE ') . 'status = $' . $paramIndex;
-        $params[] = $status;
-        $paramIndex++;
-    }
-
-    // Add LIMIT and OFFSET params
-    $params[] = $perPage;
-    $params[] = $offset;
-
-    $sql = "SELECT id, ref, learner_name, grade_level, parent_name, parent_contact, status, student_id, learner_ref_no, created_at
-            FROM kerrfairtex.enrollment_applications
-            " . $where . "
-            ORDER BY created_at DESC
-            LIMIT $" . $paramIndex . " OFFSET $" . ($paramIndex + 1) . "";
-
-    $result = pg_query_params($conn, $sql, $params);
-
-    if ($result === false) {
-        logError('listApplications failed', ['pg' => pg_last_error($conn)]);
-        throw new Exception('Could not load applications.', 500);
-    }
-
-    $applications = [];
-    while ($row = pg_fetch_assoc($result)) {
-        $applications[] = [
-            'id' => (int)$row['id'],
-            'ref' => $row['ref'],
-            'name' => $row['learner_name'],
-            'grade' => $row['grade_level'],
-            'guardian' => $row['parent_name'],
-            'contact' => $row['parent_contact'],
-            'status' => $row['status'],
-            'student_id' => $row['student_id'] !== null ? (int)$row['student_id'] : null,
-            'lrn' => $row['learner_ref_no'],
-            'date' => $row['created_at'],
-        ];
-    }
-
-    // Count total for pagination
-    $countSql = "SELECT COUNT(*) FROM kerrfairtex.enrollment_applications " . $where;
-    $countResult = pg_query_params($conn, $countSql, array_slice($params, 0, -2));
-    $totalCount = $countResult ? (int)pg_fetch_result($countResult, 0, 0) : 0;
-
-    $totalPages = max(1, (int)ceil($totalCount / $perPage));
-
-    // Overall counts per status for the dashboard stat cards (not filtered).
-    $stats = ['total' => 0, 'submitted' => 0, 'under_review' => 0, 'approved' => 0, 'enrolled' => 0, 'rejected' => 0];
-    $statsResult = pg_query($conn, "SELECT status, COUNT(*) AS n FROM kerrfairtex.enrollment_applications GROUP BY status");
-    while ($statsResult && ($row = pg_fetch_assoc($statsResult))) {
-        $stats['total'] += (int)$row['n'];
-        if (isset($stats[$row['status']])) {
-            $stats[$row['status']] = (int)$row['n'];
-        }
-    }
-
-    return [
-        'success' => true,
-        'stats' => $stats,
-        'applications' => $applications,
-        'total_count' => $totalCount,
-        'total_pages' => $totalPages,
-        'page' => $page,
-        'per_page' => $perPage,
-    ];
-}
-
 
 // ---------------------------------------------------------------------------
 // Rate limiting (in-memory per IP per hour)
@@ -731,18 +598,6 @@ function handleRequest() {
                 echo json_encode($result);
                 break;
 
-            case 'list':
-            $listParams = [
-                'search' => $_GET['search'] ?? '',
-                'status' => $_GET['status'] ?? 'all',
-                'page' => (int)($_GET['page'] ?? 1),
-                'per_page' => (int)($_GET['per_page'] ?? 8),
-            ];
-            $result = listApplications($listParams['search'], $listParams['status'], $listParams['page'], $listParams['per_page']);
-            http_response_code(200);
-            echo json_encode($result);
-            break;
-
         case 'status':
                 if (empty($_GET['ref'])) {
                     throw new Exception("Missing required parameter: ref");
@@ -791,110 +646,11 @@ function handleRequest() {
                 echo json_encode($result);
                 break;
 
-            case 'approve':
-            case 'reject':
-                requireStaff(['admin']);
-                requireCsrfPost();
-                $appId = postedApplicationId();
-                $newStatus = $action === 'approve' ? 'approved' : 'rejected';
-
-                // Only pending applications can be approved or rejected.
-                $conn = db_conn();
-                $result = pg_query_params(
-                    $conn,
-                    "UPDATE kerrfairtex.enrollment_applications SET status = $1
-                     WHERE id = $2 AND status IN ('submitted', 'under_review')
-                     RETURNING id, status",
-                    [$newStatus, $appId]
-                );
-                if ($result === false) {
-                    logError('status update failed', ['pg' => pg_last_error($conn)]);
-                    throw new Exception('Could not update the application.', 500);
-                }
-                $row = pg_fetch_assoc($result);
-                if (!$row) {
-                    $exists = pg_query_params($conn, 'SELECT status FROM kerrfairtex.enrollment_applications WHERE id = $1', [$appId]);
-                    $current = $exists ? pg_fetch_assoc($exists) : false;
-                    throw $current
-                        ? new Exception('This application is already ' . str_replace('_', ' ', $current['status']) . '.', 409)
-                        : new Exception('Application not found.', 404);
-                }
-                $sms = SmartCampusNotifyGuardian($conn, $appId, $newStatus);
-                http_response_code(200);
-                echo json_encode(['success' => true, 'id' => (int)$row['id'], 'status' => $row['status'], 'sms' => $sms]);
-                break;
-
-            case 'enroll':
-                // Creates the RosarioSIS student + enrollment, then links the application.
-                requireStaff(['admin']);
-                requireCsrfPost();
-                try {
-                    $student = SmartCampusEnrollApplication(db_conn(), postedApplicationId());
-                } catch (RuntimeException $e) {
-                    if ($e->getPrevious()) {
-                        logError('enroll failed', ['error' => $e->getPrevious()->getMessage()]);
-                    }
-                    throw new Exception($e->getMessage(), $e->getCode() ?: 500);
-                }
-                $sms = SmartCampusNotifyGuardian(db_conn(), postedApplicationId(), 'enrolled', ['section' => $student['section'] ?? '']);
-                http_response_code(200);
-                echo json_encode(['success' => true, 'status' => 'enrolled', 'student' => $student, 'sms' => $sms]);
-                break;
-
-            case 'students':
-                requireStaff(['admin', 'teacher']);
-                try {
-                    $result = SmartCampusListStudents(
-                        db_conn(),
-                        trim((string)($_GET['search'] ?? '')),
-                        (int)($_GET['grade_id'] ?? 0),
-                        (int)($_GET['page'] ?? 1),
-                        (int)($_GET['per_page'] ?? 10),
-                        // Teachers see only students in their own classes.
-                        ($_SESSION['PROFILE'] ?? '') === 'teacher' ? (int)$_SESSION['STAFF_ID'] : 0
-                    );
-                } catch (RuntimeException $e) {
-                    throw new Exception($e->getMessage(), $e->getCode() ?: 500);
-                }
-                http_response_code(200);
-                echo json_encode($result);
-                break;
-
-            case 'delete':
-                requireStaff(['admin']);
-                requireCsrfPost();
-                $appId = postedApplicationId();
-                $conn = db_conn();
-
-                // Enrolled applications are the student's admission record: keep them.
-                $result = pg_query_params(
-                    $conn,
-                    "DELETE FROM kerrfairtex.enrollment_applications
-                     WHERE id = $1 AND status IN ('approved', 'rejected')
-                     RETURNING ref",
-                    [$appId]
-                );
-                if ($result === false) {
-                    logError('delete failed', ['pg' => pg_last_error($conn)]);
-                    throw new Exception('Could not delete the application.', 500);
-                }
-                $row = pg_fetch_assoc($result);
-                if (!$row) {
-                    throw new Exception('Only approved or rejected applications can be deleted.', 409);
-                }
-                http_response_code(200);
-                echo json_encode([
-                    'success' => true,
-                    'message' => 'Application ' . $row['ref'] . ' deleted.',
-                    'deleted_ref' => $row['ref'],
-                ]);
-                break;
-
             default:
                 http_response_code(400);
                 echo json_encode([
                     'success' => false,
-                    'error' => "Unknown action. Supported: config, status, submit, list, students, approve, reject, enroll, delete"
+                    'error' => "Unknown action. Supported: config, status, submit"
                 ]);
                 break;
         }

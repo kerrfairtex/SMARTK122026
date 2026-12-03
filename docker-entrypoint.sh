@@ -80,17 +80,20 @@ cat << EOFVHOST > /etc/apache2/sites-available/000-default.conf
     RewriteRule ^/?$ public/index.php [L]
     
     # /login.php -> index.php (login processor)
-    RewriteRule ^login\.php$ index.php [L]
+    RewriteRule ^/?login\.php$ /index.php [L]
     
     # /admin_enroll.php -> admin_enroll.php (no change)
     # /enroll_api.php -> enroll_api.php (no change)
     # /enroll_status.php -> enroll_status.php (no change)
     # /public/... -> public/... (static assets)
     
-    # Protect internal files
-    RewriteRule ^vendor/ - [F,L]
+    # Protect internal files. In a VirtualHost the path starts with "/".
+    # The database is installed, and it is shared with other projects: the
+    # RosarioSIS installer must never run against it again.
+    RewriteRule ^/?InstallDatabase\.php$ - [F,L]
+    RewriteRule ^/?vendor/ - [F,L]
     RewriteRule (^|/)locale/.*\.(po|pot)$ - [F,L]
-    RewriteRule ^(?!assets/FileUploads/).*\.(md|sql)$ - [F,L]
+    RewriteRule ^(?!/?assets/FileUploads/).*\.(md|sql)$ - [F,L]
     RewriteRule (^|/)\.(?!well-known) - [F,L]
     RewriteRule (^|/)(LICENSE|COPYRIGHT|composer\.lock|composer\.json|package\.json)$ - [F,L]
 

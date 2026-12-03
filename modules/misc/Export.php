@@ -359,7 +359,7 @@ if ( isset( $_REQUEST['search_modfunc'] )
 		}
 	}
 
-	if ( $RosarioModules['Food_Service']
+	if ( ! empty( $RosarioModules['Food_Service'] )
 		&& ( isset( $_REQUEST['fields']['FS_ACCOUNT_ID'] ) && $_REQUEST['fields']['FS_ACCOUNT_ID'] == 'Y'
 			|| isset( $_REQUEST['fields']['FS_DISCOUNT'] ) && $_REQUEST['fields']['FS_DISCOUNT'] == 'Y'
 			|| isset( $_REQUEST['fields']['FS_STATUS'] ) && $_REQUEST['fields']['FS_STATUS'] == 'Y'
@@ -405,7 +405,7 @@ if ( isset( $_REQUEST['search_modfunc'] )
 		];
 	}
 
-	if ( $RosarioModules['Student_Billing']
+	if ( ! empty( $RosarioModules['Student_Billing'] )
 		&& AllowUse( 'Student_Billing/StudentFees.php' ) )
 	{
 		if ( ! empty( $_REQUEST['fields']['SB_BALANCE'] ) )
@@ -681,7 +681,7 @@ else
 	}
 
 	// Food Service
-	if ( $RosarioModules['Food_Service'] )
+	if ( ! empty( $RosarioModules['Food_Service'] ) )
 	{
 		$fields_list['Food_Service'] = [
 			'FS_ACCOUNT_ID' => _( 'Account ID' ),
@@ -693,7 +693,7 @@ else
 	}
 
 	// Student Billing
-	if ( $RosarioModules['Student_Billing']
+	if ( ! empty( $RosarioModules['Student_Billing'] )
 		&& AllowUse( 'Student_Billing/StudentFees.php' ) )
 	{
 		// Add Balance field to Advanced Report.

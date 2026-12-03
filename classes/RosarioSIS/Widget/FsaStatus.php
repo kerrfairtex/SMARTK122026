@@ -13,7 +13,7 @@ class FsaStatus implements \RosarioSIS\Widget
 {
 	function canBuild( $modules )
 	{
-		return $modules['Food_Service'];
+		return ! empty( $modules['Food_Service'] );
 	}
 
 	function extra( $extra )

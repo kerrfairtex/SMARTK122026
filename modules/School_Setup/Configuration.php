@@ -246,7 +246,7 @@ else
 			];
 		}
 
-		if ( $RosarioModules['Student_Billing'] )
+		if ( ! empty( $RosarioModules['Student_Billing'] ) )
 		{
 			$tabs[] = [
 				'title' => _( 'Student Billing' ),
@@ -254,7 +254,7 @@ else
 			];
 		}
 
-		if ( $RosarioModules['Food_Service'] )
+		if ( ! empty( $RosarioModules['Food_Service'] ) )
 		{
 			$tabs[] = [
 				'title' => _( 'Food Service' ),

@@ -222,7 +222,7 @@ if ( ! $_REQUEST['modfunc'] )
 	//add General Balance
 	$table .= '<tr><td colspan="2"><hr></td></tr><tr><td>' . _( 'Total from Incomes' ) . ': ' . '</td><td>' . Currency( $incomes_total ) . '</td></tr>';
 
-	if ( $RosarioModules['Student_Billing'] )
+	if ( ! empty( $RosarioModules['Student_Billing'] ) )
 	{
 		$student_payments_total = DBGetOne( "SELECT SUM(p.AMOUNT) AS TOTAL
 			FROM billing_payments p

@@ -745,7 +745,7 @@ if ( ! $_REQUEST['modfunc'] )
 			$widgets += [ 'eligibility' => _( 'Eligibility' ), 'activity' => _( 'Activity' ) ];
 		}
 
-		if ( $RosarioModules['Food_Service'] )
+		if ( ! empty( $RosarioModules['Food_Service'] ) )
 		{
 			$widgets += [
 				'fsa_balance' => _( 'Food Service Balance' ),
@@ -764,7 +764,7 @@ if ( ! $_REQUEST['modfunc'] )
 			];
 		}
 
-		if ( $RosarioModules['Student_Billing'] )
+		if ( ! empty( $RosarioModules['Student_Billing'] ) )
 		{
 			$widgets += [ 'balance' => _( 'Student Billing Balance' ) ];
 		}
@@ -879,7 +879,7 @@ if ( ! $_REQUEST['modfunc'] )
 			$widgets += [ 'permissions' => _( 'Permissions' ) ];
 		}
 
-		if ( $RosarioModules['Food_Service'] )
+		if ( ! empty( $RosarioModules['Food_Service'] ) )
 		{
 			$widgets += [
 				'fsa_balance' => _( 'Food Service Balance' ),

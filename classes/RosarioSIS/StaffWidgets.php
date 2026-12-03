@@ -51,7 +51,7 @@ class StaffWidgets extends Widgets
 		}
 
 		// Food Service.
-		if ( $RosarioModules['Food_Service']
+		if ( ! empty( $RosarioModules['Food_Service'] )
 			&& ( ! $this->isBuilt( 'fsa_balance' )
 				|| ! $this->isBuilt( 'fsa_status' )
 				|| ! $this->isBuilt( 'fsa_barcode' ) ) )

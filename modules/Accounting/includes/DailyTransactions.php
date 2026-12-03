@@ -40,7 +40,7 @@ $header_checkboxes .= '<br /><label><input type="checkbox" value="true" name="st
 ( ! empty( $_REQUEST['staff_payroll'] ) ? 'checked ' : '' ) . '/> ' .
 _( 'Staff Payroll' ) . '</label>';
 
-if ( $RosarioModules['Student_Billing'] )
+if ( ! empty( $RosarioModules['Student_Billing'] ) )
 {
 	$header_checkboxes .= '<br /><label><input type="checkbox" value="true" name="student_billing" id="student_billing" ' .
 	( ! empty( $_REQUEST['student_billing'] ) ? 'checked ' : '' ) . '/> ' .
@@ -201,7 +201,7 @@ if ( ! empty( $_REQUEST['staff_payroll'] ) )
 // Student Billing.
 
 if ( ! empty( $_REQUEST['student_billing'] )
-	&& $RosarioModules['Student_Billing'] )
+	&& ! empty( $RosarioModules['Student_Billing'] ) )
 {
 	$fees_extra = $extra;
 

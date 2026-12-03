@@ -85,9 +85,12 @@ if ( $_REQUEST['modfunc'] === 'update'
 
 	if ( $xprofile === 'admin' )
 	{
-		// @since 8.5 Admin Student Payments Delete restriction.
-		$file = 'Student_Billing/StudentPayments.php&modfunc=remove';
-		$tmp_menu['Student_Billing'][$xprofile][$file] = '&nbsp;&nbsp;&rsaquo; ' . _( 'Delete' );
+		if ( ! empty( $RosarioModules['Student_Billing'] ) )
+		{
+			// @since 8.5 Admin Student Payments Delete restriction.
+			$file = 'Student_Billing/StudentPayments.php&modfunc=remove';
+			$tmp_menu['Student_Billing'][$xprofile][$file] = '&nbsp;&nbsp;&rsaquo; ' . _( 'Delete' );
+		}
 
 		$accounting_delete_files = [
 			'Accounting/Expenses.php',

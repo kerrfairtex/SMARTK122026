@@ -25,7 +25,7 @@ $header_checkboxes .= '<label><input type="checkbox" value="true" name="staff_pa
 	( ! empty( $_REQUEST['staff_payroll'] ) ? 'checked ' : '' ) . '/> ' .
 	_( 'Staff Payroll' ) . '</label>&nbsp; ';
 
-if ( $RosarioModules['Student_Billing'] )
+if ( ! empty( $RosarioModules['Student_Billing'] ) )
 {
 	$header_checkboxes .= '<label><input type="checkbox" value="true" name="student_billing" id="student_billing" ' .
 		( ! empty( $_REQUEST['student_billing'] ) ? 'checked ' : '' ) . '/> ' .
@@ -86,7 +86,7 @@ if ( ! empty( $_REQUEST['staff_payroll'] ) )
 
 // Student Billing.
 if ( ! empty( $_REQUEST['student_billing'] )
-	&& $RosarioModules['Student_Billing'] )
+	&& ! empty( $RosarioModules['Student_Billing'] ) )
 {
 	$billing_payments = DBGetOne( "SELECT sum(AMOUNT) AS AMOUNT
 		FROM billing_payments
@@ -138,7 +138,7 @@ if ( ! empty( $_REQUEST['staff_payroll'] ) )
 
 // Student Billing.
 if ( ! empty( $_REQUEST['student_billing'] )
-	&& $RosarioModules['Student_Billing'] )
+	&& ! empty( $RosarioModules['Student_Billing'] ) )
 {
 	echo '<tr><td>' . _( 'Student Payments' ) . ': ' .
 		'</td><td>' . Currency( $billing_payments ) . '</td></tr>';

@@ -318,7 +318,7 @@ class Widgets
 		}
 
 		// Food Service.
-		if ( $RosarioModules['Food_Service']
+		if ( ! empty( $RosarioModules['Food_Service'] )
 			&& ( ! $this->isBuilt( 'fsa_balance' )
 				|| ! $this->isBuilt( 'fsa_discount' )
 				|| ! $this->isBuilt( 'fsa_status' )
@@ -350,7 +350,7 @@ class Widgets
 		}
 
 		// Student Billing.
-		if ( $RosarioModules['Student_Billing']
+		if ( ! empty( $RosarioModules['Student_Billing'] )
 			&& ( ! $this->isBuilt( 'balance' ) )
 			&& AllowUse( 'Student_Billing/StudentFees.php' ) )
 		{

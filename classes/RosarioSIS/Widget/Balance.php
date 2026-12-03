@@ -13,7 +13,7 @@ class Balance implements \RosarioSIS\Widget
 {
 	function canBuild( $modules )
 	{
-		return $modules['Student_Billing']
+		return ! empty( $modules['Student_Billing'] )
 			&& AllowUse( 'Student_Billing/StudentFees.php' );
 	}
 

@@ -8,7 +8,7 @@ if ( $RosarioModules['Discipline'] )
 	require_once 'modules/Discipline/includes/PortalAlerts.fnc.php';
 }
 
-if ( $RosarioModules['Student_Billing'] )
+if ( ! empty( $RosarioModules['Student_Billing'] ) )
 {
 	// @since 5.4 Student Billing alerts.
 	require_once 'modules/Student_Billing/includes/PortalAlerts.fnc.php';
@@ -588,7 +588,7 @@ switch ( User( 'PROFILE' ) )
 			}
 		}
 
-		if ( $RosarioModules['Food_Service']
+		if ( ! empty( $RosarioModules['Food_Service'] )
 			&& Preferences( 'HIDE_ALERTS' ) !== 'Y' )
 		{
 			$FS_config = ProgramConfig( 'food_service' );
@@ -903,7 +903,7 @@ switch ( User( 'PROFILE' ) )
 			}
 		}
 
-		if ( $RosarioModules['Food_Service'] && Preferences( 'HIDE_ALERTS' ) != 'Y' )
+		if ( ! empty( $RosarioModules['Food_Service'] ) && Preferences( 'HIDE_ALERTS' ) != 'Y' )
 		{
 			// warn if negative food service balance
 			$staff = DBGet( "SELECT (SELECT STATUS FROM food_service_staff_accounts WHERE STAFF_ID=s.STAFF_ID) AS STATUS,
@@ -1054,7 +1054,7 @@ switch ( User( 'PROFILE' ) )
 			}
 		}
 
-		if ( $RosarioModules['Food_Service']
+		if ( ! empty( $RosarioModules['Food_Service'] )
 			&& Preferences( 'HIDE_ALERTS' ) !== 'Y' )
 		{
 			$FS_config = ProgramConfig( 'food_service' );

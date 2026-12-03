@@ -139,7 +139,7 @@ if ( $RosarioModules['Eligibility'] )
 	$tables += [ 'eligibility_activities' => _( 'Eligibility Activities' ) ];
 }
 
-if ( $RosarioModules['Food_Service'] )
+if ( ! empty( $RosarioModules['Food_Service'] ) )
 {
 	$tables += [ 'food_service_staff_accounts' => _( 'Food Service Staff Accounts' ) ];
 }
@@ -495,7 +495,7 @@ function Rollover( $table, $mode = 'delete' )
 				$user_custom .= ',CUSTOM_' . $field['ID'];
 			}
 
-			if ( $RosarioModules['Food_Service'] )
+			if ( ! empty( $RosarioModules['Food_Service'] ) )
 			{
 				DBQuery( "UPDATE food_service_staff_accounts
 					SET STAFF_ID=(SELECT ROLLOVER_ID

@@ -15,6 +15,9 @@ RewriteRule (^|/)\.(?!well-known) - [F]
 RewriteRule (^|/)(LICENSE|COPYRIGHT|composer\.lock|composer\.json|package\.json)$ - [F]
 # Internal folders and build/deploy/test files are not part of the website.
 RewriteRule ^(root_scatter|tests|migrations|bbnihs)(/|$) - [F]
+# New app: only index.php and assets/ are public; code and templates are not.
+RewriteRule ^app/(src|views)(/|$) - [F]
+RewriteRule ^app/bootstrap\.php$ - [F]
 RewriteRule (^|/)(Dockerfile|docker-entrypoint\.sh|render\.yaml|vercel\.json|phpunit\.xml|Gruntfile\.js)$ - [F]
 RewriteCond %{REQUEST_URI} !^/robots\.txt$
 RewriteRule \.(txt|yml|yaml|sh|lock|log|bak|orig|swp)$ - [F]
@@ -32,6 +35,10 @@ DirectoryIndex __disabled__
 
 # Serve public landing page at root
 RewriteRule ^$ public/index.php [L]
+
+# New SmartCampus app (session cookie is scoped to /app/, so add the slash)
+RewriteRule ^app$ /app/ [R=301,L]
+RewriteRule ^app/$ app/index.php [L]
 
 # Serve login processor at /login.php
 RewriteRule ^login\.php$ index.php [L]

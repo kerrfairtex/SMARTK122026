@@ -42,3 +42,6 @@ ServiceLocator::register(\BBNIHS\Context\Context::class, fn() => $context);
 
 $authz = new \BBNIHS\Authz\Authz($context, \BBNIHS\Authz\Authz::defaultExceptions());
 ServiceLocator::register(\BBNIHS\Authz\Authz::class, fn() => $authz);
+
+// New SmartCampus app classes (app/src).
+require_once __DIR__ . '/../app/bootstrap.php';

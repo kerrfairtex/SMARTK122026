@@ -1582,19 +1582,19 @@ img[width], img[height] {
                     <div class="orbit orbit-2-delayed"></div>
                     <div class="orbit-ring" aria-hidden="true"></div>
                     <a href="#glance" class="satellite satellite-1" aria-label="Schedule / Calendar" title="School Calendar">
-                        <img src="assets/themes/FlatSIS/btn/calendar.png" alt="Calendar" loading="lazy">
+                        <img src="assets/images/icons/calendar.png" alt="Calendar" loading="lazy">
                     </a>
                     <a href="#academics" class="satellite satellite-2" aria-label="Grades / Data" title="Academic Programs">
-                        <img src="assets/themes/FlatSIS/btn/chart_icon.png" alt="Grades" loading="lazy">
+                        <img src="assets/images/icons/chart_icon.png" alt="Grades" loading="lazy">
                     </a>
                     <a href="#features" class="satellite satellite-3" aria-label="Library / Reading" title="Library Services">
-                        <img src="assets/themes/FlatSIS/btn/help.png" alt="Library" loading="lazy">
+                        <img src="assets/images/icons/help.png" alt="Library" loading="lazy">
                     </a>
                     <a href="#admissions" class="satellite satellite-4" aria-label="Enrollment / Forms" title="Enrollment Status">
-                        <img src="assets/themes/FlatSIS/btn/info.png" alt="Enrollment" loading="lazy">
+                        <img src="assets/images/icons/info.png" alt="Enrollment" loading="lazy">
                     </a>
                     <a href="#contact" class="satellite satellite-5" aria-label="Contact / Communication" title="Contact School">
-                        <img src="assets/themes/FlatSIS/btn/back.png" alt="Contact" loading="lazy">
+                        <img src="assets/images/icons/back.png" alt="Contact" loading="lazy">
                     </a>
                 </div>
             </div>

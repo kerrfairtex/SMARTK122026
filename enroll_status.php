@@ -11,8 +11,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/database.inc.php';
-require_once __DIR__ . '/Warehouse.php';
+require_once __DIR__ . '/public_bootstrap.php';
 
 // Security headers
 header('Content-Security-Policy: default-src \'self\'; script-src \'self\' \'unsafe-inline\' https://accounts.google.com https://apis.google.com https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://cdn.ampproject.org; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; img-src \'self\' data: https:; connect-src \'self\'; frame-ancestors \'none\'; form-action \'self\'; base-uri \'self\'; object-src \'none\';');

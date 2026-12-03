@@ -1,7 +1,0 @@
-Place here the functions that are used by programs across various modules
-but that do not need to be loaded automatically (like the ones in the functions/ folder).
-Include the functions file where needed, for example:
-
-require_once 'ProgramFunctions/Charts.fnc.php';
-
-Since RosarioSIS 13.0, functions are progressively moved to the classes/RosarioSIS/Functions/ folder.

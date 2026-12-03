@@ -69,8 +69,11 @@ Parent accounts cannot sign in.
   (`dashboard.php`, `announcements.php`, `school_setup.php`, `sf1.php`,
   `sf2.php`, `admin_enroll.php`, `view_students_application.php`) to their
   pages here. The public site and enrollment pages are unchanged.
-- Next: 5b remove the RosarioSIS code (never its tables: this app uses them,
-  and the database is shared with other projects).
+- Phase 5b (done): the RosarioSIS code is removed (core files, modules,
+  functions, classes, plugins, locale, its themes and JS). Its tables stay:
+  this app uses them, and the database is shared with other projects. The
+  public endpoints start with `public_bootstrap.php` (config, `db_start()`,
+  time zone); the 3 SmartCampus helpers stay in `ProgramFunctions/`.
 
 ## Time zone
 

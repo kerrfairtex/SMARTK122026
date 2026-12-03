@@ -21,8 +21,7 @@
  *     instance Render service. Resets on process restart.
  */
 
-require_once 'database.inc.php';
-require_once 'Warehouse.php';
+require_once __DIR__ . '/public_bootstrap.php';
 
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');

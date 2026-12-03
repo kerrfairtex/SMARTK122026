@@ -2,9 +2,10 @@
 /**
  * Guards against login backdoors coming back.
  *
- * view_students_application.php once accepted admin/admin and teacher/teacher
- * before checking the staff table, granting a full admin session to anyone.
- * Staff logins must only ever be verified against the database.
+ * The old staff login (view_students_application.php, removed with
+ * RosarioSIS) once accepted admin/admin and teacher/teacher before checking
+ * the staff table. Sign-in (app/) must only ever be verified against the
+ * database.
  */
 
 declare(strict_types=1);
@@ -22,8 +23,9 @@ final class NoHardcodedCredentialsTest extends TestCase
     public static function rootPhpFiles(): iterable
     {
         $root = dirname(__DIR__, 2);
-        foreach (glob($root . '/*.php') ?: [] as $file) {
-            yield basename($file) => [$file];
+        $files = array_merge(glob($root . '/*.php') ?: [], glob($root . '/app/*.php') ?: [], glob($root . '/app/src/*.php') ?: []);
+        foreach ($files as $file) {
+            yield substr($file, strlen($root) + 1) => [$file];
         }
     }
 
@@ -35,16 +37,15 @@ final class NoHardcodedCredentialsTest extends TestCase
         $this->assertDoesNotMatchRegularExpression(
             self::LITERAL_PASSWORD,
             $source,
-            basename($file) . ' contains a literal password; verify staff against the database instead.'
+            $file . ' contains a literal password; verify staff against the database instead.'
         );
     }
 
-    public function testStaffApplicationLoginOnlyChecksDatabase(): void
+    public function testAppSignInVerifiesStoredHashes(): void
     {
-        $source = (string) file_get_contents(dirname(__DIR__, 2) . '/view_students_application.php');
+        $source = (string) file_get_contents(dirname(__DIR__, 2) . '/app/src/Auth.php');
 
+        $this->assertStringContainsString('password_verify(', $source);
         $this->assertStringNotContainsString('hardcoded_users', $source);
-        $this->assertStringContainsString('pg_query_params', $source);
-        $this->assertStringContainsString('match_password', $source);
     }
 }

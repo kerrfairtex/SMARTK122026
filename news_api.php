@@ -12,8 +12,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/database.inc.php';
-require_once __DIR__ . '/Warehouse.php';
+require_once __DIR__ . '/public_bootstrap.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -52,8 +51,7 @@ $fetch = static function (string $sql) use ($conn): array {
 
 $columns = 'id, title, body, category, event_date, created_at';
 
-// Public and cacheable: drop the session cookie Warehouse.php sets.
-header_remove('Set-Cookie');
+// Public and cacheable (no session is started here).
 header('Cache-Control: public, max-age=300');
 
 echo json_encode([

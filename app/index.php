@@ -14,7 +14,10 @@ use SmartCampus\App\Http;
 use SmartCampus\App\LoginResult;
 use SmartCampus\App\Menu;
 use SmartCampus\App\PdoAccountStore;
+use SmartCampus\App\Roles;
 use SmartCampus\App\Session;
+use SmartCampus\App\StudentPages;
+use SmartCampus\App\StudentRecords;
 use SmartCampus\App\View;
 
 Http::sendSecurityHeaders();
@@ -96,6 +99,19 @@ $item = Menu::find($user['role'], $page);
 
 if ($item === null) {
     http_response_code(404);
+    $content = View::render('not-found');
+} elseif ($item['page'] === 'home') {
+    $content = View::render('home', ['user' => $user, 'menu' => Menu::forRole($user['role'])]);
+} elseif (!$item['ready']) {
+    $content = View::render('coming-soon', ['item' => $item]);
+} else {
+    try {
+        $content = renderReadyPage($item['page'], $user);
+    } catch (Throwable $exception) {
+        error_log('[SmartCampus app] page ' . $item['page'] . ' failed: ' . $exception->getMessage());
+        http_response_code(503);
+        $content = View::render('load-error', ['label' => $item['label']]);
+    }
 }
 
 echo View::render('layout', [
@@ -103,12 +119,19 @@ echo View::render('layout', [
     'menu' => Menu::forRole($user['role']),
     'current' => $item,
     'csrf' => Csrf::token($_SESSION),
-    'content' => match (true) {
-        $item === null => View::render('not-found'),
-        $item['page'] === 'home' => View::render('home', [
-            'user' => $user,
-            'menu' => Menu::forRole($user['role']),
-        ]),
-        default => View::render('coming-soon', ['item' => $item]),
-    },
+    'content' => $content,
 ]);
+
+/**
+ * @param array{id:int, role:string} $user
+ */
+function renderReadyPage(string $page, array $user): string
+{
+    if ($user['role'] === Roles::STUDENT && in_array($page, StudentPages::PAGES, true)) {
+        $records = new StudentRecords(Db::connectFromEnv(getenv()), $user['id'], Http::schoolYear());
+
+        return StudentPages::render($page, $records, new DateTimeImmutable('today'));
+    }
+
+    throw new LogicException('No page renderer for ' . $user['role'] . '/' . $page);
+}

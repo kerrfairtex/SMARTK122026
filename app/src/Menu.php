@@ -14,10 +14,10 @@ final class Menu
     private const ITEMS = [
         Roles::STUDENT => [
             ['page' => 'home', 'label' => 'Home', 'summary' => 'Your day at a glance.', 'ready' => true],
-            ['page' => 'grades', 'label' => 'Grades & Report Card', 'summary' => 'Your grades for each subject and quarter.', 'ready' => false],
-            ['page' => 'attendance', 'label' => 'Attendance', 'summary' => 'Your days present, absent and late.', 'ready' => false],
-            ['page' => 'schedule', 'label' => 'Class Schedule', 'summary' => 'Your subjects, teachers and times.', 'ready' => false],
-            ['page' => 'calendar', 'label' => 'Calendar & Announcements', 'summary' => 'School events and news.', 'ready' => false],
+            ['page' => 'grades', 'label' => 'Grades & Report Card', 'summary' => 'Your grades for each subject and quarter.', 'ready' => true],
+            ['page' => 'attendance', 'label' => 'Attendance', 'summary' => 'Times you were present, absent or late, by class.', 'ready' => true],
+            ['page' => 'schedule', 'label' => 'Class Schedule', 'summary' => 'Your subjects, teachers and times.', 'ready' => true],
+            ['page' => 'calendar', 'label' => 'Calendar & Announcements', 'summary' => 'School events and news.', 'ready' => true],
         ],
         Roles::TEACHER => [
             ['page' => 'home', 'label' => 'Home', 'summary' => 'Your day at a glance.', 'ready' => true],

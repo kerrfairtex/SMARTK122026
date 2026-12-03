@@ -22,11 +22,23 @@ Parent accounts cannot sign in.
 
 `src/`, `views/` and `bootstrap.php` are blocked from the web in `.htaccess`.
 
+## Status
+
+- Phase 1 (done): sign-in, roles, menus, layout.
+- Phase 2 (done): student pages. `StudentRecords` reads only the signed-in
+  student's own records; `StudentPages` builds the pages.
+  Attendance is counted per class from `attendance_period`, because the
+  SmartCampus Take Attendance page does not update the daily totals
+  (`attendance_day`).
+- Next: teacher pages, then registrar/admin pages.
+
 ## Adding a page
 
 1. Set `'ready' => true` for it in `src/Menu.php`.
-2. Add `views/<page>.php` and render it from `index.php`.
-3. Add tests under `tests/Unit/App/`.
+2. Add `views/<page>.php` and route it in `renderReadyPage()` in `index.php`.
+3. Add unit tests under `tests/Unit/App/`, and an integration test for any SQL
+   (see `tests/Integration/AppStudentRecordsTest.php`, which loads the real
+   `rosariosis.sql` schema into a throwaway schema).
 
 ## Run locally
 

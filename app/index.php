@@ -20,6 +20,7 @@ use SmartCampus\App\Roles;
 use SmartCampus\App\Session;
 use SmartCampus\App\StudentPages;
 use SmartCampus\App\StudentRecords;
+use SmartCampus\App\SetupPages;
 use SmartCampus\App\TeacherPages;
 use SmartCampus\App\View;
 
@@ -162,6 +163,12 @@ function renderReadyPage(string $page, array $user, array $get, array $post, boo
 
     if ($user['role'] === Roles::ADMIN && in_array($page, AdminPages::PAGES, true)) {
         $pages = new AdminPages(Db::connectFromEnv(getenv()), $user['id'], Http::schoolYear(), $today);
+
+        return $pages->handle($page, $get, $post, $isPost, $session);
+    }
+
+    if ($user['role'] === Roles::ADMIN && in_array($page, SetupPages::PAGES, true)) {
+        $pages = new SetupPages(Db::connectFromEnv(getenv()), Db::pgConnectFromEnv(getenv()), Http::schoolYear());
 
         return $pages->handle($page, $get, $post, $isPost, $session);
     }

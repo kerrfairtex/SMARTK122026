@@ -738,3 +738,48 @@ textarea:focus-visible {
 .facts dd {
     margin: 0;
 }
+
+/* Setup pages: collapsible classes, grade fieldsets, period tree. */
+
+details > summary {
+    display: grid;
+    gap: var(--space-1);
+    min-height: var(--touch);
+    cursor: pointer;
+    list-style: none;
+}
+
+details > summary::-webkit-details-marker {
+    display: none;
+}
+
+details > summary:focus-visible {
+    outline: 3px solid var(--sun-gold);
+    outline-offset: 2px;
+}
+
+details[open] > summary {
+    margin-bottom: var(--space-3);
+}
+
+.grade-setup {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2);
+}
+
+.grade-setup legend {
+    padding: 0 var(--space-1);
+    font-weight: 600;
+}
+
+.indent-1 {
+    padding-left: var(--space-4);
+}
+
+.indent-2 {
+    padding-left: var(--space-5);
+}

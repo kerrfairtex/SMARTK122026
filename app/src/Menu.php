@@ -29,10 +29,10 @@ final class Menu
         ],
         Roles::ADMIN => [
             ['page' => 'home', 'label' => 'Home', 'summary' => 'The school at a glance.', 'ready' => true],
-            ['page' => 'enrollment', 'label' => 'Enrollment', 'summary' => 'Review and approve enrollment applications.', 'ready' => false],
+            ['page' => 'enrollment', 'label' => 'Enrollment', 'summary' => 'Review and approve enrollment applications.', 'ready' => true],
             ['page' => 'students', 'label' => 'Students', 'summary' => 'Learner records, including LRN.', 'ready' => true],
-            ['page' => 'sections', 'label' => 'Sections & Schedules', 'summary' => 'Sections, subjects, teachers and class times.', 'ready' => false],
-            ['page' => 'school-year', 'label' => 'School Year & Quarters', 'summary' => 'School year dates and grading quarters.', 'ready' => false],
+            ['page' => 'sections', 'label' => 'Sections & Schedules', 'summary' => 'Sections, subjects, teachers and class times.', 'ready' => true],
+            ['page' => 'school-year', 'label' => 'School Year & Quarters', 'summary' => 'School year dates and grading quarters.', 'ready' => true],
             ['page' => 'users', 'label' => 'Users & Passwords', 'summary' => 'Teacher, staff and student accounts.', 'ready' => true],
             ['page' => 'forms', 'label' => 'DepEd Forms', 'summary' => 'SF1, SF2 and report cards.', 'ready' => false],
             ['page' => 'announcements', 'label' => 'Announcements', 'summary' => 'Post news for students and teachers.', 'ready' => true],

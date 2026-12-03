@@ -1,0 +1,206 @@
+<?php
+/**
+ * Runs Enrollment, Sections & Schedules and School Year & Quarters against
+ * the real RosarioSIS schema plus SmartCampus migrations 004-009.
+ *
+ * Needs TEST_DB_HOST (and TEST_DB_*) pointing at a disposable test
+ * database, never production. Uses its own schema, smartcampus_setup_test,
+ * dropped at the end. SMS sending is disabled (no API key, closed URL).
+ */
+
+declare(strict_types=1);
+
+namespace SmartCampus\App\Tests;
+
+require_once __DIR__ . '/bootstrap.php';
+
+use PDO;
+use PgSql\Connection;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use SmartCampus\App\Db;
+use SmartCampus\App\Enrollment;
+use SmartCampus\App\SchoolSetup;
+use SmartCampus\App\SchoolYear;
+
+final class AppSetupTest extends TestCase
+{
+    private const SCHEMA = 'smartcampus_setup_test';
+    private const SYEAR = 2026;
+    private const TEACHER = 2;
+
+    private static ?PDO $db = null;
+    private static ?Connection $conn = null;
+    private static int $grade7 = 0;
+
+    public static function setUpBeforeClass(): void
+    {
+        $host = getenv('TEST_DB_HOST') ?: '';
+
+        if ($host === '') {
+            self::markTestSkipped('Set TEST_DB_HOST (and TEST_DB_*) to run integration tests against a test database.');
+        }
+
+        putenv('DEFAULT_SYEAR=' . self::SYEAR);
+        putenv('SEMAPHORE_API_KEY=');
+        putenv('SEMAPHORE_API_URL=http://127.0.0.1:9/');
+
+        $settings = [
+            $host,
+            getenv('TEST_DB_PORT') ?: '5432',
+            getenv('TEST_DB_NAME') ?: 'postgres',
+            getenv('TEST_DB_USER') ?: 'postgres',
+            getenv('TEST_DB_PASSWORD') ?: '',
+            getenv('TEST_DB_SSLMODE') ?: 'prefer',
+            self::SCHEMA,
+        ];
+        self::$db = Db::connect(...$settings);
+
+        $schema = self::SCHEMA;
+        $root = dirname(__DIR__, 2);
+        self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
+        self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
+
+        foreach (['004', '005', '006', '007', '008', '009'] as $number) {
+            $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
+            self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
+        }
+
+        self::$conn = Db::pgConnect(...$settings);
+        self::$grade7 = (int) self::$db->query("SELECT id FROM school_gradelevels WHERE title ~ '(^|[^0-9])7([^0-9]|$)' ORDER BY id LIMIT 1")->fetchColumn();
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        if (self::$db !== null) {
+            self::$conn = null;
+            self::$db->exec('DROP SCHEMA IF EXISTS ' . self::SCHEMA . ' CASCADE');
+            self::$db = null;
+        }
+    }
+
+    public function testSectionsSetupPlacementAndClassChanges(): void
+    {
+        $this->assertGreaterThan(0, self::$grade7, 'demo data has a Grade 7');
+        self::$db->exec('UPDATE student_enrollment SET grade_id = ' . self::$grade7 . ', end_date = NULL WHERE student_id = 1');
+        $setup = new SchoolSetup(self::$conn);
+
+        $this->assertSame(['Rosal', 'Sampaguita'], SchoolSetup::parseSections(' Rosal ,, Sampaguita, rosal '));
+        $this->expectExceptionOnce(static fn () => SchoolSetup::parseSections('Bad<Name>'), 'Section names may use');
+        $this->expectExceptionOnce(static fn () => $setup->run([self::$grade7 => ['sections' => ['A'], 'adviser' => 999]], false, false), 'Choose an adviser');
+        $this->expectExceptionOnce(static fn () => $setup->run([], false, false), 'at least one section');
+
+        $summary = $setup->run([self::$grade7 => ['sections' => ['Rosal', 'Sampaguita'], 'adviser' => self::TEACHER]], true, false);
+        $this->assertSame(2, $summary['sections']);
+        $this->assertSame(16, $summary['classes'], '8 learning areas x 2 sections');
+        $this->assertSame(1, $summary['assigned']);
+
+        $grade = array_values(array_filter($setup->overview(), static fn (array $g): bool => $g['id'] === self::$grade7))[0];
+        $this->assertSame(['Rosal', 'Sampaguita'], array_values(array_column($grade['sections'], 'name')));
+        $this->assertSame([1, 0], [$grade['enrolled'], $grade['unplaced']]);
+
+        // Running again adds nothing.
+        $again = $setup->run([self::$grade7 => ['sections' => ['Rosal'], 'adviser' => self::TEACHER]], true, true);
+        $this->assertSame([0, 0, 0], [$again['sections'], $again['classes'], $again['assigned']]);
+
+        $rosal = (int) array_key_first($grade['sections']);
+        $classes = $setup->sectionClasses($rosal);
+        $this->assertCount(9, $classes);
+        $this->assertTrue((bool) $classes[0]['is_advisory']);
+        $this->assertSame(1, (int) $classes[0]['learners']);
+
+        $math = (int) array_values(array_filter($classes, static fn (array $c): bool => $c['subject'] === 'Mathematics 7'))[0]['course_period_id'];
+        $period = (int) array_key_first($setup->periods());
+        $this->assertSame(
+            ['Please choose a teacher.', 'Please choose a time slot.', 'Please choose at least one school day.', 'The room can be at most 10 characters.'],
+            $setup->validateClass(999, 999, 'MX', str_repeat('r', 11))
+        );
+        $this->assertSame([], $setup->validateClass(self::TEACHER, $period, 'FWM', '101'));
+        $this->assertTrue($setup->updateClass($math, self::TEACHER, $period, 'FWM', '101'));
+        $this->assertSame(
+            [['room' => '101', 'period_id' => $period, 'days' => 'MWF']],
+            self::$db->query("SELECT cp.room, cpsp.period_id, cpsp.days FROM course_periods cp
+                JOIN course_period_school_periods cpsp USING (course_period_id) WHERE cp.course_period_id = {$math}")->fetchAll()
+        );
+        $this->assertFalse($setup->updateClass(999999, self::TEACHER, $period, 'M', ''), 'unknown class');
+    }
+
+    /**
+     * @depends testSectionsSetupPlacementAndClassChanges
+     */
+    public function testEnrollmentApproveAndEnroll(): void
+    {
+        $lrn = (string) self::$db->query("SELECT 'custom_' || id FROM custom_fields WHERE title = 'LRN' AND category_id = 1")->fetchColumn();
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, sex, birth_date,
+                learner_ref_no, parent_name, parent_contact, address, status)
+            VALUES ('BB-0001', 'Ana', 'Reyes', 'Grade 7', 'Female', '2013-02-03', '400000000001', 'Rosa Reyes', '0917 123 4567', 'Purok 1', 'submitted'),
+                   ('BB-0002', 'Ben', 'Cruz', 'Grade 7', 'Male', NULL, NULL, 'Lito Cruz', 'none', NULL, 'submitted')");
+        $ids = array_map('intval', self::$db->query('SELECT id FROM enrollment_applications ORDER BY ref')->fetchAll(PDO::FETCH_COLUMN));
+        $enrollment = new Enrollment(self::$conn);
+
+        $this->assertSame(2, $enrollment->counts()['submitted']);
+        $this->assertSame(['BB-0001'], array_column($enrollment->applications('', '400000000001'), 'ref'));
+        $this->assertSame(['BB-0002'], array_column($enrollment->applications('submitted', 'cruz'), 'ref'));
+
+        $this->expectExceptionOnce(static fn () => $enrollment->enroll($ids[0]), 'Approve the application before enrolling');
+        $this->assertSame('dry_run', $enrollment->decide($ids[0], true));
+        $this->assertSame('skipped', $enrollment->decide($ids[1], false), 'not a mobile number');
+        $this->expectExceptionOnce(static fn () => $enrollment->decide($ids[0], false), 'already approved');
+
+        $student = $enrollment->enroll($ids[0]);
+        // Rosal already has learner 1, so the smallest section is Sampaguita.
+        $this->assertSame(['Ana Reyes', 'Sampaguita', 'dry_run'], [$student['name'], $student['section'], $student['sms']]);
+        $this->assertSame(10, strlen($student['password']));
+
+        $row = self::$db->query("SELECT s.username, s.{$lrn} AS lrn, s.password, se.grade_id, a.status, a.student_id
+            FROM students s JOIN student_enrollment se ON se.student_id = s.student_id
+            JOIN enrollment_applications a ON a.student_id = s.student_id WHERE s.student_id = {$student['student_id']}")->fetch();
+        $this->assertSame([$student['username'], '400000000001', self::$grade7, 'enrolled', $student['student_id']],
+            [$row['username'], $row['lrn'], (int) $row['grade_id'], $row['status'], (int) $row['student_id']]);
+        $this->assertTrue(password_verify($student['password'], $row['password']), 'temporary password signs in');
+        $this->assertSame(3, (int) self::$db->query("SELECT count(*) FROM sms_log")->fetchColumn());
+
+        $this->expectExceptionOnce(static fn () => $enrollment->enroll($ids[0]), 'already enrolled');
+        $this->expectExceptionOnce(static fn () => $enrollment->enroll($ids[1]), 'Approve the application');
+    }
+
+    public function testSchoolYearDatesStayConsistent(): void
+    {
+        $year = new SchoolYear(self::$db, self::SYEAR, 1);
+        $periods = $year->periods();
+        $this->assertSame(['FY', 'SEM', 'QTR', 'QTR', 'SEM', 'QTR', 'QTR'], array_column($periods, 'mp'));
+
+        $q1 = $year->find(4);
+        $form = ['title' => 'Quarter 1', 'start_date' => '2026-06-13', 'end_date' => '2026-09-13',
+            'post_start_date' => '2026-09-07', 'post_end_date' => '2026-09-13', 'does_grades' => true];
+        $this->assertSame([], $year->validate($q1, $form));
+
+        $this->assertSame(['It overlaps Quarter 2 (Mon, Sep 14, 2026 to Thu, Dec 31, 2026).'],
+            $year->validate($q1, ['end_date' => '2026-09-20'] + $form));
+        $this->assertSame(['It must stay within Semester 1 (Sat, Jun 13, 2026 to Thu, Dec 31, 2026).'],
+            $year->validate($q1, ['start_date' => '2026-06-01'] + $form));
+        $this->assertSame(['Give both grade posting dates, or neither.'], $year->validate($q1, ['post_end_date' => ''] + $form));
+        $this->assertSame(['Grade posting must start on or before it ends.'], $year->validate($q1, ['post_start_date' => '2026-09-20'] + $form));
+        $this->assertSame(['The start date must be on or before the end date.'], $year->validate($q1, ['start_date' => '2026-09-14'] + $form));
+
+        $semester = $year->find(2);
+        $this->assertSame(['Quarter 2 (Mon, Sep 14, 2026 to Thu, Dec 31, 2026) must stay inside it.'], $year->validate(
+            $semester,
+            ['title' => 'Semester 1', 'start_date' => '2026-06-13', 'end_date' => '2026-12-20', 'post_start_date' => '', 'post_end_date' => '', 'does_grades' => false]
+        ));
+
+        $year->update(4, ['post_start_date' => '', 'post_end_date' => '', 'does_grades' => false] + $form);
+        $updated = $year->find(4);
+        $this->assertSame([null, null, false], [$updated['post_start_date'], $updated['post_end_date'], $updated['does_grades']]);
+    }
+
+    private function expectExceptionOnce(callable $action, string $message): void
+    {
+        try {
+            $action();
+            $this->fail('Expected: ' . $message);
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString($message, $exception->getMessage());
+        }
+    }
+}

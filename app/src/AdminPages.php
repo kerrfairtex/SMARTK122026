@@ -1,0 +1,269 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SmartCampus\App;
+
+use DateTimeImmutable;
+use InvalidArgumentException;
+use PDO;
+
+/**
+ * Registrar / admin pages: Students, Users & Passwords, Announcements.
+ *
+ * handle() returns ['html' => ...] or ['redirect' => ...] after a
+ * successful form post (message left in $session['flash']).
+ */
+final class AdminPages
+{
+    public const PAGES = ['students', 'users', 'announcements'];
+
+    public function __construct(
+        private readonly PDO $db,
+        private readonly int $staffId,
+        private readonly int $syear,
+        private readonly DateTimeImmutable $today
+    ) {
+    }
+
+    /**
+     * @param array<string,mixed> $get
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $session
+     * @return array{html?:string, redirect?:string}
+     */
+    public function handle(string $page, array $get, array $post, bool $isPost, array &$session): array
+    {
+        if ($isPost && !Csrf::isValid($session, $post)) {
+            $session['flash'] = ['type' => 'error', 'text' => 'Your session expired. Please try again.'];
+
+            return ['redirect' => TeacherPages::url($page)];
+        }
+
+        $csrf = Csrf::token($session);
+
+        return match ($page) {
+            'students' => $this->students($get, $post, $isPost, $session, $csrf),
+            'users' => $this->users($get, $post, $isPost, $session, $csrf),
+            'announcements' => $this->announcements($get, $post, $isPost, $session, $csrf),
+            default => throw new InvalidArgumentException('Unknown admin page: ' . $page),
+        };
+    }
+
+    /**
+     * @param array<string,mixed> $get
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $session
+     * @return array{html?:string, redirect?:string}
+     */
+    private function students(array $get, array $post, bool $isPost, array &$session, string $csrf): array
+    {
+        $directory = new StudentDirectory($this->db, $this->syear);
+        $id = TeacherPages::intParam($get, 'id');
+
+        if ($id === null) {
+            $query = mb_substr(trim(TeacherPages::stringParam($get, 'q')), 0, 100);
+            $gradeId = TeacherPages::intParam($get, 'grade');
+            $everyone = TeacherPages::stringParam($get, 'all') === '1';
+
+            return ['html' => View::render('admin-students', [
+                'students' => $directory->search($query, $gradeId, $everyone),
+                'grades' => $directory->gradeLevels(),
+                'query' => $query,
+                'gradeId' => $gradeId,
+                'everyone' => $everyone,
+            ])];
+        }
+
+        $student = $directory->find($id);
+
+        if ($student === null) {
+            $session['flash'] = ['type' => 'error', 'text' => 'That learner was not found.'];
+
+            return ['redirect' => TeacherPages::url('students')];
+        }
+
+        $form = [
+            'last_name' => (string) $student['last_name'],
+            'first_name' => (string) $student['first_name'],
+            'middle_name' => (string) $student['middle_name'],
+            'lrn' => (string) $student['lrn'],
+            'gender' => (string) $student['gender'],
+            'birthdate' => (string) $student['birthdate'],
+        ];
+        $errors = [];
+
+        if ($isPost) {
+            $form = StudentDirectory::form($post);
+            $errors = $directory->validate($id, $form, $this->today);
+
+            if ($errors === []) {
+                $directory->update($id, $form);
+                $session['flash'] = ['type' => 'ok', 'text' => 'Learner record saved.'];
+
+                return ['redirect' => TeacherPages::url('students', ['id' => $id])];
+            }
+        }
+
+        return ['html' => View::render('admin-student', [
+            'student' => $student,
+            'details' => $directory->details($id),
+            'form' => $form,
+            'errors' => $errors,
+            'csrf' => $csrf,
+            'today' => $this->today->format('Y-m-d'),
+        ])];
+    }
+
+    /**
+     * @param array<string,mixed> $get
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $session
+     * @return array{html?:string, redirect?:string}
+     */
+    private function users(array $get, array $post, bool $isPost, array &$session, string $csrf): array
+    {
+        $accounts = new UserAccounts($this->db, $this->syear);
+        $kind = TeacherPages::stringParam($get, 'kind');
+        $kind = in_array($kind, UserAccounts::KINDS, true) ? $kind : 'staff';
+        $id = TeacherPages::intParam($get, 'id');
+        $errors = [];
+
+        if (TeacherPages::stringParam($get, 'new') === '1') {
+            $form = UserAccounts::staffForm($isPost ? $post : []);
+
+            if ($isPost) {
+                $password = TeacherPages::stringParam($post, 'password');
+                $errors = array_merge(
+                    $accounts->validateStaff($form),
+                    UserAccounts::validatePassword($password, TeacherPages::stringParam($post, 'confirm'))
+                );
+
+                if ($errors === []) {
+                    $newId = $accounts->createStaff($form, $password, $this->schoolId());
+                    $session['flash'] = ['type' => 'ok', 'text' => 'Account created. ' . $form['first_name'] . ' can now sign in as "' . $form['username'] . '".'];
+
+                    return ['redirect' => TeacherPages::url('users', ['kind' => 'staff', 'id' => $newId])];
+                }
+            }
+
+            return ['html' => View::render('user-new', ['form' => $form, 'errors' => $errors, 'csrf' => $csrf])];
+        }
+
+        if ($id === null) {
+            $query = mb_substr(trim(TeacherPages::stringParam($get, 'q')), 0, 100);
+
+            return ['html' => View::render('users', [
+                'kind' => $kind,
+                'query' => $query,
+                'accounts' => $kind === 'staff' ? $accounts->staff($query) : $accounts->students($query),
+            ])];
+        }
+
+        $account = $accounts->find($kind, $id);
+
+        if ($account === null) {
+            $session['flash'] = ['type' => 'error', 'text' => 'That account was not found.'];
+
+            return ['redirect' => TeacherPages::url('users', ['kind' => $kind])];
+        }
+
+        $username = '';
+
+        if ($isPost) {
+            $password = TeacherPages::stringParam($post, 'password');
+            $errors = UserAccounts::validatePassword($password, TeacherPages::stringParam($post, 'confirm'));
+
+            if ($account['username'] === '') {
+                $username = trim(TeacherPages::stringParam($post, 'username'));
+                $errors = array_merge($errors, $accounts->validateUsername($username));
+            }
+
+            if ($errors === []) {
+                $accounts->setPassword($kind, $id, $password, $username);
+                $session['flash'] = ['type' => 'ok', 'text' => 'New password saved. Give it to ' . $account['first_name'] . ' privately.'];
+
+                return ['redirect' => TeacherPages::url('users', ['kind' => $kind, 'id' => $id])];
+            }
+        }
+
+        return ['html' => View::render('user', [
+            'kind' => $kind,
+            'account' => $account,
+            'username' => $username,
+            'errors' => $errors,
+            'csrf' => $csrf,
+            'isSelf' => $kind === 'staff' && $id === $this->staffId,
+        ])];
+    }
+
+    /**
+     * @param array<string,mixed> $get
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $session
+     * @return array{html?:string, redirect?:string}
+     */
+    private function announcements(array $get, array $post, bool $isPost, array &$session, string $csrf): array
+    {
+        $announcements = new SchoolAnnouncements($this->db);
+        $form = ['id' => 0, 'title' => '', 'category' => 'news', 'event_date' => '', 'expires_on' => '', 'body' => '', 'is_published' => true];
+        $errors = [];
+
+        if ($isPost && TeacherPages::stringParam($post, 'action') === 'delete') {
+            $deleted = $announcements->delete(TeacherPages::intParam($post, 'id') ?? 0);
+            $session['flash'] = $deleted
+                ? ['type' => 'ok', 'text' => 'Announcement deleted.']
+                : ['type' => 'error', 'text' => 'That announcement was already deleted.'];
+
+            return ['redirect' => TeacherPages::url('announcements')];
+        }
+
+        if ($isPost) {
+            $form = SchoolAnnouncements::form($post);
+            $errors = SchoolAnnouncements::validate($form);
+
+            if ($errors === []) {
+                $saved = $announcements->save($form, $this->staffId);
+                $session['flash'] = match (true) {
+                    !$saved => ['type' => 'error', 'text' => 'That announcement was deleted by someone else.'],
+                    $form['is_published'] => ['type' => 'ok', 'text' => 'Saved and published.'],
+                    default => ['type' => 'ok', 'text' => 'Saved as a draft (not shown to anyone yet).'],
+                };
+
+                return ['redirect' => TeacherPages::url('announcements')];
+            }
+        } elseif (($editId = TeacherPages::intParam($get, 'edit')) !== null && ($row = $announcements->find($editId)) !== null) {
+            $form = [
+                'id' => (int) $row['id'],
+                'title' => (string) $row['title'],
+                'category' => (string) $row['category'],
+                'event_date' => (string) $row['event_date'],
+                'expires_on' => (string) $row['expires_on'],
+                'body' => (string) $row['body'],
+                'is_published' => (bool) $row['is_published'],
+            ];
+        }
+
+        return ['html' => View::render('school-announcements', [
+            'items' => $announcements->all(),
+            'form' => $form,
+            'errors' => $errors,
+            'csrf' => $csrf,
+        ])];
+    }
+
+    /**
+     * The admin's school, for new accounts.
+     */
+    private function schoolId(): int
+    {
+        $statement = $this->db->prepare(
+            'SELECT COALESCE(
+                (SELECT current_school_id FROM staff WHERE staff_id = :staff),
+                (SELECT min(id) FROM schools WHERE syear = :syear))'
+        );
+        $statement->execute([':staff' => $this->staffId, ':syear' => $this->syear]);
+
+        return (int) $statement->fetchColumn();
+    }
+}

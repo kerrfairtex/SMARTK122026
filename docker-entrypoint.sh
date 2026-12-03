@@ -79,8 +79,12 @@ cat << EOFVHOST > /etc/apache2/sites-available/000-default.conf
     # / -> public/index.php (landing page)
     RewriteRule ^/?$ public/index.php [L]
     
-    # /login.php -> index.php (login processor)
-    RewriteRule ^/?login\.php$ /index.php [L]
+    # Sign-in is the SmartCampus app (/app/). The RosarioSIS screens and the
+    # old staff pages it replaced redirect to their app equivalents.
+    RewriteRule ^/?(login|index|Modules|Side|Menu|Bottom|Help|Help_en|PasswordReset|dashboard|admin_enroll|view_students_application)\.php$ /app/ [R=302,QSD,L]
+    RewriteRule ^/?announcements\.php$ /app/?page=announcements [R=302,L]
+    RewriteRule ^/?school_setup\.php$ /app/?page=sections [R=302,L]
+    RewriteRule ^/?sf[12]\.php$ /app/?page=forms [R=302,L]
     
     # /admin_enroll.php -> admin_enroll.php (no change)
     # /enroll_api.php -> enroll_api.php (no change)

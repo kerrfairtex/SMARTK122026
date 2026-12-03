@@ -46,6 +46,16 @@ final class Db
         );
     }
 
+    public const DEFAULT_TIMEZONE = 'Asia/Manila';
+
+    /**
+     * A valid time zone identifier: the given one, or the school's default.
+     */
+    public static function timezone(string $name): string
+    {
+        return in_array($name, \DateTimeZone::listIdentifiers(), true) ? $name : self::DEFAULT_TIMEZONE;
+    }
+
     public static function connect(
         string $host,
         string $port,
@@ -60,13 +70,15 @@ final class Db
         }
 
         // The school tables live in their own schema on a shared database.
+        // The session time zone matches PHP's, so CURRENT_DATE is the school's today.
         $dsn = sprintf(
-            "pgsql:host=%s;port=%s;dbname=%s;sslmode=%s;options='-c search_path=%s,public'",
+            "pgsql:host=%s;port=%s;dbname=%s;sslmode=%s;options='-c search_path=%s,public -c TimeZone=%s'",
             $host,
             $port,
             $name,
             $sslmode,
-            $schema
+            $schema,
+            self::timezone(date_default_timezone_get())
         );
 
         return new PDO($dsn, $user, $password, [

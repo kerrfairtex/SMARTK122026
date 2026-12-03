@@ -20,6 +20,11 @@ final class StudentRecords
     ) {
     }
 
+    public function studentId(): int
+    {
+        return $this->studentId;
+    }
+
     /**
      * Today's enrollment: school and grade level.
      *

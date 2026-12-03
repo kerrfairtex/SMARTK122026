@@ -15,8 +15,12 @@ final class StudentPages
 {
     public const PAGES = ['grades', 'attendance', 'schedule', 'calendar'];
 
-    public static function render(string $page, StudentRecords $records, DateTimeImmutable $today): string
-    {
+    public static function render(
+        string $page,
+        StudentRecords $records,
+        DateTimeImmutable $today,
+        ClassAnnouncements $classNews
+    ): string {
         return match ($page) {
             'grades' => View::render('grades', ['card' => ReportCard::build($records->reportCardGrades())]),
             'attendance' => View::render('attendance', [
@@ -24,7 +28,7 @@ final class StudentPages
                 'exceptions' => self::attendanceExceptions($records->attendanceExceptions()),
             ]),
             'schedule' => View::render('schedule', ['classes' => self::classes($records->schedule(), $today)]),
-            'calendar' => self::calendar($records),
+            'calendar' => self::calendar($records, $classNews->forStudent($records->studentId())),
             default => throw new InvalidArgumentException('Unknown student page: ' . $page),
         };
     }
@@ -67,22 +71,33 @@ final class StudentPages
     }
 
     /**
-     * Announcements and portal notes in one list, newest first.
+     * School announcements, portal notes and class announcements in one
+     * list, newest first. 'from' names the class and teacher for class posts.
      *
      * @param list<array<string,mixed>> $announcements
      * @param list<array<string,mixed>> $notes
-     * @return list<array{title:string, body:string, date:string}>
+     * @param list<array<string,mixed>> $classPosts
+     * @return list<array{title:string, body:string, date:string, from:string}>
      */
-    public static function news(array $announcements, array $notes): array
+    public static function news(array $announcements, array $notes, array $classPosts = []): array
     {
         $items = [];
 
         foreach ($announcements as $row) {
-            $items[] = ['title' => (string) $row['title'], 'body' => (string) $row['body'], 'at' => (string) $row['created_at']];
+            $items[] = ['title' => (string) $row['title'], 'body' => (string) $row['body'], 'at' => (string) $row['created_at'], 'from' => ''];
         }
 
         foreach ($notes as $row) {
-            $items[] = ['title' => (string) $row['title'], 'body' => (string) $row['content'], 'at' => (string) $row['created_at']];
+            $items[] = ['title' => (string) $row['title'], 'body' => (string) $row['content'], 'at' => (string) $row['created_at'], 'from' => ''];
+        }
+
+        foreach ($classPosts as $row) {
+            $items[] = [
+                'title' => (string) $row['title'],
+                'body' => (string) $row['body'],
+                'at' => (string) $row['created_at'],
+                'from' => implode(' · ', array_filter([(string) $row['subject'], (string) $row['teacher']])),
+            ];
         }
 
         usort($items, static fn (array $a, array $b): int => strcmp($b['at'], $a['at']));
@@ -91,10 +106,14 @@ final class StudentPages
             'title' => $item['title'],
             'body' => Format::plainText($item['body']),
             'date' => Format::date($item['at']),
+            'from' => $item['from'],
         ], $items);
     }
 
-    private static function calendar(StudentRecords $records): string
+    /**
+     * @param list<array<string,mixed>> $classPosts
+     */
+    private static function calendar(StudentRecords $records, array $classPosts): string
     {
         $enrollment = $records->enrollment();
         $schoolId = $enrollment['school_id'] ?? null;
@@ -109,7 +128,8 @@ final class StudentPages
             'events' => $events,
             'news' => self::news(
                 $records->announcements(),
-                $schoolId === null ? [] : $records->portalNotes($schoolId)
+                $schoolId === null ? [] : $records->portalNotes($schoolId),
+                $classPosts
             ),
         ]);
     }

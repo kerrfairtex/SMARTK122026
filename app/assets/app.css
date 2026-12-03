@@ -499,3 +499,152 @@ h2 {
         gap: 0;
     }
 }
+
+/* Teacher pages: forms, attendance roster, actions. */
+
+select,
+textarea,
+input[type="date"] {
+    width: 100%;
+    min-height: var(--touch);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2);
+    background: var(--ink-deep);
+    color: var(--sand);
+    font: 1rem var(--font-body);
+}
+
+textarea {
+    resize: vertical;
+}
+
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--sun-gold);
+    outline-offset: 2px;
+}
+
+.notice {
+    padding: var(--space-3);
+    border: 1px solid var(--tide-teal);
+    border-left: 4px solid var(--sun-gold);
+    border-radius: var(--radius-2);
+    background: var(--panel-raised);
+}
+
+.alert p {
+    margin: 0;
+}
+
+.button-danger {
+    border-color: var(--reef-coral);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+
+.inline-form,
+.filters {
+    display: grid;
+    gap: var(--space-2);
+    align-items: end;
+    margin: var(--space-4) 0;
+}
+
+.filters > div {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.row-link {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--sand);
+    text-decoration: none;
+}
+
+.row-link:hover .card-title {
+    text-decoration: underline;
+}
+
+.row-link .tag {
+    justify-self: start;
+}
+
+.roster fieldset {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.roster legend {
+    padding: 0;
+    margin-bottom: var(--space-2);
+    font-weight: 600;
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.choice {
+    position: relative;
+    font-weight: 500;
+}
+
+/* The radio stays in the page for keyboards and screen readers; the label is the button. */
+.choice input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.choice span {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-4);
+    cursor: pointer;
+}
+
+.choice input:checked + span {
+    background: var(--sun-gold);
+    border-color: var(--sun-gold);
+    color: var(--ink-deep);
+}
+
+.choice input:focus-visible + span {
+    outline: 3px solid var(--sun-gold);
+    outline-offset: 2px;
+}
+
+.sticky-save {
+    position: sticky;
+    bottom: 0;
+    margin: 0;
+    padding: var(--space-3) 0;
+    background: var(--ink-deep);
+}
+
+@media (min-width: 640px) {
+    .inline-form {
+        grid-template-columns: auto 12rem auto;
+        justify-content: start;
+    }
+
+    .filters {
+        grid-template-columns: 1fr 1fr auto;
+    }
+}

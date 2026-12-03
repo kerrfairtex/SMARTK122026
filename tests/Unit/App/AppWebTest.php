@@ -7,6 +7,7 @@ namespace SmartCampus\App\Tests;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SmartCampus\App\Csrf;
+use SmartCampus\App\Db;
 use SmartCampus\App\Http;
 use SmartCampus\App\Session;
 use SmartCampus\App\View;
@@ -25,6 +26,14 @@ final class AppWebTest extends TestCase
         $this->assertFalse(Csrf::isValid($session, []));
         $this->assertFalse(Csrf::isValid($session, [Csrf::FIELD => ['array']]));
         $this->assertFalse(Csrf::isValid([], [Csrf::FIELD => '']));
+    }
+
+    public function testTimezoneDefaultsToTheSchools(): void
+    {
+        $this->assertSame('Asia/Manila', Db::timezone(''));
+        $this->assertSame('Asia/Manila', Db::timezone("UTC'; DROP"));
+        $this->assertSame('UTC', Db::timezone('UTC'));
+        $this->assertSame('Asia/Manila', date_default_timezone_get(), 'set by app/bootstrap.php');
     }
 
     public function testEscapesHtml(): void

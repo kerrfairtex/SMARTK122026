@@ -8,6 +8,7 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 
 use SmartCampus\App\Auth;
+use SmartCampus\App\ClassAnnouncements;
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Db;
 use SmartCampus\App\Http;
@@ -18,6 +19,7 @@ use SmartCampus\App\Roles;
 use SmartCampus\App\Session;
 use SmartCampus\App\StudentPages;
 use SmartCampus\App\StudentRecords;
+use SmartCampus\App\TeacherPages;
 use SmartCampus\App\View;
 
 Http::sendSecurityHeaders();
@@ -106,7 +108,13 @@ if ($item === null) {
     $content = View::render('coming-soon', ['item' => $item]);
 } else {
     try {
-        $content = renderReadyPage($item['page'], $user);
+        $result = renderReadyPage($item['page'], $user, $_GET, $_POST, $isPost, $_SESSION);
+
+        if (isset($result['redirect'])) {
+            Http::redirect($result['redirect']);
+        }
+
+        $content = $result['html'];
     } catch (Throwable $exception) {
         error_log('[SmartCampus app] page ' . $item['page'] . ' failed: ' . $exception->getMessage());
         http_response_code(503);
@@ -114,23 +122,41 @@ if ($item === null) {
     }
 }
 
+$flash = $_SESSION['flash'] ?? null;
+unset($_SESSION['flash']);
+
 echo View::render('layout', [
     'user' => $user,
     'menu' => Menu::forRole($user['role']),
     'current' => $item,
     'csrf' => Csrf::token($_SESSION),
+    'flash' => is_array($flash) ? $flash : null,
     'content' => $content,
 ]);
 
 /**
  * @param array{id:int, role:string} $user
+ * @param array<string,mixed> $get
+ * @param array<string,mixed> $post
+ * @param array<string,mixed> $session
+ * @return array{html?:string, redirect?:string}
  */
-function renderReadyPage(string $page, array $user): string
+function renderReadyPage(string $page, array $user, array $get, array $post, bool $isPost, array &$session): array
 {
-    if ($user['role'] === Roles::STUDENT && in_array($page, StudentPages::PAGES, true)) {
-        $records = new StudentRecords(Db::connectFromEnv(getenv()), $user['id'], Http::schoolYear());
+    $today = new DateTimeImmutable('today');
 
-        return StudentPages::render($page, $records, new DateTimeImmutable('today'));
+    if ($user['role'] === Roles::STUDENT && in_array($page, StudentPages::PAGES, true)) {
+        $db = Db::connectFromEnv(getenv());
+        $records = new StudentRecords($db, $user['id'], Http::schoolYear());
+        $classNews = new ClassAnnouncements($db, Http::schoolYear());
+
+        return ['html' => StudentPages::render($page, $records, $today, $classNews)];
+    }
+
+    if ($user['role'] === Roles::TEACHER && in_array($page, TeacherPages::PAGES, true)) {
+        $pages = new TeacherPages(Db::connectFromEnv(getenv()), $user, Http::schoolYear(), $today);
+
+        return $pages->handle($page, $get, $post, $isPost, $session);
     }
 
     throw new LogicException('No page renderer for ' . $user['role'] . '/' . $page);

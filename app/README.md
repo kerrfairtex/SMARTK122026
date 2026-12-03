@@ -57,7 +57,14 @@ Parent accounts cannot sign in.
   (`SchoolYear`: dates, grade posting dates; periods stay inside their parent
   and don't overlap). The SmartCampus helpers use `pg_*`, so these pages also
   open a pgsql connection (`Db::pgConnectFromEnv()`).
-- Next: 4c DepEd Forms (SF1, SF2, report card).
+- Phase 4c (done): DepEd Forms (`FormPages`, `DepEdForms`, `Sf9Grades`): SF1
+  School Register and SF2 Daily Attendance (ported from `sf1.php` and
+  `sf2.php`, with CSV), and the SF9 report card (posted quarterly grades,
+  final grade and general average per DepEd Order 8 s. 2015, monthly
+  attendance). Print with the browser's Print; the print stylesheet hides
+  the app's menus. Admins open every section and whole-grade SF1; teachers
+  open the sections they advise.
+- Next: Phase 5, retire RosarioSIS.
 
 ## Time zone
 

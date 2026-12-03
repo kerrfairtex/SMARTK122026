@@ -25,6 +25,7 @@ final class Menu
             ['page' => 'take-attendance', 'label' => 'Take Attendance', 'summary' => 'Mark today\'s attendance for a class.', 'ready' => true],
             ['page' => 'enter-grades', 'label' => 'Enter Grades', 'summary' => 'Record written work, performance tasks and quarterly assessments.', 'ready' => true],
             ['page' => 'students', 'label' => 'Student List', 'summary' => 'The learners in your classes.', 'ready' => true],
+            ['page' => 'forms', 'label' => 'DepEd Forms', 'summary' => 'SF1, SF2 and report cards for the sections you advise.', 'ready' => true],
             ['page' => 'announcements', 'label' => 'Announcements', 'summary' => 'Post news for students.', 'ready' => true],
         ],
         Roles::ADMIN => [
@@ -34,7 +35,7 @@ final class Menu
             ['page' => 'sections', 'label' => 'Sections & Schedules', 'summary' => 'Sections, subjects, teachers and class times.', 'ready' => true],
             ['page' => 'school-year', 'label' => 'School Year & Quarters', 'summary' => 'School year dates and grading quarters.', 'ready' => true],
             ['page' => 'users', 'label' => 'Users & Passwords', 'summary' => 'Teacher, staff and student accounts.', 'ready' => true],
-            ['page' => 'forms', 'label' => 'DepEd Forms', 'summary' => 'SF1, SF2 and report cards.', 'ready' => false],
+            ['page' => 'forms', 'label' => 'DepEd Forms', 'summary' => 'SF1, SF2 and report cards.', 'ready' => true],
             ['page' => 'announcements', 'label' => 'Announcements', 'summary' => 'Post news for students and teachers.', 'ready' => true],
         ],
     ];

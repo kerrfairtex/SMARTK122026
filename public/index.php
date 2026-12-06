@@ -1531,7 +1531,7 @@ img[width], img[height] {
          checkbox-toggled. -->
     <nav class="top-nav" aria-label="Primary">
         <a href="#home" class="top-nav__brand">
-            <img src="assets/images/BATUBATULOGO20261111111.jpg" class="nav-logo" alt="BBNHS Logo" style="vertical-align:middle;margin-right:8px;">
+            <img src="assets/images/seal-64.webp" class="nav-logo" width="32" height="32" alt="BBNHS Logo" style="vertical-align:middle;margin-right:8px;">
             BBNHS
         </a>
 
@@ -1567,7 +1567,7 @@ img[width], img[height] {
             <time class="hero__clock" id="heroClock" datetime="">Tawi-Tawi <span id="clockTime">--:--:--</span></time>
             <div class="hero-seal-stage" aria-label="Batu-Batu National High School seal with educational orbital system">
                 <div class="hero__seal-wrap">
-                    <img src="assets/images/BATUBATULOGO20261111111.jpg" class="hero__seal" alt="Batu-Batu National High School Official Seal">
+                    <img src="assets/images/seal-512.webp" class="hero__seal" width="512" height="512" alt="Batu-Batu National High School Official Seal">
                 </div>
                 <div class="logo-system" aria-hidden="true">
                     <div class="orbit orbit-1"></div>

@@ -232,7 +232,7 @@ final class SetupPages
         $period = $id === null ? null : $year->find($id);
 
         if ($id !== null && $period === null) {
-            $session['flash'] = ['type' => 'error', 'text' => 'That marking period was not found.'];
+            $session['flash'] = ['type' => 'error', 'text' => 'That school year or quarter was not found.'];
 
             return ['redirect' => TeacherPages::url('school-year')];
         }

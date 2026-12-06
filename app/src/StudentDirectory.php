@@ -175,7 +175,7 @@ final class StudentDirectory
             if (!preg_match('/^[0-9]{12}$/', $form['lrn'])) {
                 $errors[] = 'The LRN must be exactly 12 digits.';
             } elseif ($this->column('lrn') === null) {
-                $errors[] = 'The LRN field is not set up yet. Please run migration 007.';
+                $errors[] = 'The LRN cannot be saved yet because the system needs an update. Please contact the SmartCampus project team.';
             } elseif ($this->lrnTaken($studentId, $form['lrn'])) {
                 $errors[] = 'Another learner already has this LRN.';
             }

@@ -15,7 +15,7 @@ use SmartCampus\App\View;
 <body class="login-page">
 <main class="login-card">
     <img class="login-logo" src="/app/assets/logo.jpg" width="72" height="72" alt="Batu-Batu National High School seal">
-    <h1>SmartCampus K12</h1>
+    <h1>SmartCampus K-12</h1>
     <p class="muted">Batu-Batu National High School</p>
 
     <?php if ($error !== '') : ?>
@@ -35,7 +35,7 @@ use SmartCampus\App\View;
         <button type="submit" class="button">Sign in</button>
     </form>
 
-    <p class="muted small">Students, teachers and staff use the same username and password as before.</p>
+    <p class="muted small">Use the username and password the school gave you. Forgot your password? Ask the school office to reset it.</p>
     <p class="small"><a href="/">Back to the school website</a></p>
 </main>
 </body>

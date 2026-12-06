@@ -42,7 +42,7 @@ final class LoginResult
             self::BLOCKED => 'Too many failed sign-in attempts. Please try again in 10 minutes.',
             self::PARENT => 'Parent accounts can no longer sign in here. Please contact the school office.',
             self::INACTIVE => 'This account is not active. Please contact the school office.',
-            default => 'Invalid username or password.',
+            default => 'That username and password do not match. Check them and try again.',
         };
     }
 }

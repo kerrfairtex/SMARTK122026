@@ -52,10 +52,11 @@ header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Batu-Batu National High School — SmartCampus K-12">
     <meta name="twitter:description" content="Batu-Batu National High School, a public K-12 school in Panglima Sugala, Tawi-Tawi, BARMM.">
-    <link rel="preload" as="image" href="assets/images/Batu-batu1_full.jpeg" imagesizes="(max-width: 1100px) 100vw, 1100px" fetchpriority="high">
+    <link rel="preload" as="image" href="assets/images/school-staff-1200.webp" imagesrcset="assets/images/school-staff-640.webp 640w, assets/images/school-staff-1200.webp 1200w" imagesizes="(min-width: 864px) 31rem, 100vw" fetchpriority="high">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap">
+    <link rel="stylesheet" href="/css/tokens.css">
     <meta name="description" content="Batu-Batu National High School, a public K-12 school in Panglima Sugala, Tawi-Tawi, BARMM. Serving Batu-Batu since its conversion to a national high school in 1982.">
     <!-- PWA -->
     <link rel="manifest" href="/public/manifest.json">
@@ -65,1686 +66,529 @@ header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SMARTCAMP-K12">
     <style>
-/* Front page styles: the only stylesheet this page uses.
- * Built from the old inline block plus /css/tokens.css, base.css and
- * components.css, keeping only declarations that took effect. Those files
- * still serve enroll_status.php; edits there no longer change this page. */
-
-/* ---------- Design tokens ---------- */
-/* =====================================================================
- * SmartCampus K-12 / Batu-Batu NHS — Design Tokens
- * Spec Part 1: 6 color tokens (maritime, not generic SaaS navy-and-yellow)
- * 3 type roles: Display (serif) / Body (humanist sans) / Utility (mono)
- * 5 spacing steps, 4 radius steps, 3 elevation steps
- * ===================================================================== */
+/* Front page. Colours and fonts come from /css/tokens.css.
+ * Light page (reads well outdoors on phones); deep tide-teal for the
+ * header, hero and footer; sun-gold only for the main action. */
 
 :root {
-    /* Color tokens (6) */
-    --ink-deep: #0A1420;       /* base background, near-black navy */
-    --tide-teal: #0E4F4F;      /* secondary surfaces, section alternation */
-    --sun-gold: #F4B400;       /* institutional gold (Philippine-flag warm yellow) */
-    --reef-coral: #E8734A;     /* live / active state accent */
-    --sand: #EDE6D6;           /* warm off-white for light surfaces */
-    --foam: #CFE8E4;           /* hairlines, dividers, low-emphasis text */
-
-    /* Translucent overlays (derived) */
-    --ink-overlay-90: rgba(10, 20, 32, 0.90);
-    --ink-overlay-70: rgba(10, 20, 32, 0.70);
-    --ink-overlay-40: rgba(10, 20, 32, 0.40);
-    --foam-overlay-08: rgba(207, 232, 228, 0.08);
-    --foam-overlay-16: rgba(207, 232, 228, 0.16);
-    --sun-gold-overlay-12: rgba(244, 180, 0, 0.12);
-
-    /* Type roles (3) */
-    --font-display: 'Fraunces', 'Source Serif 4', 'Georgia', 'Times New Roman', serif;
-    --font-body: 'Inter', 'Public Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-utility: 'IBM Plex Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
-
-    /* Spacing scale (5 steps) */
-    --space-1: 0.25rem;   /* 4px */
-    --space-2: 0.5rem;    /* 8px */
-    --space-3: 1rem;      /* 16px */
-    --space-4: 1.5rem;    /* 24px */
-    --space-5: 3rem;      /* 48px */
-
-    /* Radius scale (4 steps) */
-    --radius-1: 2px;
-    --radius-2: 6px;
-    --radius-3: 12px;
-    --radius-4: 24px;
-
-    /* Elevation scale (3 steps) */
-    --elev-1: 0 2px 4px rgba(0, 0, 0, 0.20);
-    --elev-2: 0 4px 12px rgba(0, 0, 0, 0.30);
-    --elev-3: 0 12px 32px rgba(0, 0, 0, 0.40);
-
-    /* Motion tokens (5 durations, 3 easings) */
-    --dur-micro: 120ms;
-    --dur-hover: 180ms;
-    --dur-base: 300ms;
-    --dur-reveal: 500ms;
-    --dur-hero: 900ms;
-    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-    --ease-out: cubic-bezier(0.2, 0, 0, 1);
-    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --page: var(--sand);
+    --text: var(--ink-deep);
+    --text-soft: rgba(10, 20, 32, 0.74);
+    --line: rgba(14, 79, 79, 0.22);
+    --field: rgba(255, 255, 255, 0.7);
+    --field-border: rgba(10, 20, 32, 0.5);
+    --measure: 40rem;
 }
 
-/* High-contrast a11y toggle: palette override (DepEd yellow → pure black/white) */
-html.a11y-hc {
-    --ink-deep: #000000;
-    --tide-teal: #0a2f2f;
-    --sun-gold: #ffd400;
-    --reef-coral: #ff5a1f;
-    --sand: #ffffff;
-    --foam: #f5f5f5;
-    --ink-overlay-90: rgba(0, 0, 0, 0.95);
-    --ink-overlay-70: rgba(0, 0, 0, 0.85);
-    --ink-overlay-40: rgba(0, 0, 0, 0.60);
-    --foam-overlay-08: rgba(255, 255, 255, 0.10);
-    --foam-overlay-16: rgba(255, 255, 255, 0.20);
-}
-
-/* ---------- Front page ---------- */
-/* A11y motion gates */
-@media (prefers-reduced-motion: reduce) {
-        /* Fully disable decorative animations, don't just speed them up */
-    .horizon-line { animation: none; }
-}
-
-/* ------------------------------------------------------------------ */
-/* Critical components (above-the-fold) */
-
-/* =====================================================================
- * SmartCampus K-12 — Component styles
- * Buttons · cards · stat tiles · stepper · a11y bar · modals · timeline
- * BEM-ish naming. CSS custom properties come from tokens.css.
- * ===================================================================== */
-
-/* ---------- Buttons ---------- */
-.btn--secondary:hover, .btn--secondary:focus-visible {
-    background: var(--foam-overlay-08);
-    transform: translateY(-2px);
-}
-
-/* ---------- Stat tiles (At a Glance) ---------- */
-.tile {
-    border-top: 2px solid rgba(255,255,255,0.35);
-    border-bottom: 2px solid rgba(60,70,90,0.45);
-    text-align: center;
-    box-shadow: 0 6px 18px rgba(60,70,90,0.25), inset 0 1px 0 rgba(255,255,255,0.25), inset 0 -1px 0 rgba(60,70,90,0.15);
-    position: relative;
-    overflow: hidden;
-}
-.tile:hover { box-shadow: 0 14px 32px rgba(60,70,90,0.35), inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(60,70,90,0.2); }
-.tile__value { letter-spacing: 0.02em; font-weight: 500; }
-
-/* ---------- Stat counters (Community population) ---------- */
-.counter {
-    border-top: 3px solid var(--reef-coral);
-    box-shadow: var(--elev-2);
-    position: relative;
-    overflow: hidden;
-}
-.counter::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--sun-gold), var(--reef-coral)); opacity: 0.6; }
-
-/* ---------- About / mission / vision / history ---------- */
-.about-card {
-    box-shadow: var(--elev-2);
-    position: relative;
-    overflow: hidden;
-}
-.about-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--sun-gold) 0%, var(--reef-coral) 100%); opacity: 0.7; }
-
-/* ---------- Accessibility toolbar ---------- */
-.a11y-bar__label { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
-.a11y-bar__btn {
-    font-size: 0.75rem;
-}
-.a11y-bar__btn[aria-pressed="true"] {
-    font-weight: 600;
-}
-.a11y-bar__btn:not([aria-pressed="true"]) { font-weight: 400; }
-.a11y-bar__conn { font-size: 0.75rem; }
-
-/* ---------- Top navigation ---------- */
-.top-nav__links { align-items: center; }
-
-/* ---------- Hero ---------- */
-.hero {
-    /* Simple vertical flex column: seal stage first, then text below */
-    flex-direction: column;
-    gap: clamp(40px, 8vw, 80px);
-    padding: clamp(48px, 8vw, 80px) var(--space-3);
-    text-align: center;
-}
-
-/* Hero seal stage: one self-contained visual unit in normal flow */
-.hero-seal-stage {
-    position: relative;
-    z-index: 1;
-    /* Real space in flow — no absolute, no negative margins */
-    width: clamp(220px, 62vw, 340px);
-    aspect-ratio: 1 / 1;
-    margin-inline: auto;
-    flex-shrink: 0;
-}
-.hero__seal-wrap {
-    position: absolute;
-    inset: 50%;
-    transform: translate(-50%, -50%);
-    width: 55%;
-    height: 55%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 0;
-    perspective: 1200px;
-    perspective-origin: center;
-    z-index: 2;
-}
-.hero__seal {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    max-width: 100%;
-    border-radius: 50%;
-    object-fit: contain;
-    border: 3px solid var(--sun-gold);
-    box-shadow: 0 20px 60px rgba(244,180,0,0.35), var(--elev-3);
-    z-index: 2;
-    transform: rotate(3deg) rotateY(-6deg) rotateX(2deg);
-    transition: transform var(--dur-hover) var(--ease-out);
-}
-/* Orbital system: positioned entirely within the seal stage */
-.logo-system {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    transform: none;
-    animation: logoRotation 24s linear infinite;
-    pointer-events: none;
-    z-index: 1;
-}
-.orbit {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    border: 1.5px dashed rgba(244,180,0,0.12);
-    animation: orbitSpin linear infinite;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-}
-.orbit-1 { animation-duration: 18s; animation-delay: 0s; }
-.orbit-2 { animation-duration: 25s; animation-delay: -6s; width: 75%; height: 75%; border-style: dotted; border-color: rgba(244,180,0,0.1); }
-.orbit-3 { animation-duration: 32s; animation-delay: -12s; width: 55%; height: 55%; border-style: solid; border-color: rgba(207,232,228,0.15); border-width: 1px; }
-.orbit-1-delayed { animation-duration: 22s; animation-delay: -3s; width: 85%; height: 85%; border-style: dashed; border-color: rgba(207,232,228,0.1); border-width: 1px; }
-.orbit-2-delayed { animation-duration: 28s; animation-delay: -9s; width: 65%; height: 65%; border-style: solid; border-color: rgba(207,232,228,0.08); border-width: 1px; }
-.orbit-ring {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: min(92%, 92%);
-    height: min(92%, 92%);
-    border-radius: 50%;
-    border: 2px solid rgba(244,180,0,0.08);
-    transform: translate(-50%, -50%);
-    animation: orbitSpin 30s linear infinite;
-    pointer-events: none;
-}
-.satellite {
-    --sat-size: 28px;
-    position: absolute;
-    width: var(--sat-size);
-    height: var(--sat-size);
-    transform: translate(-50%, -50%);
-    pointer-events: auto;
-    z-index: 3;
-    animation: counterSpin linear infinite;
-}
-.satellite img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    filter: invert(1) sepia(1) saturate(3) hue-rotate(30deg);
-}
-.satellite-1 { animation-duration: 18s; animation-delay: 0s; top: 50%; left: 93%; transform: translate(-50%, -50%) rotate(0deg); }
-.satellite-2 { animation-duration: 25s; animation-delay: -6s; top: 12.5%; left: 50%; transform: translate(-50%, -50%) rotate(270deg); }
-.satellite-3 { animation-duration: 32s; animation-delay: -12s; top: 41%; left: 24%; transform: translate(-50%, -50%) rotate(200deg); }
-.satellite-4 { animation-duration: 22s; animation-delay: -3s; top: 80%; left: 80%; transform: translate(-50%, -50%) rotate(45deg); }
-.satellite-5 { animation-duration: 28s; animation-delay: -9s; top: 25%; left: 71%; transform: translate(-50%, -50%) rotate(310deg); }
-
-/* Typography for hero text */
-.hero__content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-inline: auto;
-    /* Subtle backdrop prevents orbit glow from bleeding through text */
-    background: linear-gradient(180deg, rgba(10,20,32,0.8) 0%, transparent 30%);
-}
-.hero__eyebrow {
-    text-wrap: balance;
-}
-.hero__title {
-    font-size: clamp(2rem, 7vw, 3.5rem);
-    text-wrap: balance;
-}
-.hero__sub {
-    text-wrap: balance;
-}
-.hero__location {
-    text-wrap: balance;
-}
-.hero__credibility {
-    text-wrap: balance;
-}
-.hero__actions {
-    grid-template-columns: repeat(2, 1fr);
-    width: 100%;
-    margin-top: var(--space-3);
-}
-.hero__actions .btn { min-height: 48px; }
-@media (min-width: 768px) {
-    .hero__actions {
-        grid-template-columns: repeat(4, 1fr);
-    }
-}
-/* ===== Orbital System Animations ===== */
-@keyframes logoRotation {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-}
-@keyframes orbitSpin {
-    from { transform: translate(-50%, -50%) rotate(0deg); }
-    to { transform: translate(-50%, -50%) rotate(360deg); }
-}
-@keyframes counterSpin {
-    from { transform: translate(-50%, -50%) rotate(0deg); }
-    to { transform: translate(-50%, -50%) rotate(-360deg); }
-}
-
-/* ---------- Signature horizon line ---------- */
-@keyframes horizon-shimmer {
-    0%, 100% { opacity: 0.3; transform: translateX(-30%); }
-    50% { opacity: 0.8; transform: translateX(30%); }
-}
-
-/* ---------- Module grid (Features) ---------- */
-.module {
-    box-shadow: var(--elev-1);
-    position: relative;
-    overflow: hidden;
-}
-.module:hover { transform: translateY(-4px); box-shadow: var(--elev-3); }
-
-@media (max-width: 720px) {
-    /* Hero shrinks via flex column + clamp padding in .hero rule above */
-    .hero { padding: clamp(32px, 6vw, 48px) var(--space-2); }
-}
-
-/* Enhanced responsive & content rules */
-.gallery-extended { transition: opacity var(--dur-base) var(--ease-standard); }
-.gallery-extended.open { display: block; opacity: 1; }
-/* Responsive design section rhythm */
-#responsive-design .about-card { margin-top: var(--space-3); }
-#responsive-design ul li { margin-bottom: var(--space-1); color: var(--foam); }
-#responsive-design strong { color: var(--sun-gold); }
-#responsive-design code { font-family: var(--font-utility); color: var(--sun-gold); background: rgba(244,180,0,0.1); padding: 0 0.25rem; border-radius: var(--radius-1); }
-
-/* Smooth gallery toggle transition support */
-#extended-gallery { display: none; }
-#extended-gallery.open { display: block; }
-
-/* Cleaned inline-style replacements */
-.nav-logo { height: 32px; width: 32px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 8px; }
-.gallery-toggle-wrapper { text-align: center; margin: var(--space-4) 0; }
-.gallery-subheading, .timeline-subheading, .about-subheading { margin-top: var(--space-4); color: var(--sand); font-family: var(--font-display); font-weight: 600; }
-.contact-subheading { margin-top: var(--space-5); font-family: var(--font-display); font-weight: 600; color: var(--sand); }
-.contact-note { margin-top: var(--space-3); }
-.wizard-result { margin-top: var(--space-3); }
-.status-open { color: #4ade80; }
-
-.gallery-note { margin-top: var(--space-2); font-size: 0.9rem; color: var(--foam); opacity: 0.9; line-height: 1.6; }
-.gallery-badge { display: inline-block; font-family: var(--font-utility); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--sun-gold); background: rgba(244,180,0,0.12); padding: 0.15rem 0.4rem; border-radius: var(--radius-1); margin-right: 0.25rem; border: 1px solid rgba(244,180,0,0.25); }
-
-/* Sliding info cards: text/news (not images), minimal, small letters, horizontal motion */
-.slide-carousel { overflow: hidden; position: relative; border-radius: var(--radius-3); margin-top: var(--space-4); }
-.slide-track { display: flex; gap: var(--space-2); transition: transform var(--dur-base) var(--ease-standard); will-change: transform; }
-.slide-card { flex: 0 0 calc(33.333% - var(--space-2)); min-width: 240px; background: linear-gradient(135deg, #3a4150 0%, #5a6a80 60%, #2a3340 100%); border: 1px solid rgba(192,200,210,0.2); border-radius: var(--radius-2); padding: var(--space-3); text-align: left; box-shadow: var(--elev-1); position: relative; overflow: hidden; }
-.slide-card h4 { color: var(--sand); font-family: var(--font-display); font-size: 0.85rem; margin-bottom: var(--space-2); letter-spacing: 0.06em; text-transform: uppercase; }
-.slide-card p { color: rgba(220,225,230,0.85); font-size: 0.7rem; line-height: 1.45; }
-.slide-nav { display: flex; justify-content: center; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
-.slide-prev, .slide-next { background: rgba(10,20,32,0.6); border: 1px solid rgba(192,200,210,0.2); border-radius: 50%; width: 32px; height: 32px; color: var(--foam); font-size: 1rem; line-height: 1; cursor: pointer; transition: background var(--dur-hover), border-color var(--dur-hover); }
-.slide-prev:hover, .slide-next:hover { background: rgba(244,180,0,0.9); border-color: var(--sun-gold); color: var(--ink-deep); }
-.slide-indicator { font-family: var(--font-utility); font-size: 0.65rem; color: rgba(200,205,215,0.5); letter-spacing: 0.05em; text-transform: uppercase; }
-@media (max-width: 860px) { .slide-card { flex: 0 0 calc(50% - var(--space-2)); min-width: 200px; } }
-@media (max-width: 480px) { .slide-card { flex: 0 0 100%; min-width: 100%; } }
-
-/* Realistic buttons — 3D metallic silver + engraved text + gold accent */
-.btn--primary,
-.btn--secondary,
-.btn--ghost,
-.btn--primary:hover,
-.btn--secondary:hover,
-.btn--ghost:hover {
-    position: relative;
-    overflow: hidden;
-    transition: all var(--dur-hover) var(--ease-standard);
-}
-/* Primary: metallic gold/silver blend with deep navy */
-.btn--primary {
-    border: 1px solid rgba(244,180,0,0.5);
-    border-top: 2px solid rgba(255,230,150,0.6);
-    border-bottom: 2px solid rgba(140,100,30,0.6);
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 0.9rem;
-    letter-spacing: 0.06em;
-    padding: 0.6rem 1.4rem;
-    border-radius: var(--radius-2);
-}
-.btn--primary:hover {
-    filter: brightness(1.08);
-}
-/* Secondary: cool silver steel */
-.btn--secondary {
-    background: linear-gradient(135deg, #F4B400 0%, #D4932A 50%, #8A6D2F 100%);
-    border: 1px solid rgba(207,232,228,0.5);
-    border-top: 2px solid rgba(255,255,255,0.5);
-    border-bottom: 2px solid rgba(100,120,140,0.5);
-    color: var(--ink-deep);
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 0.85rem;
-    letter-spacing: 0.05em;
-    padding: 0.55rem 1.3rem;
-    border-radius: var(--radius-2);
-    box-shadow:
-        0 4px 0 rgba(100,120,140,0.25),
-        0 6px 12px rgba(140,160,170,0.15),
-        inset 0 1px 0 rgba(255,255,255,0.35);
-}
-.btn--secondary:hover {
-    transform: translateY(-2px);
-    box-shadow:
-        0 6px 0 rgba(100,120,140,0.35),
-        0 10px 18px rgba(140,160,170,0.25),
-        inset 0 1px 0 rgba(255,255,255,0.45);
-    filter: brightness(1.05);
-}
-.btn--secondary:active {
-    transform: translateY(2px);
-    box-shadow:
-        0 1px 0 rgba(100,120,140,0.45),
-        0 2px 4px rgba(140,160,170,0.15),
-        inset 0 2px 0 rgba(60,80,100,0.3);
-}
-/* Ghost: minimal outline with engraved look */
-.btn--ghost {
-    border: 1.5px solid rgba(244,180,0,0.35);
-    font-family: var(--font-display);
-    font-weight: 500;
-    font-size: 0.85rem;
-    letter-spacing: 0.04em;
-    padding: 0.55rem 1.2rem;
-    border-radius: var(--radius-2);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
-    transition: all var(--dur-hover) var(--ease-standard);
-}
-.btn--ghost:hover {
-    transform: translateY(-2px);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 12px rgba(244,180,0,0.15);
-}
-.btn--ghost:active {
-    transform: translateY(1px);
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.15);
-}
-
-/* ---------- Base ---------- */
-/* Reset */
 *, *::before, *::after { box-sizing: border-box; }
-* { margin: 0; padding: 0; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 4.5rem;
+}
+
+html.a11y-large { font-size: 112.5%; }
+
+@media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+}
+
 body {
-    font-family: var(--font-body);
-    font-size: 16px;
-    line-height: 1.6;
-    color: var(--foam);
-    background: var(--ink-deep);
-    min-height: 100vh;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font: 1rem/1.6 var(--font-body);
+    overflow-wrap: break-word;
 }
-img, svg, video, canvas { display: block; max-width: 100%; }
-button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
-a { color: var(--sun-gold); text-decoration: none; transition: color var(--dur-hover) var(--ease-standard); }
-a:hover { color: var(--reef-coral); }
-h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; }
 
-/* Document-level typography */
-h1 { font-size: clamp(2.2rem, 5vw, 4rem); }
-h2 { font-size: clamp(1.6rem, 3.5vw, 2.6rem); }
-h3 { font-size: clamp(1.3rem, 2.5vw, 1.7rem); }
-h4 { font-size: clamp(1.05rem, 2vw, 1.2rem); }
+img { display: block; max-width: 100%; height: auto; }
 
-/* Section rhythm */
-section { padding: var(--space-5) var(--space-3); }
-section + section { border-top: 1px solid var(--foam-overlay-08); }
+h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 
-/* Alternating surface treatment: every other section gets a tide-teal tint */
-section.surface-tide { background: var(--tide-teal); }
-
-/* Container */
-.container {
-    margin: 0 auto;
-    width: 100%;
-    padding: 0 var(--space-3);
+h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 2rem;
+    font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+    margin-bottom: var(--space-3);
 }
-.container-narrow { margin: 0 auto; padding: 0 var(--space-3); }
 
-/* Section heading rhythm */
-.section-title { margin-bottom: var(--space-2); color: var(--sand); }
-.section-subtitle { color: var(--foam); opacity: 0.8; margin-bottom: var(--space-4); max-width: 60ch; }
+h3 { font-size: 1.125rem; margin: var(--space-5) 0 var(--space-2); }
+h4 { font-size: 1rem; margin-bottom: var(--space-3); }
 
-/* A11y: skip-link, focus visibility */
+p { margin: 0 0 var(--space-3); }
+
+a { color: var(--tide-teal); text-underline-offset: 0.15em; }
+a:hover { text-decoration-thickness: 2px; }
+
+:focus-visible { outline: 3px solid var(--tide-teal); outline-offset: 2px; }
+.on-dark :focus-visible { outline-color: var(--sun-gold); }
+
+.container { width: min(100% - 2rem, 68rem); margin-inline: auto; }
+.prose { max-width: var(--measure); }
+.soft { color: var(--text-soft); }
+.small { font-size: 0.875rem; }
+
 .skip-link {
     position: absolute;
-    top: -40px;
-    left: var(--space-3);
+    left: var(--space-2);
+    top: -100px;
+    z-index: 100;
+    padding: var(--space-2) var(--space-3);
     background: var(--sun-gold);
     color: var(--ink-deep);
-    padding: var(--space-2) var(--space-3);
-    font-weight: 600;
-    border-radius: var(--radius-1);
-    z-index: 1000;
-    transition: top var(--dur-hover) var(--ease-standard);
+    border-radius: var(--radius-2);
 }
 .skip-link:focus { top: var(--space-2); }
-:focus-visible { outline: 2px solid var(--sun-gold); outline-offset: 2px; border-radius: var(--radius-1); }
 
-/* A11y motion gates */
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-    }
-}
-html.save-data *, html.save-data *::before, html.save-data *::after {
-    animation: none !important;
-    transition: none !important;
-}
+/* Buttons */
 
-/* A11y type roles */
-html.a11y-dyslexic body, html.a11y-dyslexic h1, html.a11y-dyslexic h2, html.a11y-dyslexic h3, html.a11y-dyslexic p {
-    font-family: 'OpenDyslexic', 'Comic Sans MS', var(--font-body);
-    letter-spacing: 0.02em;
-    line-height: 1.75;
-}
-html.a11y-large { font-size: 115%; }
-
-/* Field validation errors */
-.field-error {
-    border-color: var(--reef-coral, #e05252) !important;
-    box-shadow: 0 0 0 3px rgba(224, 82, 82, 0.15) !important;
-}
-
-.step-error {
-    color: var(--reef-coral, #e05252);
-    font-size: 0.875rem;
-    font-weight: 500;
-    margin-top: 0.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-}
-
-.step-error::before {
-    content: '\26A0';
-    font-size: 1rem;
-}
-
-/* Loading state for submit button */
-.btn--loading {
-    position: relative;
-    pointer-events: none;
-    opacity: 0.7;
-}
-
-.btn--loading::after {
-    content: '';
-    display: inline-block;
-    width: 1em;
-    height: 1em;
-    margin-left: 0.5em;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 50%;
-    animation: spin 0.6s linear infinite;
-    vertical-align: middle;
-}
-
-@keyframes spin {
-    to { transform: rotate(360deg); }
-}
-
-/* Submission success state */
-.submission-success {
-    background: rgba(74, 222, 128, 0.08);
-    border: 1px solid rgba(74, 222, 128, 0.3);
-    border-radius: var(--radius-2, 12px);
-    padding: var(--space-4, 1rem);
-    text-align: center;
-}
-
-.submission-success__icon {
-    font-size: 2.5rem;
-    color: #4ade80;
-    margin-bottom: var(--space-2, 0.5rem);
-}
-
-.submission-success__title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: #4ade80;
-    margin-bottom: var(--space-3, 0.75rem);
-}
-
-.submission-success__ref {
-    font-size: 1rem;
-    margin-bottom: var(--space-1, 0.25rem);
-}
-
-.submission-success__ref strong {
-    font-family: var(--font-utility, monospace);
-    font-weight: 700;
-    color: var(--reef-coral, #e05252);
-    background: rgba(224, 82, 82, 0.1);
-    padding: 0.125rem 0.5rem;
-    border-radius: 4px;
-}
-
-.submission-success__status {
-    font-size: 0.9375rem;
-    font-weight: 500;
-    color: var(--foam);
-    margin-bottom: var(--space-2, 0.5rem);
-}
-
-.submission-success__help {
-    font-size: 0.875rem;
-    color: var(--foam);
-    margin-bottom: var(--space-3, 0.75rem);
-}
-
-.submission-success__link {
-    display: inline-block;
-    margin-top: var(--space-2, 0.5rem);
-}
-
-/* Submission error state */
-.submission-error {
-    background: rgba(224, 82, 82, 0.08);
-    border: 1px solid rgba(224, 82, 82, 0.3);
-    border-radius: var(--radius-2, 12px);
-    padding: var(--space-4, 1rem);
-    text-align: center;
-}
-
-.submission-error__icon {
-    font-size: 2.5rem;
-    color: var(--reef-coral, #e05252);
-    margin-bottom: var(--space-2, 0.5rem);
-}
-
-.submission-error__title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--reef-coral, #e05252);
-    margin-bottom: var(--space-2, 0.5rem);
-}
-
-.submission-error__message {
-    font-size: 0.9375rem;
-    color: var(--sand);
-    margin-bottom: var(--space-1, 0.25rem);
-}
-
-.submission-error__detail {
-    font-size: 0.875rem;
-    color: var(--foam);
-    margin-bottom: var(--space-1, 0.25rem);
-}
-
-.submission-error__help {
-    font-size: 0.875rem;
-    color: var(--foam);
-    margin-top: var(--space-2, 0.5rem);
-}
-
-/* ---------- Components ---------- */
-/* ---------- Buttons ---------- */
 .btn {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    padding: 0.7rem 1.25rem;
-    border-radius: var(--radius-2);
-    font-weight: 600;
-    font-family: var(--font-body);
-    cursor: pointer;
-    transition: transform var(--dur-hover) var(--ease-standard),
-                background var(--dur-hover) var(--ease-standard),
-                box-shadow var(--dur-hover) var(--ease-standard);
-    border: 1px solid transparent;
-    text-decoration: none;
-}
-.btn--primary {
-    background: var(--sun-gold);
-    color: var(--ink-deep);
-    box-shadow: var(--elev-1);
-}
-.btn--primary:hover, .btn--primary:focus-visible {
-    background: #ffce3f;
-    transform: translateY(-2px);
-    box-shadow: var(--elev-2);
-    will-change: transform;
-}
-.btn--primary:active { transform: translateY(0); box-shadow: var(--elev-1); }
-.btn--ghost {
-    background: transparent;
-    color: var(--foam);
-    border-color: var(--foam-overlay-16);
-}
-.btn--ghost:hover, .btn--ghost:focus-visible {
-    background: var(--foam-overlay-08);
-    color: var(--sand);
-    border-color: var(--foam);
-}
-
-/* ---------- Stat tiles (At a Glance) ---------- */
-.tile-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: var(--space-3);
-}
-.tile {
-    background: var(--ink-overlay-40);
-    border: 1px solid var(--foam-overlay-16);
-    border-radius: var(--radius-3);
-    padding: var(--space-4);
-    transition: transform 220ms var(--ease-out), border-color 220ms var(--ease-standard);
-    transform-style: preserve-3d;
-    will-change: transform;
-}
-.tile:hover { border-color: var(--sun-gold); transform: translateY(-3px); }
-.tile__label { color: var(--foam); opacity: 0.7; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.tile__value { color: var(--sand); font-family: var(--font-utility); font-size: 1.6rem; margin-top: var(--space-2); word-break: break-word; }
-.tile__source { color: var(--foam); opacity: 0.6; font-size: 0.75rem; margin-top: var(--space-1); }
-
-/* ---------- Stat counters (Community population) ---------- */
-.counter-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: var(--space-3);
-}
-.counter {
-    background: var(--ink-overlay-40);
-    border: 1px solid var(--foam-overlay-16);
-    border-radius: var(--radius-3);
-    padding: var(--space-4);
-    text-align: center;
-}
-.counter__number { font-family: var(--font-utility); font-size: 2.5rem; font-weight: 500; color: var(--sun-gold); }
-.counter__label { color: var(--sand); margin-top: var(--space-2); }
-.counter__context { color: var(--foam); opacity: 0.6; font-size: 0.8rem; margin-top: var(--space-1); }
-
-/* ---------- Grade cards (Academics) ---------- */
-.grade-grid {
-    display: grid;
-    gap: var(--space-3);
-}
-.grade {
-    background: var(--ink-overlay-40);
-    border: 1px solid var(--foam-overlay-16);
-    border-radius: var(--radius-2);
-    padding: var(--space-3);
-    text-align: center;
-    transition: border-color var(--dur-hover) var(--ease-standard),
-                transform var(--dur-hover) var(--ease-standard);
-    cursor: pointer;
-    user-select: none;
-}
-.grade:hover { border-color: var(--sun-gold); transform: translateY(-2px); }
-.grade__level { font-family: var(--font-utility); font-size: 1.4rem; color: var(--sand); }
-
-/* ---------- Status timeline (Admissions) ---------- */
-.status-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: var(--space-4) 0;
-    gap: var(--space-2);
-}
-.status-step {
-    text-align: center;
-    position: relative;
-    padding: var(--space-2) var(--space-1);
-    color: var(--foam);
-    opacity: 0.5;
-    transition: opacity var(--dur-base) var(--ease-standard);
-}
-.status-step--active { opacity: 1; color: var(--sand); }
-.status-step--done { opacity: 0.7; color: var(--reef-coral); }
-.status-step__dot {
-    border-radius: 50%;
-    background: currentColor;
-}
-.status-step:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    right: -50%;
-    width: 100%;
-    height: 2px;
-    background: var(--foam-overlay-16);
-    z-index: -1;
-}
-.status-step--done::after { background: var(--reef-coral); }
-
-/* ---------- Wizard stepper (Start Your Enrollment) ---------- */
-.wizard {
-    background: var(--ink-overlay-40);
-    border: 1px solid var(--foam-overlay-16);
-    border-radius: var(--radius-3);
-    padding: var(--space-4);
-    margin: var(--space-4) 0;
-}
-.wizard__progress {
-    height: 4px;
-    background: var(--foam-overlay-16);
-    border-radius: 2px;
-    margin: var(--space-3) 0;
-    position: relative;
-    overflow: hidden;
-}
-.wizard__progress::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--sun-gold);
-    width: var(--progress, 0%);
-    transition: width var(--dur-base) var(--ease-standard);
-}
-.wizard__steps { display: flex; justify-content: space-between; }
-.wizard__step {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--foam-overlay-08);
-    color: var(--foam);
-    display: flex;
-    align-items: center;
     justify-content: center;
-    font-family: var(--font-utility);
-    font-size: 0.85rem;
-    transition: background var(--dur-base) var(--ease-standard),
-                color var(--dur-base) var(--ease-standard),
-                transform var(--dur-base) var(--ease-standard);
-}
-.wizard__step--done { background: var(--reef-coral); color: var(--ink-deep); }
-.wizard__step--active { background: var(--sun-gold); color: var(--ink-deep); transform: scale(1.1); }
-
-/* ---------- About / mission / vision / history ---------- */
-.about-card {
-    background: var(--ink-overlay-40);
-    border: 1px solid var(--foam-overlay-16);
-    border-left: 4px solid var(--sun-gold);
+    min-height: 44px;
+    padding: 0 1.25rem;
+    border: 2px solid transparent;
     border-radius: var(--radius-2);
-    padding: var(--space-4);
-    margin: var(--space-3) 0;
+    font: 600 1rem var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
 }
-.about-card__heading { color: var(--sun-gold); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: var(--space-2); }
-.about-card__body { color: var(--sand); }
-.about-card__cite { color: var(--foam); opacity: 0.6; font-size: 0.8rem; margin-top: var(--space-2); font-style: italic; }
-.about-card__cite a { color: var(--foam); }
+.btn--primary { background: var(--sun-gold); color: var(--ink-deep); }
+.btn--primary:hover { filter: brightness(1.07); }
+.btn--ghost,
+.btn--secondary { background: transparent; color: inherit; border-color: currentColor; }
+.btn--ghost:hover,
+.btn--secondary:hover { background: rgba(255, 255, 255, 0.12); }
+.btn--loading { opacity: 0.7; cursor: progress; }
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
-.history-timeline { list-style: none; padding: 0; margin: var(--space-4) 0; }
-.history-timeline__item {
-    position: relative;
-    padding: var(--space-3) 0 var(--space-3) var(--space-5);
-    border-left: 2px solid var(--foam-overlay-16);
-    margin-left: var(--space-2);
-}
-.history-timeline__year { font-family: var(--font-utility); color: var(--sun-gold); font-weight: 500; }
-.history-timeline__text { color: var(--sand); margin-top: var(--space-1); }
-.history-timeline__cite { color: var(--foam); opacity: 0.6; font-size: 0.8rem; margin-top: var(--space-1); font-style: italic; }
-.history-timeline__item::before {
-    content: '';
-    position: absolute;
-    left: -6px;
-    top: 1.5rem;
-    width: 10px;
-    height: 10px;
-    background: var(--reef-coral);
-    border-radius: 50%;
-}
+/* Header */
 
-/* ---------- Empty state (Part 3, About) ---------- */
-.empty-state {
-    background: var(--ink-overlay-40);
-    border: 1px dashed var(--foam-overlay-16);
-    border-radius: var(--radius-2);
-    padding: var(--space-4);
-    text-align: center;
-    color: var(--foam);
-    font-style: italic;
-    opacity: 0.8;
-}
-
-/* ---------- Forms ---------- */
-.form-field { margin-bottom: var(--space-3); position: relative; }
-.form-field label {
-    display: block;
-    color: var(--foam);
-    margin-bottom: var(--space-1);
-    font-size: 0.85rem;
-    font-weight: 500;
-}
-.form-field input, .form-field select, .form-field textarea {
-    width: 100%;
-    background: var(--ink-overlay-40);
-    border: 1px solid var(--foam-overlay-16);
-    color: var(--sand);
-    padding: 0.6rem 0.8rem;
-    border-radius: var(--radius-2);
-    font: inherit;
-    transition: border-color var(--dur-hover) var(--ease-standard);
-}
-.form-field input:focus, .form-field select:focus, .form-field textarea:focus {
-    outline: 0;
-    border-color: var(--sun-gold);
-    box-shadow: 0 0 0 2px var(--sun-gold-overlay-12);
-}
-.form-note { color: var(--foam); opacity: 0.6; font-size: 0.8rem; margin-top: var(--space-2); }
-
-/* ---------- Contact / routing table ---------- */
-.routing-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: var(--space-3) 0;
-    background: var(--ink-overlay-40);
-    border-radius: var(--radius-2);
-    overflow: hidden;
-}
-.routing-table th, .routing-table td {
-    padding: var(--space-2) var(--space-3);
-    text-align: left;
-    border-bottom: 1px solid var(--foam-overlay-08);
-}
-.routing-table th { color: var(--sun-gold); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.routing-table tr:last-child td { border-bottom: 0; }
-
-/* ---------- Accessibility toolbar ---------- */
-.a11y-bar {
+.top-nav {
     position: sticky;
     top: 0;
     z-index: 50;
-    background: var(--ink-overlay-90);
-    border-bottom: 1px solid var(--foam-overlay-16);
-    padding: var(--space-2) var(--space-3);
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) max(1rem, (100% - 68rem) / 2);
+    background: var(--tide-teal);
+    color: var(--sand);
+    border-bottom: 1px solid rgba(237, 230, 214, 0.15);
+}
+
+.top-nav__brand {
+    display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    font-size: 0.85rem;
-}
-.a11y-bar__label { color: var(--foam); opacity: 0.7; }
-.a11y-bar__btn {
-    padding: 0.4rem 0.8rem;
-    background: var(--foam-overlay-08);
-    border: 1px solid var(--foam-overlay-16);
-    border-radius: var(--radius-1);
-    color: var(--foam);
-    transition: background var(--dur-hover) var(--ease-standard),
-                border-color var(--dur-hover) var(--ease-standard);
-}
-.a11y-bar__btn[aria-pressed="true"] {
-    background: var(--sun-gold);
-    color: var(--ink-deep);
-    border-color: var(--sun-gold);
-}
-.a11y-bar__btn:hover { background: var(--foam-overlay-16); }
-.a11y-bar__conn { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; color: var(--foam); opacity: 0.7; }
-.a11y-bar__conn .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
-.a11y-bar__conn[data-state="offline"] .dot { background: #6b7280; }
-
-/* ---------- Top navigation ---------- */
-.top-nav {
-    position: sticky;
-    top: 42px; /* below a11y-bar */
-    z-index: 40;
-    background: var(--ink-overlay-90);
-    border-bottom: 1px solid var(--foam-overlay-08);
-    padding: var(--space-2) var(--space-3);
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-}
-.top-nav__brand {
-    font-family: var(--font-display);
-    font-weight: 700;
-    color: var(--sun-gold);
-    font-size: 1rem;
-    text-decoration: none;
-}
-.top-nav__links { display: flex; gap: var(--space-3); flex: 1; }
-.top-nav__link {
-    color: var(--foam);
-    font-size: 0.85rem;
-    padding: 0.4rem 0.6rem;
-    border-radius: var(--radius-1);
-    transition: color var(--dur-hover) var(--ease-standard);
-}
-.top-nav__link:hover, .top-nav__link.is-active { color: var(--sun-gold); }
-
-/* ---------- Hero ---------- */
-.hero {
-    position: relative;
-    min-height: 90vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background: var(--ink-deep);
-}
-.hero__canvas-wrap {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-}
-.hero__canvas-wrap canvas { width: 100%; height: 100%; }
-.hero__fallback {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-}
-.hero__fallback::after {
-    content: '';
-    position: absolute;
-    bottom: 20%;
-    left: 0;
-    right: 0;
-    height: 30%;
-    background:
-        radial-gradient(ellipse 60% 40% at 30% 80%, rgba(14,79,79,0.6), transparent),
-        radial-gradient(ellipse 50% 30% at 70% 90%, rgba(14,79,79,0.5), transparent);
-}
-.hero__content {
-    position: relative;
-    z-index: 2;
-    text-align: center;
-    max-width: 900px;
-}
-.hero__eyebrow {
-    color: var(--sun-gold);
-    font-family: var(--font-utility);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    margin-bottom: var(--space-2);
-}
-.hero__title { color: var(--sand); margin-bottom: var(--space-3); text-shadow: 0 2px 12px rgba(0,0,0,0.4); }
-.hero__sub { color: var(--foam); font-size: 1.2rem; margin-bottom: var(--space-3); }
-.hero__location { color: var(--foam); opacity: 0.7; font-size: 0.9rem; margin-bottom: var(--space-4); font-family: var(--font-utility); }
-.hero__credibility { color: var(--foam); opacity: 0.6; font-size: 0.8rem; margin-bottom: var(--space-4); font-style: italic; }
-.hero__actions { display: flex; gap: var(--space-2); justify-content: center; flex-wrap: wrap; }
-.hero__clock { position: absolute; top: 1rem; right: 1rem; color: var(--foam); opacity: 0.7; font-family: var(--font-utility); font-size: 0.85rem; z-index: 3; }
-
-/* ---------- Signature horizon line ---------- */
-.horizon-line {
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--sun-gold), transparent);
-    margin: 0;
-    opacity: 0.5;
-    position: relative;
-}
-.horizon-line::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, var(--reef-coral), transparent);
-    animation: horizon-shimmer 6s ease-in-out infinite;
-    will-change: transform, opacity;
-}
-@keyframes horizon-shimmer {
-    0%, 100% { opacity: 0.3; transform: translateX(-30%); }
-    50% { opacity: 0.8; transform: translateX(30%); }
-}
-
-/* ---------- Module grid (Features) ---------- */
-.module-grid {
-    display: grid;
-    gap: var(--space-3);
-}
-.module {
-    background: var(--ink-overlay-40);
-    border: 1px solid var(--foam-overlay-16);
-    border-radius: var(--radius-2);
-    padding: var(--space-3);
-    text-align: center;
-    transition: border-color var(--dur-hover) var(--ease-standard);
-}
-.module:hover { border-color: var(--reef-coral); }
-.module__icon { font-size: 2rem; margin-bottom: var(--space-1); }
-.module__name { color: var(--sand); font-size: 0.9rem; }
-.module__dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; margin: 0 auto var(--space-1); }
-
-/* ---------- Footer ---------- */
-.site-footer {
-    background: var(--tide-teal);
-    padding: var(--space-5) var(--space-3);
-    color: var(--foam);
-}
-.site-footer a { color: var(--sun-gold); }
-.footer-grid {
-    display: grid;
-    gap: var(--space-4);
-    margin-bottom: var(--space-4);
-}
-.footer-col h4 { color: var(--sand); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: var(--space-2); }
-.footer-col p { color: var(--foam); font-size: 0.9rem; line-height: 1.5; }
-.footer-col ul { list-style: none; }
-.footer-col li { margin-bottom: 0.4rem; font-size: 0.9rem; }
-.footer-credit { text-align: center; color: var(--sand); font-size: 0.8rem; border-top: 1px solid var(--foam-overlay-08); padding-top: var(--space-3); }
-
-/* ---------- Search dialog (preserved from PR-2) ---------- */
-dialog#searchDialog {
-    padding: 0;
-    border: 1px solid var(--foam-overlay-16);
-    border-radius: var(--radius-2);
-    background: var(--ink-deep);
-    color: var(--foam);
-    max-width: 600px;
-    width: calc(100% - 2rem);
-    box-shadow: var(--elev-3);
-}
-dialog#searchDialog::backdrop { background: rgba(0, 0, 0, 0.65); }
-.search-input {
-    width: 100%;
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid var(--foam-overlay-16);
-    color: var(--sand);
-    font: inherit;
-    font-size: 1.1rem;
-    padding: var(--space-3);
-    outline: none;
-}
-.search-results { list-style: none; max-height: 60vh; overflow-y: auto; }
-.search-results li {
-    padding: 0.7rem var(--space-3);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-}
-.search-results li[aria-selected="true"], .search-results li:hover { background: var(--tide-teal); }
-.search-results .type {
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    padding: 0.1rem 0.4rem;
-    border-radius: var(--radius-1);
-    background: var(--foam-overlay-16);
-    color: var(--foam);
-}
-.search-results .empty { padding: var(--space-3); text-align: center; color: var(--foam); opacity: 0.6; }
-.search-hint { padding: 0.5rem var(--space-3); border-top: 1px solid var(--foam-overlay-08); color: var(--foam); opacity: 0.6; font-size: 0.75rem; }
-
-/* ---------- Floating contact button (preserved from PR-3) ---------- */
-.float-contact { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 50; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 0.6rem; }
-.float-contact__launch {
-    width: 56px; height: 56px;
-    border-radius: 50%;
-    background: var(--sun-gold);
-    color: var(--ink-deep);
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: var(--elev-2);
-    font-size: 1.5rem;
-    transition: transform var(--dur-hover) var(--ease-standard);
-}
-.float-contact__launch:hover { transform: scale(1.05); }
-.float-contact__pills { display: none; flex-direction: column; gap: 0.4rem; align-items: flex-end; }
-.float-contact.open .float-contact__pills { display: flex; }
-.float-contact__pill {
-    display: inline-flex; align-items: center; gap: 0.5rem;
-    padding: 0.5rem 0.85rem;
-    border-radius: 999px;
-    color: var(--ink-deep);
-    text-decoration: none;
-    font-size: 0.85rem;
+    min-height: 44px;
+    margin-right: auto;
+    color: inherit;
     font-weight: 600;
-    box-shadow: var(--elev-1);
+    text-decoration: none;
     white-space: nowrap;
 }
-.float-contact__pill--viber { background: #7360F2; color: white; }
-.float-contact__pill--whatsapp { background: #25D366; color: white; }
+.top-nav__brand img { width: 36px; height: 36px; border-radius: 50%; }
 
-/* ---------- Photo strip (About / Community sections) ---------- */
-.photo-strip {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: var(--space-3);
-    margin: var(--space-3) 0 var(--space-5);
-}
-.photo-strip figure {
-    margin: 0;
-    border-radius: var(--radius-2);
-    overflow: hidden;
-    background: var(--ink-overlay-40);
-    border: 1px solid var(--foam-overlay-16);
-    aspect-ratio: 4 / 3;
-    position: relative;
-}
-.photo-strip figure img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform var(--dur-base) var(--ease-standard);
-}
-.photo-strip figure:hover img { transform: scale(1.04); }
-.photo-strip figcaption {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: var(--space-2) var(--space-3);
-    background: linear-gradient(180deg, transparent, rgba(10, 20, 32, 0.85));
-    color: var(--sand);
-    font-size: 0.75rem;
-    opacity: 0;
-    transition: opacity var(--dur-hover) var(--ease-standard);
-}
-.photo-strip figure:hover figcaption,
-.photo-strip figure:focus-within figcaption { opacity: 1; }
-
-/* Unverified figures get a coral border and always-visible tag */
-.photo-strip figure.unverified {
-    border: 1px solid var(--reef-coral);
-    position: relative;
-}
-.photo-strip figure.unverified::before {
-    content: '?';
-    position: absolute;
-    top: 0.4rem;
-    right: 0.4rem;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--reef-coral);
-    color: var(--ink-deep);
-    font-weight: 700;
-    font-size: 0.85rem;
-    line-height: 22px;
-    text-align: center;
-    z-index: 2;
-    box-shadow: var(--elev-1);
-}
-.photo-strip figcaption.unverified-tag {
-    opacity: 1;
-    position: absolute;
-    top: 0.4rem;
-    left: 0.4rem;
-    background: var(--reef-coral);
-    color: var(--ink-deep);
-    padding: 0.15rem 0.5rem;
-    border-radius: 2px;
-    font-size: 0.65rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    z-index: 2;
-}
-.photo-strip figure p {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 0.6rem var(--space-3);
-    margin: 0;
-    background: linear-gradient(180deg, transparent, rgba(10, 20, 32, 0.92));
-    color: var(--sand);
-    font-size: 0.78rem;
-    line-height: 1.4;
-    opacity: 0;
-    transition: opacity var(--dur-hover) var(--ease-standard);
-}
-.photo-strip figure:hover p,
-.photo-strip figure:focus-within p { opacity: 1; }
-.photo-strip figure p em { color: var(--sun-gold); font-style: italic; }
-
-/* ---------- Reveal on scroll (Tier 1) ---------- */
-.reveal { opacity: 0; transform: translateY(12px); transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); will-change: opacity, transform; }
-.reveal.is-in { opacity: 1; transform: translateY(0); will-change: auto; }
-
-/* Tier 0/1 visibility gate */
-html.tier-static .hero__canvas-wrap { display: none; }
-html.tier-static .hero__fallback { z-index: 0; }
-html.tier-static .reveal { opacity: 1; transform: none; transition: none; }
-/* =====================================================================
- * SmartCampus K-12 — Mobile breakpoint patch
- * Appended at end of components.css. It does not modify any existing
- * selector — it only adds mobile overrides, so it's safe to drop in.
- *
- * Requires ONE small HTML change in the nav markup — see comment at the
- * top of the file. The checkbox + label were already added in the
- * previous turn.
- * ===================================================================== */
-
-/* ---------- Hero fallback: brighter, visible before Three.js loads ---------- */
-.hero__fallback {
-    background: linear-gradient(
-        180deg,
-        var(--ink-deep) 0%,
-        var(--tide-teal) 45%,
-        #1a6b6b 65%,
-        var(--ink-deep) 100%
-    );
-}
-
-@media (max-width: 720px) {
-    /* Shrink the hero on small screens so the fallback gradient doesn't
-       read as a giant block of near-empty color before content appears */
-    .hero { min-height: 60vh; }
-    .hero__content { padding: var(--space-4) var(--space-3); }
-}
-
-/* ---------- Accessibility bar: wrap instead of overflow ---------- */
-@media (max-width: 720px) {
-    .a11y-bar {
-        flex-wrap: wrap;
-        row-gap: var(--space-2);
-    }
-    .a11y-bar__conn {
-        margin-left: 0;
-        order: -1;
-        width: 100%;
-    }
-}
-
-/* ---------- Top nav: collapse to hamburger + slide-down drawer ---------- */
-@media (max-width: 860px) {
-    
-        
-    /* Checkbox-driven toggle (no JS required) */
-    .top-nav__toggle-input { display: none; }
-        .top-nav__toggle-input:checked ~ .top-nav__toggle-label .top-nav__burger-icon {
-        transform: rotate(90deg);
-    }
-
-    .top-nav__toggle-label {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 36px;
-        height: 36px;
-        border-radius: var(--radius-1);
-        border: 1px solid var(--foam-overlay-16);
-        color: var(--foam);
-        cursor: pointer;
-        transition: background var(--dur-hover) var(--ease-standard);
-    }
-    .top-nav__toggle-label:hover { background: var(--foam-overlay-08); }
-    .top-nav__burger-icon {
-        font-family: var(--font-utility);
-        font-size: 1.1rem;
-        line-height: 1;
-        transition: transform var(--dur-base) var(--ease-standard);
-    }
-
-        }
-
-/* =====================================================================
- * SmartCampus K-12 — Unified mobile header patch
- * Replaces the "two stacked bars + inconsistent overflow" header with
- * ONE sticky bar on mobile: [Brand] ... [Hamburger] [Search]
- * The hamburger drawer contains BOTH nav links AND accessibility
- * toggles, in that order, so nothing competes for space above the fold.
- *
- * Desktop (>860px) is untouched — a11y bar + nav still render as your
- * original two rows there, since there's room for them.
- * ===================================================================== */
-
-/* ---------- 1. Harden the checkbox hiding (was: display:none only,
-   which can render briefly as a raw browser checkbox before CSS
-   applies). Visually hidden but still focusable/toggleable, and can
-   never flash visible even mid-paint. ---------- */
 .top-nav__toggle-input {
     position: absolute;
     width: 1px;
     height: 1px;
-    padding: 0;
-    margin: -1px;
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
+    clip: rect(0 0 0 0);
     white-space: nowrap;
-    border: 0;
+    opacity: 0;
 }
 
-@media (max-width: 860px) {
+.top-nav__toggle-label {
+    display: none;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border: 1px solid rgba(237, 230, 214, 0.5);
+    border-radius: var(--radius-2);
+    font-weight: 600;
+    cursor: pointer;
+}
+.top-nav__toggle-input:focus-visible + .top-nav__toggle-label { outline: 3px solid var(--sun-gold); outline-offset: 2px; }
 
-    /* ---------- 2. Collapse the a11y bar into the drawer instead of
-       showing as its own sticky row ---------- */
-    .a11y-bar {
-        display: none;
-    }
+.top-nav__links { display: flex; align-items: center; gap: var(--space-1); }
 
-    /* Re-show the a11y toggles, but now INSIDE the nav drawer */
-    .top-nav__links .a11y-bar__btn,
-    .top-nav__links .a11y-bar__conn {
-        display: inline-flex;
-    }
+.top-nav__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--space-2);
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+}
+.top-nav__link:hover,
+.top-nav__link.is-active { border-bottom-color: var(--sun-gold); }
+.top-nav__link--signin {
+    margin-left: var(--space-2);
+    padding: 0 var(--space-3);
+    border: 2px solid var(--sand);
+    border-radius: var(--radius-2);
+}
+.top-nav__link--signin:hover { background: rgba(255, 255, 255, 0.12); }
 
-    /* ---------- 3. Single unified sticky bar ---------- */
-    .top-nav {
-        position: sticky;
-        top: 0;
-        z-index: 50;
-        flex-wrap: wrap;
-        background: var(--ink-overlay-90);
-    }
-    .top-nav__brand { order: 1; }
-    .top-nav__toggle-label {
-        order: 2;
-        margin-left: auto;
-    }
-    #searchLaunch { order: 3; margin-left: var(--space-2); }
-
-    /* Drawer: nav links + a11y controls together, in document order */
+@media (max-width: 767px) {
+    .top-nav__toggle-label { display: inline-flex; }
     .top-nav__links {
         display: none;
         flex-direction: column;
+        align-items: stretch;
         width: 100%;
-        order: 4;
-        gap: 0;
-        border-top: 1px solid var(--foam-overlay-08);
-        margin-top: var(--space-2);
-        padding-top: var(--space-2);
+        padding-bottom: var(--space-2);
     }
-    .top-nav__toggle-input:checked ~ .top-nav__links {
-        display: flex;
-    }
-    .top-nav__link {
-        width: 100%;
-        padding: var(--space-2) var(--space-1);
-    }
-
-    /* A11y controls, once moved into the drawer, get their own
-       labeled section with a divider so they read as a distinct
-       group rather than more nav links */
-    .top-nav__links .a11y-bar__label {
-        display: block;
-        width: 100%;
-        padding: var(--space-2) var(--space-1) var(--space-1);
-        color: var(--foam);
-        opacity: 0.6;
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        border-top: 1px solid var(--foam-overlay-08);
-        margin-top: var(--space-1);
-    }
-    .top-nav__links .a11y-bar__btn {
-        width: 100%;
-        justify-content: flex-start;
-        margin: 0.15rem 0;
-    }
-    .top-nav__links .a11y-bar__conn {
-        margin: var(--space-2) 0 0;
-        width: 100%;
-    }
+    .top-nav__toggle-input:checked ~ .top-nav__links { display: flex; }
+    .top-nav__link { border-bottom: 1px solid rgba(237, 230, 214, 0.15); }
+    .top-nav__link--signin { justify-content: center; margin: var(--space-2) 0 0; }
 }
 
-@media (min-width: 861px) {
-    /* Desktop: keep original two-bar layout, ignore all of the above */
-    .top-nav__toggle-label { display: none; }
-    .a11y-bar { display: flex; }
+/* Hero */
+
+.hero {
+    background: var(--tide-teal);
+    color: var(--sand);
+    padding: var(--space-4) 0 var(--space-5);
 }
 
-/* =====================================================================
- * Universal responsive hardening patch
- * Fixes: horizontal overflow, hardcoded image dimensions, table overflow,
- *        flex wrapping on small screens
- * ===================================================================== */
+.hero__grid { display: grid; gap: var(--space-4); align-items: center; }
 
-/* Foundation: prevent any horizontal overflow at the root */
-html, body {
-    max-width: 100%;
-    overflow-x: hidden;
-}
-
-/* Images with hardcoded width/height attributes: force responsive */
-img[width], img[height] {
-    max-width: 100%;
-    height: auto;
+.hero__title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 2.75rem;
+    font-size: clamp(2.25rem, 1.5rem + 3.5vw, 3.75rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    margin-bottom: var(--space-3);
 }
 
-/* Routing table: wrap in scrollable container on small screens */
-.routing-table-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    margin: var(--space-3) 0;
+.hero__sub { font-size: 1.125rem; max-width: 34rem; }
+
+.notice {
+    margin: var(--space-4) 0;
+    padding: var(--space-3);
+    border-left: 4px solid var(--sun-gold);
+    background: rgba(10, 20, 32, 0.28);
+    max-width: 34rem;
+}
+.notice p { margin: 0; }
+.notice strong { color: var(--sun-gold); }
+
+.hero__photo { margin: 0; }
+.hero__photo img { width: 100%; border-radius: var(--radius-3); }
+.hero__photo figcaption { margin-top: var(--space-2); font-size: 0.875rem; opacity: 0.85; }
+
+@media (min-width: 864px) {
+    .hero { padding: var(--space-5) 0; }
+    .hero__grid { grid-template-columns: 1.05fr 0.95fr; gap: var(--space-5); }
 }
 
-/* Wizard button row: allow wrapping on small screens */
-.wizard button[type="button"] {
-    flex-shrink: 0;
+/* Sections */
+
+.section { padding: var(--space-5) 0; border-top: 1px solid var(--line); }
+.section:first-of-type { border-top: 0; }
+.section__intro { max-width: var(--measure); color: var(--text-soft); font-size: 1.0625rem; }
+
+/* Enrollment form */
+
+.enroll-grid { display: grid; gap: var(--space-3); align-items: start; }
+@media (min-width: 864px) {
+    .enroll-grid { grid-template-columns: 1fr 1.5fr; gap: var(--space-5); }
+    .enroll-grid .wizard { margin-top: 0; }
 }
 
-/* Status bar: allow wrapping on very small screens */
-.status-bar {
-    flex-wrap: wrap;
+.wizard {
+    max-width: 44rem;
+    margin-top: var(--space-4);
+    padding: var(--space-4);
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-3);
 }
-.status-step {
-    flex: 1 1 min-content;
-    min-width: 100px;
-    font-size: 0.7rem;
+.wizard__progress { display: none; }
+
+.wizard__steps {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    max-width: 20rem;
+    margin-bottom: var(--space-4);
 }
-.status-step__dot {
-    margin: 0 auto var(--space-1);
-    width: 10px;
-    height: 10px;
+.wizard__steps::before {
+    content: "";
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    top: 50%;
+    border-top: 2px solid var(--line);
 }
 
-/* Grade grid: min width for very small screens */
-.grade-grid {
-    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+.wizard__step {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+    background: var(--page);
+    color: var(--text-soft);
+    font-size: 0.875rem;
+    font-weight: 600;
 }
+.wizard__step--done { border-color: var(--tide-teal); color: var(--tide-teal); }
+.wizard__step--active { border-color: var(--tide-teal); background: var(--tide-teal); color: var(--sand); }
 
-/* Module grid: min width for very small screens */
-.module-grid {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-}
-
-/* Footer grid: stack on very small screens */
-.footer-grid {
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-}
-
-/* Container: ensure it doesn't exceed viewport width */
-.container, .container-narrow {
-    max-width: min(1100px, 100% - 1rem);
-}
-
-/* Hero content: ensure text doesn't overflow on tiny screens */
-.hero__content {
-    padding: var(--space-4) var(--space-2);
-}
-
-/* Photo strip: ensure figures don't force overflow */
-.photo-strip figure {
+.form-field { display: grid; gap: var(--space-1); margin-bottom: var(--space-3); }
+.form-field label { font-weight: 600; }
+.form-field input[type="text"],
+.form-field input[type="tel"],
+.form-field input[type="email"],
+.form-field input[type="date"],
+.form-field select {
     width: 100%;
-    max-width: 100%;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-2);
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ink-deep);
+    font: 1rem var(--font-body);
+}
+.form-field input:focus-visible,
+.form-field select:focus-visible { outline-offset: 0; border-color: var(--tide-teal); }
+
+.form-field label:has(input[type="checkbox"]) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    font-weight: 400;
+}
+.form-field input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: var(--tide-teal); }
+
+.form-note { color: var(--text-soft); font-size: 0.875rem; margin: 0; }
+
+.field-error { border-color: var(--reef-coral) !important; box-shadow: 0 0 0 1px var(--reef-coral); }
+
+/* stepper.js colours this inline in coral, which is too faint as text on sand. */
+.step-error {
+    color: var(--ink-deep) !important;
+    font-weight: 600;
+    padding-left: var(--space-2);
+    border-left: 4px solid var(--reef-coral);
 }
 
-/* Form fields: prevent label/input overflow */
-.form-field label,
-.form-field input,
-.form-field select,
-.form-field textarea {
-    max-width: 100%;
+.wizard__nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.wizard__nav #wizardSubmit { margin-left: auto; }
+.wizard .btn--ghost { color: var(--tide-teal); }
+
+.submission-success,
+.submission-error {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    border-left: 4px solid var(--tide-teal);
+    background: rgba(207, 232, 228, 0.6);
+}
+.submission-error { border-left-color: var(--reef-coral); background: rgba(232, 115, 74, 0.1); }
+.submission-success__icon,
+.submission-error__icon { display: none; }
+.submission-success__title,
+.submission-error__title { font-size: 1.125rem; margin: 0 0 var(--space-2); }
+
+/* News */
+
+.news-layout { display: grid; gap: var(--space-4); }
+@media (min-width: 864px) { .news-layout { grid-template-columns: 2fr 1fr; gap: var(--space-5); } }
+
+.news-heading { margin-top: 0; }
+.news-empty { color: var(--text-soft); }
+.news-item { padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+.news-item__meta { color: var(--text-soft); font-size: 0.875rem; }
+.news-item__title { font-size: 1.125rem; margin: var(--space-1) 0; }
+.news-item__body { margin: 0; }
+.news-item--advisory { padding-left: var(--space-3); border-left: 4px solid var(--sun-gold); }
+
+.event-list { list-style: none; margin: 0; padding: 0; }
+.event-item { display: flex; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+.event-item__date { display: grid; justify-items: center; min-width: 3rem; color: var(--tide-teal); line-height: 1.1; }
+.event-item__day { font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; }
+.event-item__month { font-size: 0.875rem; font-weight: 600; }
+.event-item__title { font-weight: 600; margin: 0; }
+.event-item__body { margin: 0; color: var(--text-soft); font-size: 0.9375rem; }
+
+/* About */
+
+.facts {
+    display: grid;
+    grid-template-columns: minmax(8rem, max-content) 1fr;
+    gap: var(--space-2) var(--space-4);
+    max-width: var(--measure);
+    margin: 0;
+}
+.facts dt { color: var(--text-soft); }
+.facts dd { margin: 0; }
+@media (max-width: 480px) {
+    .facts { grid-template-columns: 1fr; gap: 0; }
+    .facts dd { margin-bottom: var(--space-2); }
 }
 
-/* News & Events (homepage) */
-.news-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-4); }
-@media (max-width: 760px) { .news-layout { grid-template-columns: 1fr; } }
-.news-heading { color: var(--sun-gold); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 var(--space-3); }
-.news-list { display: grid; gap: var(--space-3); }
-.news-item { background: var(--ink-overlay-40); border: 1px solid var(--foam-overlay-16); border-left: 4px solid var(--sun-gold); border-radius: var(--radius-2); padding: var(--space-3) var(--space-4); }
-.news-item--advisory { border-left-color: var(--reef-coral); }
-.news-item__meta { font-family: var(--font-utility); font-size: 0.75rem; color: var(--foam); letter-spacing: 0.04em; }
-.news-item__title { font-family: var(--font-display); font-size: 1.15rem; margin: var(--space-1) 0 var(--space-2); color: var(--sand); }
-.news-item__body { color: var(--sand); white-space: pre-line; margin: 0; line-height: 1.6; }
-.event-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.event-item { display: grid; grid-template-columns: 56px 1fr; gap: var(--space-3); align-items: start; background: var(--ink-overlay-40); border: 1px solid var(--foam-overlay-16); border-radius: var(--radius-2); padding: var(--space-3); }
-.event-item__date { text-align: center; border-radius: var(--radius-2); background: var(--sun-gold-overlay-12); padding: var(--space-1) 0; font-family: var(--font-utility); }
-.event-item__day { display: block; font-size: 1.35rem; font-weight: 600; color: var(--sun-gold); line-height: 1.1; }
-.event-item__month { display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--foam); }
-.event-item__title { font-weight: 600; color: var(--sand); margin: 0; }
-.event-item__body { color: var(--foam); font-size: 0.85rem; margin: var(--space-1) 0 0; }
-.news-empty { color: var(--foam); opacity: 0.75; margin: 0; list-style: none; }
-</style>
+.history { list-style: none; margin: 0; padding: 0; max-width: var(--measure); border-left: 2px solid var(--line); }
+.history li { position: relative; padding: 0 0 var(--space-3) var(--space-4); }
+.history li::before {
+    content: "";
+    position: absolute;
+    left: -7px;
+    top: 0.45em;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--tide-teal);
+}
+.history__year { display: block; font-weight: 600; color: var(--tide-teal); }
+.history p { margin: 0; }
+.history .small { color: var(--text-soft); }
+
+.photos {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+}
+@media (min-width: 560px) { .photos { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 864px) { .photos { grid-template-columns: repeat(4, 1fr); } }
+.photos figure { margin: 0; }
+.photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-2); }
+.photos figcaption { margin-top: var(--space-2); color: var(--text-soft); font-size: 0.875rem; }
+
+.split { display: grid; gap: var(--space-4); align-items: start; }
+@media (min-width: 864px) { .split { grid-template-columns: 1fr 1fr; gap: var(--space-5); } }
+.split figure { margin: 0; }
+.split img { border-radius: var(--radius-2); }
+.split figcaption { margin-top: var(--space-2); color: var(--text-soft); font-size: 0.875rem; }
+
+details.deped { max-width: var(--measure); margin-top: var(--space-4); border-top: 1px solid var(--line); }
+details.deped summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; color: var(--tide-teal); }
+details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
+
+/* Sign-in band */
+
+.signin { background: var(--foam); }
+.signin .container { display: grid; gap: var(--space-3); align-items: center; }
+@media (min-width: 864px) { .signin .container { grid-template-columns: 1fr auto; } }
+.signin h2 { margin-bottom: var(--space-2); }
+.signin p { margin: 0; }
+.signin .btn--primary { justify-self: start; }
+
+/* Contact */
+
+.contact-list { display: grid; gap: var(--space-4); max-width: 48rem; margin: 0; }
+@media (min-width: 864px) { .contact-list { grid-template-columns: 1fr 1fr; } }
+.contact-list dt { font-weight: 600; margin-bottom: var(--space-1); }
+.contact-list dd { margin: 0; }
+
+/* Footer */
+
+.site-footer {
+    background: var(--ink-deep);
+    color: var(--sand);
+    padding: var(--space-5) 0 var(--space-4);
+    font-size: 0.9375rem;
+}
+.site-footer a { color: var(--sand); }
+.site-footer h2 { font-family: var(--font-body); font-size: 1rem; margin-bottom: var(--space-2); }
+.site-footer ul { list-style: none; margin: 0; padding: 0; }
+.site-footer li { margin-bottom: var(--space-1); }
+.footer-grid { display: grid; gap: var(--space-4); }
+@media (min-width: 864px) { .footer-grid { grid-template-columns: 1.4fr 1fr 1fr; } }
+.footer-a11y { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.footer-a11y .btn { min-height: 40px; font-size: 0.875rem; padding: 0 var(--space-3); border-width: 1px; }
+.footer-a11y .btn[aria-pressed="true"] { background: var(--sand); color: var(--ink-deep); }
+.footer-base {
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid rgba(237, 230, 214, 0.2);
+    color: rgba(237, 230, 214, 0.8);
+    font-size: 0.875rem;
+}
+
+@media print {
+    .top-nav, .signin, .site-footer .footer-a11y { display: none; }
+    .hero { background: none; color: var(--ink-deep); }
+}
+
+.h4 { font-size: 1rem; margin: 0 0 var(--space-3); }
+    </style>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230A1420' stroke='%23F4B400' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23F4B400' stroke-width='1'/%3E%3Ctext x='16' y='20' font-size='10' text-anchor='middle' font-family='serif' font-weight='700' fill='%23F4B400'%3EB%3C/text%3E%3C/svg%3E">
 </head>
 <body>
     <a href="#main" class="skip-link">Skip to main content</a>
 
-    <!-- ============================================================
-         ACCESSIBILITY TOOLBAR (sticky top)
-         Per Part 2: toggles gate the animated tier (motion/hover effects).
-         ============================================================ -->
-    <!-- Unified header: single <nav> with brand, hamburger, search, and
-         (inside the drawer) nav links + accessibility toggles + conn badge.
-         Replaces the previous two-row header (a11y-bar + top-nav). On
-         desktop the drawer is just always-open; on mobile it's
-         checkbox-toggled. -->
-    <nav class="top-nav" aria-label="Primary">
+    <nav class="top-nav on-dark" aria-label="Primary">
         <a href="#home" class="top-nav__brand">
-            <img src="assets/images/seal-64.webp" class="nav-logo" width="32" height="32" alt="BBNHS Logo" style="vertical-align:middle;margin-right:8px;">
-            BBNHS
+            <img src="assets/images/seal-64.webp" width="36" height="36" alt="">
+            Batu-Batu NHS
         </a>
 
-        <input type="checkbox" id="navToggle" class="top-nav__toggle-input" aria-label="Toggle navigation menu">
-        <label for="navToggle" class="top-nav__toggle-label" aria-label="Toggle navigation menu">
-            <span class="top-nav__burger-icon">☰</span>
-        </label>
-
-        <button class="a11y-bar__btn" id="searchLaunch" type="button" aria-label="Search this page">Search</button>
+        <input type="checkbox" id="navToggle" class="top-nav__toggle-input">
+        <label for="navToggle" class="top-nav__toggle-label" aria-expanded="false">Menu</label>
 
         <div class="top-nav__links">
-            <a class="top-nav__link" href="#admissions">Enrollment</a>
+            <a class="top-nav__link" href="#admissions">Enroll</a>
             <a class="top-nav__link" href="#news">News</a>
             <a class="top-nav__link" href="#about">About</a>
             <a class="top-nav__link" href="#contact">Contact</a>
-            <a class="top-nav__link" href="/app/">Sign in</a>
-
-            <span class="a11y-bar__label">Accessibility</span>
-            <button class="a11y-bar__btn" id="a11yHc" type="button" aria-pressed="false">High contrast</button>
-            <button class="a11y-bar__btn" id="a11yLarge" type="button" aria-pressed="false">Larger text</button>
+            <a class="top-nav__link top-nav__link--signin" href="/app/">Sign in</a>
         </div>
     </nav>
 
     <main id="main">
-        <!-- ============================================================
-             HERO (Part 3 §1)
-             Tier 2: Three.js tide horizon (lazy-loaded)
-             Tier 0/1: CSS gradient fallback
-             ============================================================ -->
-        <section class="hero" id="home">
-            <div class="hero__fallback" aria-hidden="true"></div>
-            <div class="hero__canvas-wrap" aria-hidden="true"></div>
-            <time class="hero__clock" id="heroClock" datetime="">Tawi-Tawi <span id="clockTime">--:--:--</span></time>
-            <div class="hero-seal-stage" aria-label="Batu-Batu National High School seal with educational orbital system">
-                <div class="hero__seal-wrap">
-                    <img src="assets/images/seal-512.webp" class="hero__seal" width="512" height="512" alt="Batu-Batu National High School Official Seal">
+        <section class="hero on-dark" id="home">
+            <div class="container hero__grid">
+                <div>
+                    <h1 class="hero__title">Batu-Batu National High School</h1>
+                    <p class="hero__sub">A public high school for Grades 7 to 12 in Batu-Batu, Panglima Sugala, Tawi-Tawi. A national high school since 1982.</p>
+                    <div class="notice">
+                        <p><strong>Enrollment for SY 2026&ndash;2027 is open</strong> from 1 June to 15 August 2026. Classes begin on 17 August 2026.</p>
+                    </div>
+                    <div class="btn-row">
+                        <a href="#enroll-form" class="btn btn--primary">Enroll online</a>
+                        <a href="/enroll_status.php" class="btn btn--ghost">Check application status</a>
+                    </div>
                 </div>
-                <div class="logo-system" aria-hidden="true">
-                    <div class="orbit orbit-1"></div>
-                    <div class="orbit orbit-2"></div>
-                    <div class="orbit orbit-3"></div>
-                    <div class="orbit orbit-1-delayed"></div>
-                    <div class="orbit orbit-2-delayed"></div>
-                    <div class="orbit-ring" aria-hidden="true"></div>
-                </div>
-            </div>
-            <div class="hero__content reveal">
-                <p class="hero__eyebrow">Batu-Batu · Panglima Sugala · Tawi-Tawi · BARMM</p>
-                <h1 class="hero__title">Batu-Batu National High School</h1>
-                <p class="hero__sub">Learning, growing, and building the future of Tawi-Tawi</p>
-                <p class="hero__location">Barangay Batu-Batu, Poblacion &middot; Panglima Sugala &middot; Tawi-Tawi</p>
-                <p class="hero__credibility">A public K-12 school serving the Batu-Batu community since its conversion to a national high school in 1982 (Batas Pambansa Blg. 290).</p>
-                <div class="hero__actions">
-                    <a href="#enroll-form" class="btn btn--primary">Enroll Now</a>
-                    <a href="/enroll_status.php" class="btn btn--ghost">Check Application Status</a>
-                    <a href="/app/" class="btn btn--ghost">Sign in</a>
-                </div>
+                <figure class="hero__photo">
+                    <img src="assets/images/school-staff-1200.webp"
+                         srcset="assets/images/school-staff-640.webp 640w, assets/images/school-staff-1200.webp 1200w"
+                         sizes="(min-width: 864px) 31rem, 100vw"
+                         width="1200" height="675" fetchpriority="high"
+                         alt="Teachers and staff standing in front of the two-storey school building, its name painted above the classrooms.">
+                    <figcaption>Teachers and staff in front of the main building.</figcaption>
+                </figure>
             </div>
         </section>
 
-        <div class="horizon-line" aria-hidden="true"></div>
-
-        <!-- ============================================================
-             ADMISSIONS (Part 3 §6)
-             The single best case for numbered sequence treatment per
-             spec: enrolment is a real ordered journey. Unified visual
-             language: dot-and-line, with the SVG-drawn timeline at top
-             and the wizard stepper at the form.
-             ============================================================ -->
-        <section id="admissions" class="reveal">
+        <section id="admissions" class="section">
             <div class="container">
-                <h2 class="section-title">Admissions &amp; Enrollment</h2>
-                <p class="section-subtitle">For SY 2026&ndash;2027 &middot; Application status, requirements, and the enrollment wizard</p>
-
-                <!-- Status overview -->
-                <div class="tile-grid">
-                    <div class="tile">
-                        <p class="tile__label">Status</p>
-                        <p class="tile__value status-open">OPEN</p>
-                    </div>
-                    <div class="tile">
-                        <p class="tile__label">School Year</p>
-                        <p class="tile__value">2026&ndash;2027</p>
-                    </div>
-                    <div class="tile">
-                        <p class="tile__label">Period</p>
-                        <p class="tile__value">1 Jun &ndash; 15 Aug 2026</p>
-                    </div>
-                    <div class="tile">
-                        <p class="tile__label">Classes Begin</p>
-                        <p class="tile__value">17 Aug 2026</p>
-                    </div>
+                <h2>Enroll for SY 2026&ndash;2027</h2>
+                <div class="enroll-grid">
+                <div>
+                    <p class="section__intro">Fill in the form in five short steps. Nothing is paid online: the school will contact you to complete enrollment.</p>
+                    <p class="section__intro">Prepare the learner's PSA birth certificate, latest report card (SF9) and, if transferring, transfer credentials. You can also bring them to the school.</p>
+                    <p class="section__intro">Already applied? <a href="/enroll_status.php">Check your application status</a>.</p>
                 </div>
 
-                <!-- 7-state status timeline (real sequence, numbered) -->
-                <h3>Application Status</h3>
-                <div class="status-bar" role="list">
-                    <div class="status-step" data-step="Submitted" role="listitem">Submitted</div>
-                    <div class="status-step" data-step="Under Review" role="listitem">Under Review</div>
-                    <div class="status-step" data-step="Documents Needed" role="listitem">Documents Needed</div>
-                    <div class="status-step" data-step="Verified" role="listitem">Verified</div>
-                    <div class="status-step" data-step="Approved" role="listitem">Approved</div>
-                    <div class="status-step" data-step="Enrolled" role="listitem">Enrolled</div>
-                    <div class="status-step" data-step="Rejected" role="listitem">Rejected</div>
-                </div>
-
-                <!-- 5-step enrollment wizard -->
-                <h3 id="enroll-form" style="margin-top: var(--space-5);">Start Your Enrollment</h3>
-                <div class="wizard">
+                <div class="wizard" id="enroll-form">
                     <div class="wizard__progress" style="--progress: 0%;"></div>
-                    <div class="wizard__steps">
+                    <div class="wizard__steps" aria-hidden="true">
                         <div class="wizard__step wizard__step--active">1</div>
                         <div class="wizard__step">2</div>
                         <div class="wizard__step">3</div>
@@ -1754,18 +598,18 @@ img[width], img[height] {
 
                     <form id="wizardForm">
                         <div data-wizard-step="0">
-                            <h4>Learner Information</h4>
+                            <h3 class="h4">Step 1 of 5: Learner</h3>
                             <div class="form-field">
                                 <label for="first_name">First name *</label>
-                                <input type="text" id="first_name" name="first_name" required placeholder="e.g. Aisha">
+                                <input type="text" id="first_name" name="first_name" required autocomplete="given-name">
                             </div>
                             <div class="form-field">
                                 <label for="middle_name">Middle name</label>
-                                <input type="text" id="middle_name" name="middle_name" placeholder="e.g. S.">
+                                <input type="text" id="middle_name" name="middle_name" autocomplete="additional-name">
                             </div>
                             <div class="form-field">
                                 <label for="last_name">Last name *</label>
-                                <input type="text" id="last_name" name="last_name" required placeholder="e.g. Indal">
+                                <input type="text" id="last_name" name="last_name" required autocomplete="family-name">
                             </div>
                             <div class="form-field">
                                 <label for="name_suffix">Suffix</label>
@@ -1774,15 +618,11 @@ img[width], img[height] {
                             <div class="form-field">
                                 <label for="lrn">Learner Reference Number (LRN)</label>
                                 <input type="text" id="lrn" name="lrn" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" autocomplete="off" placeholder="12 digits" aria-describedby="lrn-hint">
-                                <p class="form-note" id="lrn-hint">Found on the learner's report card (SF9). Leave blank if the learner has never been enrolled in a Philippine school.</p>
+                                <p class="form-note" id="lrn-hint">On the learner's report card (SF9). Leave blank if the learner has never been enrolled in a Philippine school.</p>
                             </div>
                             <div class="form-field">
                                 <label for="birth_date">Date of birth *</label>
                                 <input type="date" id="birth_date" name="birth_date" required>
-                            </div>
-                            <div class="form-field">
-                                <label for="laddress">Home address *</label>
-                                <input type="text" id="laddress" name="laddress" required placeholder="Batu-Batu, Poblacion">
                             </div>
                             <div class="form-field">
                                 <label for="sex">Sex *</label>
@@ -1794,7 +634,11 @@ img[width], img[height] {
                             </div>
                             <div class="form-field">
                                 <label for="birthplace">Birthplace *</label>
-                                <input type="text" id="birthplace" name="birthplace" required placeholder="Municipality/City, Province">
+                                <input type="text" id="birthplace" name="birthplace" required placeholder="Municipality or city, province">
+                            </div>
+                            <div class="form-field">
+                                <label for="laddress">Home address *</label>
+                                <input type="text" id="laddress" name="laddress" required placeholder="e.g. Batu-Batu, Poblacion">
                             </div>
                             <div class="form-field">
                                 <label for="grade_level">Grade level to enroll *</label>
@@ -1819,24 +663,24 @@ img[width], img[height] {
                             <input type="hidden" name="etype" value="New">
                         </div>
                         <div data-wizard-step="1" hidden>
-                            <h4>Parent / Guardian</h4>
+                            <h3 class="h4">Step 2 of 5: Parent or guardian</h3>
                             <div class="form-field">
-                                <label for="pname">Parent / guardian name *</label>
-                                <input type="text" id="pname" name="pname" required>
+                                <label for="pname">Parent or guardian name *</label>
+                                <input type="text" id="pname" name="pname" required autocomplete="name">
                             </div>
                             <div class="form-field">
-                                <label for="pcontact">Contact number *</label>
-                                <input type="tel" id="pcontact" name="pcontact" required placeholder="09XX-XXX-XXXX">
+                                <label for="pcontact">Mobile number *</label>
+                                <input type="tel" id="pcontact" name="pcontact" required placeholder="09XX XXX XXXX" autocomplete="tel">
                             </div>
                             <div class="form-field">
                                 <label for="pemail">Email (optional)</label>
-                                <input type="email" id="pemail" name="pemail">
+                                <input type="email" id="pemail" name="pemail" autocomplete="email">
                             </div>
                         </div>
                         <div data-wizard-step="2" hidden>
-                            <h4>Previous School</h4>
+                            <h3 class="h4">Step 3 of 5: Previous school</h3>
                             <div class="form-field">
-                                <label for="pschool">Previous school name (if any)</label>
+                                <label for="pschool">Previous school (if any)</label>
                                 <input type="text" id="pschool" name="pschool" placeholder="Leave blank for new students">
                             </div>
                             <div class="form-field">
@@ -1845,41 +689,35 @@ img[width], img[height] {
                             </div>
                         </div>
                         <div data-wizard-step="3" hidden>
-                            <h4>Documents</h4>
-                            <p class="form-note">If online upload isn't possible, you may submit documents physically at the school.</p>
-                            <div class="form-field"><label><input type="checkbox" id="doc_bc" name="doc_bc"> Birth Certificate (PSA / NSO)</label></div>
-                            <div class="form-field"><label><input type="checkbox" id="doc_rc" name="doc_rc"> Report Card</label></div>
-                            <div class="form-field"><label><input type="checkbox" id="doc_tc" name="doc_tc"> Transfer Credentials</label></div>
-                            <div class="form-field"><label><input type="checkbox" id="doc_other" name="doc_other"> Other Required Documents</label></div>
+                            <h3 class="h4">Step 4 of 5: Documents</h3>
+                            <p class="form-note">Tick the documents you have. You can hand them in at the school.</p>
+                            <div class="form-field"><label><input type="checkbox" id="doc_bc" name="doc_bc"> PSA birth certificate</label></div>
+                            <div class="form-field"><label><input type="checkbox" id="doc_rc" name="doc_rc"> Report card (SF9)</label></div>
+                            <div class="form-field"><label><input type="checkbox" id="doc_tc" name="doc_tc"> Transfer credentials</label></div>
+                            <div class="form-field"><label><input type="checkbox" id="doc_other" name="doc_other"> Other required documents</label></div>
                         </div>
                         <div data-wizard-step="4" hidden>
-                            <h4>Review &amp; Submit</h4>
-                            <p>No payment is collected here. The school will contact you to complete enrollment.</p>
+                            <h3 class="h4">Step 5 of 5: Submit</h3>
+                            <p>Nothing is paid online. The school will contact you to complete enrollment.</p>
                             <div id="wizardResult" class="wizard-result" role="status" aria-live="polite"></div>
                         </div>
 
-                        <!-- Honeypot: hidden from humans, bots fill it -->
+                        <!-- Honeypot: hidden from people, filled in by bots -->
                         <input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;" aria-hidden="true">
-                        <div style="display: flex; gap: var(--space-2); margin-top: var(--space-4);">
+                        <div class="wizard__nav">
                             <button type="button" class="btn btn--ghost" data-wizard-prev>Back</button>
                             <button type="button" class="btn btn--primary" data-wizard-next>Next</button>
-                            <button type="submit" class="btn btn--primary" style="margin-left: auto; display: none;" id="wizardSubmit">Submit Application</button>
+                            <button type="submit" class="btn btn--primary" style="display: none;" id="wizardSubmit">Submit Application</button>
                         </div>
                     </form>
+                </div>
                 </div>
             </div>
         </section>
 
-        <div class="horizon-line" aria-hidden="true"></div>
-        <!-- ============================================================
-             CONTACT (Part 3 §8)
-
-             <!-- Routing table preserved as-is per spec (no decoration).
-             ============================================================ -->
-        <section id="news" class="reveal surface-tide" aria-labelledby="news-title">
+        <section id="news" class="section" aria-labelledby="news-title">
             <div class="container">
-                <h2 class="section-title" id="news-title">News &amp; Events</h2>
-                <p class="section-subtitle">Announcements and upcoming activities from the school</p>
+                <h2 id="news-title">News and events</h2>
                 <div class="news-layout">
                     <div>
                         <h3 class="news-heading">Latest news</h3>
@@ -1893,323 +731,154 @@ img[width], img[height] {
             </div>
         </section>
 
-        <div class="horizon-line" aria-hidden="true"></div>
-        <!-- ============================================================
-             ABOUT (Part 3 §4)
-             Mission / Vision adapted from DepEd frame, BP 290 founding
-             fact, school history timeline. Faculty + leadership are
-             labeled empty states per spec.
-             ============================================================ -->
-        <section id="about" class="reveal">
+        <section id="about" class="section">
             <div class="container">
-                <h2 class="section-title">About Batu-Batu National High School</h2>
-                <p class="section-subtitle">Mission, vision and history</p>
-
-                <div class="about-card">
-                    <p class="about-card__heading">Mission</p>
-                    <p class="about-card__body">To protect and promote the right of every Filipino to quality, equitable, culture-based, and complete basic education that makes them globally competitive, fosters a deep sense of patriotism and national pride, and prepares them for productive civic engagement and meaningful participation in the broader community.</p>
-                    <p class="about-card__cite">From the DepEd Mission and Vision (<a href="https://www.deped.gov.ph/about-deped/vision-mission-core-values-and-mandate" target="_blank" rel="noopener">deped.gov.ph</a>).</p>
+                <h2>About the school</h2>
+                <div class="prose">
+                    <p>The school was built so that young people from the coastal and farming communities of Panglima Sugala could finish high school close to home, without travelling to Bongao. It began as a barangay high school and became a national high school under DepEd in 1982.</p>
+                    <p>Besides the DepEd curriculum for Junior High School (Grades 7&ndash;10) and Senior High School (Grades 11&ndash;12), the school runs technical-vocational training with TESDA to build local livelihood skills. Learners take part in municipal and provincial events, sharing the traditions of the Muslim Filipino communities of Tawi-Tawi.</p>
                 </div>
 
-                <div class="about-card">
-                    <p class="about-card__heading">Vision</p>
-                    <p class="about-card__body">Filipinos who love their country and whose values and competencies enable them to realize their full potential and contribute meaningfully to building the nation.</p>
-                    <p class="about-card__cite">Source: <a href="https://www.deped.gov.ph/about-deped/vision-mission-core-values-and-mandate" target="_blank" rel="noopener">DepEd Vision, Mission, Core Values and Mandate</a>.</p>
-                </div>
+                <h3>School facts</h3>
+                <dl class="facts">
+                    <dt>DepEd School ID</dt><dd>305053</dd>
+                    <dt>Grades</dt><dd>7 to 12 (Junior and Senior High School)</dd>
+                    <dt>Division</dt><dd>DepEd Tawi-Tawi Schools Division</dd>
+                    <dt>Address</dt><dd>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM</dd>
+                    <dt>National high school since</dt><dd>14 November 1982 (Batas Pambansa Blg. 290)</dd>
+                </dl>
 
-                <div class="about-card">
-                    <p class="about-card__heading">Core Values</p>
-                    <p class="about-card__body">Maka-Diyos (God-loving) &middot; Maka-tao (People-oriented) &middot; Makakalikasan (Nature-loving) &middot; Makabansa (Nation-loving)</p>
-                </div>
-
-                <h3 class="about-subheading">School History</h3>
-                <p class="section-spacer-bottom">
-                    Batu-Batu National High School traces its roots to a barangay high school serving the Batu-Batu community, and was formally converted into a national high school on <strong>14 November 1982</strong> by Batas Pambansa Blg. 290.
-                </p>
-
-                <!-- ============================================================
-                     PHOTO BANK
-                     All photos live together as one gallery, organized by
-                     scene (campus, community). All photos are captioned with the likely subject based on the
-                     filename; the school registrar will confirm each so the
-                     captions can be tightened.
-                     ============================================================ -->
-                <h4 class="gallery-subheading">Campus &amp; community photos</h4>
-                <div class="photo-strip">
-                    <figure>
-                        <img src="assets/images/Batu-batu1_full.jpeg" alt="Batu-Batu National High School campus building, two-story concrete with cream and blue trim, trellised grounds in front." loading="lazy" width="738" height="415" >
-                        <figcaption>Batu-Batu National High School &mdash; the campus building as documented this academic year.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/Batu-batu2_full.jpeg" alt="Aerial view of a Tawi-Tawi stilt-house coastal village with mountains in the background." loading="lazy" width="479" height="640" >
-                        <figcaption>An aerial view of the surrounding coastal community, showing the stilt-house architecture typical of Tawi-Tawi.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/Batu-batu3_full.jpeg" alt="BBNHS classroom or activity room with learners during a school event, tropical ceiling fans visible." loading="lazy" width="720" height="405" >
-                        <figcaption>A BBNHS classroom or activity room during a school event.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/Batu-batu4_full.jpeg" alt="Group photo of BBNHS learners in a school setting." loading="lazy" width="640" height="480" >
-                        <figcaption>A BBNHS learner group photo, taken on campus.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/bbnihs-staff.jpeg" alt="BBNHS faculty and staff group photo." loading="lazy" width="720" height="405" >
-                        <figcaption>BBNHS faculty and staff.</figcaption>
-                    </figure>
-                </div>
-
-
-                <h4 class="timeline-subheading">Timeline</h4>
-                <ol class="history-timeline">
-                    <li class="history-timeline__item reveal">
-                        <p class="history-timeline__year">Before 1979</p>
-                        <p class="history-timeline__text">Batu-Batu is the capital of Tawi-Tawi until the provincial government moves to Bongao in 1979.</p>
+                <h3>History</h3>
+                <ol class="history">
+                    <li>
+                        <span class="history__year">Before 1979</span>
+                        <p>Batu-Batu is the capital of Tawi-Tawi until the provincial government moves to Bongao in 1979.</p>
                     </li>
-                    <li class="history-timeline__item reveal">
-                        <p class="history-timeline__year">14 November 1982</p>
-                        <p class="history-timeline__text">Batas Pambansa Blg. 290 converts the Batu-Batu Barangay High School in Balimbing, Tawi-Tawi, into Batu-Batu National High School, under the national school system.</p>
-                        <p class="history-timeline__cite">Source: Supreme Court E-Library / thecorpusjuris.com transcription of B.P. Blg. 290.</p>
+                    <li>
+                        <span class="history__year">14 November 1982</span>
+                        <p>Batas Pambansa Blg. 290 converts Batu-Batu Barangay High School in Balimbing, Tawi-Tawi, into Batu-Batu National High School.</p>
+                        <p class="small">Source: Supreme Court E-Library, B.P. Blg. 290.</p>
                     </li>
-                    <li class="history-timeline__item reveal">
-                        <p class="history-timeline__year">4 July 1991</p>
-                        <p class="history-timeline__text">The municipality of Balimbing is renamed Panglima Sugala. The barangay keeps the name Batu-Batu, and so does the school.</p>
+                    <li>
+                        <span class="history__year">4 July 1991</span>
+                        <p>The municipality of Balimbing is renamed Panglima Sugala. The barangay and the school keep the name Batu-Batu.</p>
                     </li>
-                    <li class="history-timeline__item reveal">
-                        <p class="history-timeline__year">Today</p>
-                        <p class="history-timeline__text">Batu-Batu National High School is a public high school for Grades 7 to 12 under the Tawi-Tawi Schools Division Office. Learners can enroll online or in person at the school.</p>
+                    <li>
+                        <span class="history__year">Today</span>
+                        <p>A public high school for Grades 7 to 12 under the Tawi-Tawi Schools Division Office. Learners can enroll online or in person.</p>
                     </li>
                 </ol>
+
+                <h3>School life</h3>
+                <div class="photos">
+                    <figure>
+                        <img src="assets/images/graduation-640.webp" width="640" height="480" loading="lazy" alt="Graduates on stage under the school seal at the 52nd graduation exercises.">
+                        <figcaption>52nd graduation exercises and 4th moving-up ceremony.</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="assets/images/baccalaureate-720.webp" width="720" height="540" loading="lazy" alt="Learners and teachers in pink and white seated on stage below a baccalaureate service banner.">
+                        <figcaption>Joint baccalaureate service and recognition day.</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="assets/images/tvet-scholars-720.webp" width="720" height="405" loading="lazy" alt="Trainees and staff behind a table with a Bangsamoro Scholarship Program for TVET banner.">
+                        <figcaption>Training induction for the Bangsamoro Scholarship Program for TVET.</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="assets/images/school-garden-600.webp" width="600" height="802" loading="lazy" alt="A flower garden with potted plants in front of the school's classroom building.">
+                        <figcaption>The garden in front of the classrooms.</figcaption>
+                    </figure>
+                </div>
+
+                <h3>Our community</h3>
+                <div class="split">
+                    <div class="prose">
+                        <p>Tawi-Tawi is the Philippines&rsquo; southernmost province: islands, a maritime way of life, and Sama, Jama Mapun, Badjao and Tausug communities.</p>
+                        <p>Barangay Batu-Batu has 3,936 residents, Panglima Sugala 52,657 and Tawi-Tawi 482,645 (2024 Census, Philippine Statistics Authority).</p>
+                    </div>
+                    <figure>
+                        <img src="assets/images/bud-bongao-800.webp" width="800" height="601" loading="lazy" alt="Bud Bongao, a forested peak rising behind stilt houses over the water.">
+                        <figcaption>Bud Bongao, Tawi-Tawi.</figcaption>
+                    </figure>
+                </div>
+
+                <details class="deped">
+                    <summary>DepEd mission, vision and core values</summary>
+                    <h4>Mission</h4>
+                    <p>To protect and promote the right of every Filipino to quality, equitable, culture-based, and complete basic education that makes them globally competitive, fosters a deep sense of patriotism and national pride, and prepares them for productive civic engagement and meaningful participation in the broader community.</p>
+                    <h4>Vision</h4>
+                    <p>Filipinos who love their country and whose values and competencies enable them to realize their full potential and contribute meaningfully to building the nation.</p>
+                    <h4>Core values</h4>
+                    <p>Maka-Diyos (God-loving), Maka-tao (people-oriented), Makakalikasan (nature-loving), Makabansa (nation-loving).</p>
+                    <p class="small soft">Source: <a href="https://www.deped.gov.ph/about-deped/vision-mission-core-values-and-mandate" target="_blank" rel="noopener">DepEd Vision, Mission, Core Values and Mandate</a>.</p>
+                </details>
             </div>
         </section>
 
-        <div class="horizon-line" aria-hidden="true"></div>
-        <!-- ============================================================
-             ACADEMICS (Part 3 §5)
-             Grade-level cards, no subject invention (per spec).
-             ============================================================ -->
-        <section id="academics" class="reveal surface-tide">
+        <section class="section signin" aria-labelledby="signin-title">
             <div class="container">
-                <h2 class="section-title">Academic Programs</h2>
-                <p class="section-subtitle">K-12 public high school &mdash; Junior High School (Grades 7-10) and Senior High School (Grades 11-12)</p>
-                <div class="grade-grid">
-                    <div class="grade"><p class="grade__level">Grade 7</p></div>
-                    <div class="grade"><p class="grade__level">Grade 8</p></div>
-                    <div class="grade"><p class="grade__level">Grade 9</p></div>
-                    <div class="grade"><p class="grade__level">Grade 10</p></div>
-                    <div class="grade"><p class="grade__level">Grade 11</p></div>
-                    <div class="grade"><p class="grade__level">Grade 12</p></div>
+                <div>
+                    <h2 id="signin-title">Students, teachers and staff</h2>
+                    <p>Sign in to SmartCampus to see grades, attendance, class schedules and announcements.</p>
                 </div>
+                <a href="/app/" class="btn btn--primary">Sign in to SmartCampus</a>
             </div>
         </section>
 
-        <div class="horizon-line" aria-hidden="true"></div>
-        <!-- ============================================================
-             AT A GLANCE (Part 3 §2)
-             Stat tiles with CSS perspective tilt + count-up animation.
-             ============================================================ -->
-        <section id="glance" class="reveal">
+        <section id="contact" class="section">
             <div class="container">
-                <h2 class="section-title">School at a Glance</h2>
-                <div class="tile-grid">
-                    <div class="tile">
-                        <p class="tile__label">School ID</p>
-                        <p class="tile__value">305053</p>
-                        <p class="tile__source">DepEd School ID</p>
+                <h2>Contact</h2>
+                <dl class="contact-list">
+                    <div>
+                        <dt>Enrollment decisions, learner records, school policies and complaints</dt>
+                        <dd>Batu-Batu National High School, through the DepEd Tawi-Tawi Schools Division Office: <a href="tel:+63629924151">(062) 992-4151</a></dd>
                     </div>
-                    <div class="tile">
-                        <p class="tile__label">Name</p>
-                        <p class="tile__value">Batu-Batu National High School</p>
-                        <p class="tile__source">Batas Pambansa Blg. 290 (1982)</p>
+                    <div>
+                        <dt>Online form, application status and website problems</dt>
+                        <dd>SmartCampus project team: <a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></dd>
                     </div>
-                    <div class="tile">
-                        <p class="tile__label">Location</p>
-                        <p class="tile__value">Batu-Batu, Poblacion</p>
-                        <p class="tile__source">Panglima Sugala, Tawi-Tawi</p>
-                    </div>
-                    <div class="tile">
-                        <p class="tile__label">Region</p>
-                        <p class="tile__value">BARMM</p>
-                        <p class="tile__source">Southernmost province</p>
-                    </div>
-                </div>
+                </dl>
+                <h3>Where we are</h3>
+                <p>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM, Philippines. <a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener">Open the map</a></p>
+                <p class="small soft">The SmartCampus team runs this website and is not part of the school. For anything about enrollment decisions or learner records, contact the school.</p>
             </div>
         </section>
-
-        <div class="horizon-line" aria-hidden="true"></div>
-        <!-- ============================================================
-             COMMUNITY (Part 3 §3)
-             PSA-sourced population stats (animated count-up),
-             low-poly island map signature in the background.
-             ============================================================ -->
-        <section id="community" class="reveal surface-tide">
-            <div class="container">
-                <h2 class="section-title">Our Community</h2>
-                <p class="section-subtitle">Population from the 2024 Census, Philippine Statistics Authority</p>
-                <div class="counter-grid">
-                    <div class="counter">
-                        <p class="counter__number" data-target="3936">3,936</p>
-                        <p class="counter__label">Barangay Batu-Batu</p>
-                        <p class="counter__context">Barangay population</p>
-                    </div>
-                    <div class="counter">
-                        <p class="counter__number" data-target="52657">52,657</p>
-                        <p class="counter__label">Panglima Sugala</p>
-                        <p class="counter__context">Municipality population</p>
-                    </div>
-                    <div class="counter">
-                        <p class="counter__number" data-target="482645">482,645</p>
-                        <p class="counter__label">Tawi-Tawi</p>
-                        <p class="counter__context">Province population</p>
-                    </div>
-                </div>
-                <p class="section-lead">
-                    Tawi-Tawi is the Philippines&rsquo; southernmost province &mdash; a region of islands, maritime culture, and diverse communities including the Sama, Jama Mapun, Badjao, and Tausug peoples.
-                </p>
-                <div class="photo-strip">
-                    <figure><img src="assets/images/tawi-bongao.jpg" alt="Bongao, Tawi-Tawi &mdash; stilt houses over water with mountains in the distance" loading="lazy" width="1600" height="1201" ></figure>
-                    <figure><img src="assets/images/Batu-batu2_full.jpeg" alt="Aerial view of a Tawi-Tawi stilt-house coastal village" loading="lazy" width="479" height="640" ></figure>
-                </div>
-            </div>
-        </section>
-
-        <div class="horizon-line" aria-hidden="true"></div>
-        <!-- Batu-Batu Section Note -->
-    <section id="batu-batu" class="reveal">
-        <div class="container">
-            <h2 class="section-title">Batu-Batu</h2>
-            <p class="section-subtitle">Batu-Batu National High School (BBNHS) is a public secondary educational institution located in the municipality of Panglima Sugala (formerly known as Balimbing), within the island province of Tawi-Tawi, Philippines.</p>
-
-
-
-
-            <div class="about-card">
-                <p class="about-card__heading">Origin and History</p>
-                <p class="about-card__body">The school was built so that young people from the coastal and farming communities of Panglima Sugala could finish high school close to home, without travelling to Bongao. It began as a barangay high school and became a national high school under DepEd in 1982.</p>
-            </div>
-            <div class="about-card">
-                <p class="about-card__heading">Institution Details</p>
-                <p class="about-card__body">School ID: 305053 · Municipality: Panglima Sugala · Province: Tawi-Tawi, BARMM · Source: DepEd public records.</p>
-            </div>
-
-                        <div class="about-card">
-                <p class="about-card__heading">Background and Present-Day Operations</p>
-                <p class="about-card__body"><strong>Academic and Technical Programs:</strong> Beyond the standard DepEd curriculum for Junior and Senior High School, the institution plays a critical vocational role in the province. It serves as an accredited TESDA training center, offering specialized technical-vocational courses to improve local livelihood skills.</p>
-                <p class="about-card__body"><strong>Cultural and Regional Identity:</strong> Batu-Batu National High School is culturally embedded in the unique traditions of the Muslim Filipino communities in Tawi-Tawi. Its students frequently participate in municipal and provincial events, showcasing traditional dances and customs like the dulang (a royal-style feast).</p>
-            </div>
-        </div>
-    </section>
-
-        <div class="horizon-line" aria-hidden="true"></div>
-        <!-- ============================================================
-             FEATURES (Part 3 §7)
-             SmartCampus module grid + a11y bar already lives at the top.
-             ============================================================ -->
-        <section id="features" class="reveal surface-tide">
-            <div class="container">
-                <h2 class="section-title">Sign in to SmartCampus</h2>
-                <p class="section-subtitle">Students, teachers and school staff sign in here to see grades, attendance, schedules and announcements.</p>
-                <div class="module-grid">
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128203;</div><p class="module__name">Student Information</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128221;</div><p class="module__name">Enrollment</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#9989;</div><p class="module__name">Attendance</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128202;</div><p class="module__name">Grades</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128197;</div><p class="module__name">Class Schedules</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128226;</div><p class="module__name">Announcements</p></div>
-                </div>
-                <p style="text-align: center; margin-top: var(--space-4);">
-                    <a href="/app/" class="btn btn--primary">Sign in to SmartCampus</a>
-                    <a href="enroll_status.php" class="btn btn--secondary">Check Application Status</a>
-                </p>
-            </div>
-        </section>
-
-        <div class="horizon-line" aria-hidden="true"></div>
-        <section id="contact" class="reveal">
-            <div class="container">
-                <h2 class="section-title">Contact</h2>
-                <p class="section-subtitle">Who to contact for what, in a rural multi-office context</p>
-
-                <h3>Who Should I Contact?</h3>
-                <div class="routing-table-wrap">
-                <table class="routing-table">
-                    <thead><tr><th>Your concern</th><th>Contact</th></tr></thead>
-                    <tbody>
-                        <tr><td>Enrollment, status, learner records</td><td>Batu-Batu NHS &middot; (062) 992-4151 (DepEd Tawi-Tawi Schools Division Office)</td></tr>
-                        <tr><td>Application status, online form issues</td><td>SmartCampus project team &middot; <a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></td></tr>
-                        <tr><td>Website, technical support</td><td>SmartCampus project team &middot; <a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></td></tr>
-                        <tr><td>School policies, complaints, learner protection</td><td>Batu-Batu NHS &middot; (062) 992-4151 (DepEd Tawi-Tawi Schools Division Office)</td></tr>
-                        <tr><td>Other / general</td><td>Batu-Batu NHS &middot; (062) 992-4151 (DepEd Tawi-Tawi Schools Division Office)</td></tr>
-                    </tbody>
-                </table>
-                </div>
-
-                <h3 class="contact-subheading">Where We Are</h3>
-                <p>Batu-Batu, Poblacion &middot; Panglima Sugala &middot; Tawi-Tawi &middot; BARMM, Philippines</p>
-                <p class="contact-note">
-                    <a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener" class="btn btn--ghost">Open in OpenStreetMap &rarr;</a>
-                </p>
-
-                <p class="form-note" style="margin-top: var(--space-4);">
-                    <strong>Note:</strong> The SmartCampus team is not the school. For enrollment decisions, learner records, or school administration, contact the school directly.
-                </p>
-            </div>
-        </section>
-
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer on-dark">
         <div class="container">
             <div class="footer-grid">
-                <div class="footer-col">
-                    <h4>About</h4>
-                    <p>Batu-Batu National High School is a public K-12 institution in Panglima Sugala, Tawi-Tawi, BARMM. Converted from a barangay high school by Batas Pambansa Blg. 290 (14 November 1982).</p>
-                </div>
-                <div class="footer-col">
-                    <h4>SmartCampus K-12</h4>
-                    <p>Online enrollment, attendance, grades, class schedules and announcements.</p>
-                </div>
-                <div class="footer-col">
-                    <h4>SmartCampus Project Team</h4>
+                <div>
+                    <h2>Batu-Batu National High School</h2>
+                    <p>Public high school, Grades 7 to 12. Panglima Sugala, Tawi-Tawi, BARMM.</p>
                     <ul>
-                        <li>KADIL, AL-KHALID I.</li>
-                        <li>FATIMA JAHARA MENDOZA</li>
-                        <li>JAMES KENNETH CAGANG</li>
-                        <li>AVON MADALI</li>
-                        <li>SAFRY MANALO</li>
+                        <li><a href="/enroll_status.php">Check application status</a></li>
+                        <li><a href="/citizens_charter.php">Citizen&rsquo;s Charter</a></li>
+                        <li><a href="/privacy.php">Privacy and accessibility</a></li>
                     </ul>
                 </div>
-                <div class="footer-col">
-                    <h4>Sources &amp; Credits</h4>
+                <div>
+                    <h2>SmartCampus project team</h2>
                     <ul>
-                        <li>DepEd VMV: <a href="https://www.deped.gov.ph/about-deped/vision-mission-core-values-and-mandate" target="_blank" rel="noopener">deped.gov.ph</a></li>
-                        <li>B.P. Blg. 290: Supreme Court E-Library</li>
-                        <li>PSA 2024 Census</li>
+                        <li>Al-Khalid I. Kadil</li>
+                        <li>Fatima Jahara Mendoza</li>
+                        <li>James Kenneth Cagang</li>
+                        <li>Avon Madali</li>
+                        <li>Safry Manalo</li>
                     </ul>
+                </div>
+                <div>
+                    <h2>Reading help</h2>
+                    <div class="footer-a11y">
+                        <button class="btn btn--ghost" id="a11yHc" type="button" aria-pressed="false">High contrast</button>
+                        <button class="btn btn--ghost" id="a11yLarge" type="button" aria-pressed="false">Larger text</button>
+                    </div>
                 </div>
             </div>
-            <p class="footer-credit">
-                &copy; 2026 Batu-Batu National High School &middot; SmartCampus K-12 public landing &middot; Built for low-bandwidth island connectivity.
-                <br><a href="/citizens_charter.php">Citizen&rsquo;s Charter</a> &middot; <a href="/privacy.php">Privacy &amp; Accessibility</a> &middot; <a href="/enroll_status.php">Check Application Status</a>
-            </p>
+            <p class="footer-base">&copy; 2026 Batu-Batu National High School. Sources: DepEd, Supreme Court E-Library (B.P. Blg. 290), PSA 2024 Census.</p>
         </div>
     </footer>
 
-    <!-- PR-2 search dialog (preserved) -->
-    <dialog id="searchDialog" aria-label="Search this page">
-        <div class="search-input" style="padding: var(--space-3);">
-            <input type="search" class="search-input" id="searchInput" placeholder="Search this page&hellip;" aria-label="Search query" autocomplete="off" style="width: 100%; background: transparent; border: 0; color: var(--sand); font: inherit; font-size: 1.1rem; outline: none;">
-        </div>
-        <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results"></ul>
-        <div class="search-hint"><span>&uarr;&darr; navigate</span> &middot; <span>Enter</span> open &middot; <span>Esc</span> close</div>
-    </dialog>
-
-    <!-- Floating quick contact — removed in v1.7 -->
-
-
-    <!-- Scripts: tier detection and main behaviors first, then reveal/stepper -->
-    <!-- deploy-trigger: 2daef6038 -->
     <script src="/js/main.js" defer></script>
-    <script src="/js/reveal.js" defer></script>
     <script src="/js/stepper.js" defer></script>
     <script src="/js/enhancements.js" defer></script>
     <script src="/js/news.js" defer></script>

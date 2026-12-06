@@ -1543,9 +1543,9 @@ img[width], img[height] {
         <button class="a11y-bar__btn" id="searchLaunch" type="button" aria-label="Search this page">Search</button>
 
         <div class="top-nav__links">
-            <a class="top-nav__link" href="#about">About</a>
             <a class="top-nav__link" href="#admissions">Enrollment</a>
             <a class="top-nav__link" href="#news">News</a>
+            <a class="top-nav__link" href="#about">About</a>
             <a class="top-nav__link" href="#contact">Contact</a>
             <a class="top-nav__link" href="/app/">Sign in</a>
 
@@ -1588,291 +1588,6 @@ img[width], img[height] {
                     <a href="#enroll-form" class="btn btn--primary">Enroll Now</a>
                     <a href="/enroll_status.php" class="btn btn--ghost">Check Application Status</a>
                     <a href="/app/" class="btn btn--ghost">Sign in</a>
-                </div>
-            </div>
-        </section>
-
-        <div class="horizon-line" aria-hidden="true"></div>
-
-        <!-- ============================================================
-             AT A GLANCE (Part 3 §2)
-             Stat tiles with CSS perspective tilt + count-up animation.
-             ============================================================ -->
-        <section id="glance" class="reveal">
-            <div class="container">
-                <h2 class="section-title">School at a Glance</h2>
-                <p class="section-subtitle">Verified institutional information</p>
-                <div class="tile-grid">
-                    <div class="tile">
-                        <p class="tile__label">School ID</p>
-                        <p class="tile__value">305053</p>
-                        <p class="tile__source">as provided by the school</p>
-                    </div>
-                    <div class="tile">
-                        <p class="tile__label">Name</p>
-                        <p class="tile__value">Batu-Batu National High School</p>
-                        <p class="tile__source">Batas Pambansa Blg. 290 (1982)</p>
-                    </div>
-                    <div class="tile">
-                        <p class="tile__label">Location</p>
-                        <p class="tile__value">Batu-Batu, Poblacion</p>
-                        <p class="tile__source">Panglima Sugala, Tawi-Tawi</p>
-                    </div>
-                    <div class="tile">
-                        <p class="tile__label">Region</p>
-                        <p class="tile__value">BARMM</p>
-                        <p class="tile__source">Southernmost province</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ============================================================
-             COMMUNITY (Part 3 §3)
-             PSA-sourced population stats (animated count-up),
-             low-poly island map signature in the background.
-             ============================================================ -->
-        <section id="community" class="surface-tide reveal">
-            <div class="container">
-                <h2 class="section-title">Our Community</h2>
-                <p class="section-subtitle">Philippine Statistics Authority, 2024 Census &middot; per PSA / provincial cultural profile</p>
-                <div class="counter-grid">
-                    <div class="counter">
-                        <p class="counter__number" data-target="3936">3,936</p>
-                        <p class="counter__label">Barangay Batu-Batu</p>
-                        <p class="counter__context">Barangay population</p>
-                    </div>
-                    <div class="counter">
-                        <p class="counter__number" data-target="52657">52,657</p>
-                        <p class="counter__label">Panglima Sugala</p>
-                        <p class="counter__context">Municipality population</p>
-                    </div>
-                    <div class="counter">
-                        <p class="counter__number" data-target="482645">482,645</p>
-                        <p class="counter__label">Tawi-Tawi</p>
-                        <p class="counter__context">Province population</p>
-                    </div>
-                </div>
-                <p class="section-lead">
-                    Tawi-Tawi is the Philippines&rsquo; southernmost province &mdash; a region of islands, maritime culture, and diverse communities including the Sama, Jama Mapun, Badjao, and Tausug peoples.
-                </p>
-                <p class="form-note">Real photos from the Tawi-Tawi archipelago. The first is vision-verified; the others are region-tagged but pending verification.</p>
-                <div class="photo-strip">
-                    <figure><img src="assets/images/tawi-bongao.jpg" alt="Bongao, Tawi-Tawi &mdash; stilt houses over water with mountains in the distance (vision-verified)" loading="lazy" width="1600" height="1201" ></figure>
-                    <figure><img src="assets/images/Batu-batu2_full.jpeg" alt="Aerial view of a Tawi-Tawi stilt-house coastal village (vision-verified)" loading="lazy" width="479" height="640" ></figure>
-                </div>
-            </div>
-        </section>
-
-        <div class="horizon-line" aria-hidden="true"></div>
-
-        <!-- ============================================================
-             ABOUT (Part 3 §4)
-             Mission / Vision adapted from DepEd frame, BP 290 founding
-             fact, school history timeline. Faculty + leadership are
-             labeled empty states per spec.
-             ============================================================ -->
-        <section id="about" class="reveal">
-            <div class="container">
-                <h2 class="section-title">About Batu-Batu National High School</h2>
-                <p class="section-subtitle">Mission, vision, and history grounded in citable sources</p>
-
-                <div class="about-card">
-                    <p class="about-card__heading">Mission</p>
-                    <p class="about-card__body">To protect and promote the right of every Filipino to quality, equitable, culture-based, and complete basic education that makes them globally competitive, fosters a deep sense of patriotism and national pride, and prepares them for productive civic engagement and meaningful participation in the broader community.</p>
-                    <p class="about-card__cite">Adapted from the DepEd national Mission/Vision (<a href="https://www.deped.gov.ph/about-deped/vision-mission-core-values-and-mandate" target="_blank" rel="noopener">deped.gov.ph</a>), pending the school&rsquo;s own board-approved statement.</p>
-                </div>
-
-                <div class="about-card">
-                    <p class="about-card__heading">Vision</p>
-                    <p class="about-card__body">Filipinos who love their country and whose values and competencies enable them to realize their full potential and contribute meaningfully to building the nation.</p>
-                    <p class="about-card__cite">Source: <a href="https://www.deped.gov.ph/about-deped/vision-mission-core-values-and-mandate" target="_blank" rel="noopener">DepEd Vision, Mission, Core Values and Mandate</a>.</p>
-                </div>
-
-                <div class="about-card">
-                    <p class="about-card__heading">Core Values</p>
-                    <p class="about-card__body">Maka-Diyos (God-loving) &middot; Maka-tao (People-oriented) &middot; Makakalikasan (Nature-loving) &middot; Makabansa (Nation-loving)</p>
-                </div>
-
-                <h3 class="about-subheading">School History</h3>
-                <p class="section-spacer-bottom">
-                    Batu-Batu National High School traces its roots to a barangay high school serving the Batu-Batu community, and was formally converted into a national high school on <strong>14 November 1982</strong> by Batas Pambansa Blg. 290. The full history is captured in the timeline below. The photos below are the visual record of the school and its community. Where a photo is shown without a caption, it is presented as provided to the SmartCampus team; the school registrar will confirm each subject so it can be captioned properly.
-                </p>
-
-                <!-- ============================================================
-                     PHOTO BANK
-                     All photos live together as one gallery, organized by
-                     scene (campus, community). All photos are captioned with the likely subject based on the
-                     filename; the school registrar will confirm each so the
-                     captions can be tightened.
-                     ============================================================ -->
-                <h4 class="gallery-subheading">Campus &amp; community photos</h4>
-                <div class="photo-strip">
-                    <figure>
-                        <img src="assets/images/Batu-batu1_full.jpeg" alt="Batu-Batu National High School campus building, two-story concrete with cream and blue trim, trellised grounds in front." loading="lazy" width="738" height="415" >
-                        <figcaption>Batu-Batu National High School &mdash; the campus building as documented this academic year.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/Batu-batu2_full.jpeg" alt="Aerial view of a Tawi-Tawi stilt-house coastal village with mountains in the background." loading="lazy" width="479" height="640" >
-                        <figcaption>An aerial view of the surrounding coastal community, showing the stilt-house architecture typical of Tawi-Tawi.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/Batu-batu3_full.jpeg" alt="BBNHS classroom or activity room with learners during a school event, tropical ceiling fans visible." loading="lazy" width="720" height="405" >
-                        <figcaption>A BBNHS classroom or activity room during a school event.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/Batu-batu4_full.jpeg" alt="Group photo of BBNHS learners in a school setting." loading="lazy" width="640" height="480" >
-                        <figcaption>A BBNHS learner group photo, taken on campus.</figcaption>
-                    </figure>
-                </div>
-<div class="gallery-toggle-wrapper">
-  <button id="toggle-gallery" class="btn btn--ghost">View More Photos</button>
-</div>
-<div id="extended-gallery" class="gallery-extended" style="display: none;">
-
-
-                <h4 class="gallery-subheading">More photos &mdash; subject to school confirmation</h4>
-                <p class="form-note" style="margin-bottom: var(--space-3);">Each photo is captioned with the likely subject based on its filename. The school registrar will confirm the actual subject and date of each; until then, captions are provisional.</p>
-                <div class="photo-strip">
-                    <figure>
-                        <img src="assets/images/bbnihs-baccalaureate.jpeg" alt="School event photo," loading="lazy" width="640" height="480" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Filename suggests a Baccalaureate Mass / moving-up ceremony. <em>To confirm: which graduating batch and academic year?</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/bbnihs-graduation.jpeg" alt="School event photo," loading="lazy" width="640" height="480" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Filename suggests a graduation ceremony. <em>To confirm: which batch and date, and is the venue the BBNHS gym or another location?</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/bbnihs-legacy.jpg" alt="School event photo," loading="lazy" width="554" height="554" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Filename suggests a legacy / alumni event. <em>To confirm: which alumni batch, and is the photo BBNHS-specific?</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/bbnihs-scholarship.jpeg" alt="School event photo," loading="lazy" width="738" height="415" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Filename suggests a scholarship / awards event. <em>To confirm: which scholarship program and school year?</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/bbnihs-staff.jpeg" alt="BBNHS faculty and staff group photo." loading="lazy" width="720" height="405" >
-                        <figcaption>BBNHS faculty and staff group photo (vision-verified). Individual names are listed in the faculty directory, pending confirmation from the school registrar.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/classroom1.jpeg" alt="Classroom photo," loading="lazy" width="800" height="533" >
-                                                <p>Classroom interior. <em>To confirm: which grade level and subject, and is this BBNHS or another school?</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/classroom2.jpeg" alt="Classroom photo," loading="lazy" width="480" height="640" >
-                                                <p>Classroom interior. <em>To confirm: which grade level and subject, and is this BBNHS or another school?</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/img-01.jpeg" alt="School photo, awaiting confirmation." loading="lazy" width="554" height="554" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Generic filename. <em>To confirm: subject, date, and source of this image.</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/img-02.jpeg" alt="School photo, awaiting confirmation." loading="lazy" width="601" height="510" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Generic filename. <em>To confirm: subject, date, and source of this image.</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/img-03.jpeg" alt="School photo, awaiting confirmation." loading="lazy" width="678" height="452" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Generic filename. <em>To confirm: subject, date, and source of this image.</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/img-04.jpeg" alt="School photo, awaiting confirmation." loading="lazy" width="678" height="452" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Generic filename. <em>To confirm: subject, date, and source of this image.</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/img-05.jpeg" alt="School photo, awaiting confirmation." loading="lazy" width="678" height="452" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Generic filename. <em>To confirm: subject, date, and source of this image.</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/img-06.jpeg" alt="School photo, awaiting confirmation." loading="lazy" width="554" height="554" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Generic filename. <em>To confirm: subject, date, and source of this image.</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/img-08.jpeg" alt="School photo, awaiting confirmation." loading="lazy" width="465" height="659" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Generic filename. <em>To confirm: subject, date, and source of this image.</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/img-09.jpeg" alt="School photo, awaiting confirmation." loading="lazy" width="554" height="554" >
-                                                <p class="gallery-note"><span class="gallery-badge">Pending verification</span> Generic filename. <em>To confirm: subject, date, and source of this image.</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/img-campus.jpg" alt="Campus photo, awaiting confirmation." loading="lazy" width="1600" height="1200" >
-                                                <p>Filename suggests a campus shot. <em>To confirm: is this BBNHS or another school, and is the date recent?</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/img-education.jpg" alt="Education photo, awaiting confirmation." loading="lazy" width="1600" height="1066" >
-                                                <p>Filename suggests an education-themed photo. <em>To confirm: subject, date, and source of this image.</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/tawi-bongao.jpg" alt="Bongao, Tawi-Tawi &mdash; stilt houses over water with mountains in the distance." loading="lazy" width="1600" height="1201" >
-                        <figcaption>Bongao, Tawi-Tawi &mdash; the provincial capital (vision-verified). Tawi-Tawi is the southernmost province of the Philippines, an archipelago of over 100 islands.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/tawi-bajau-children.jpeg" alt="Bajau / Sama children, Tawi-Tawi &mdash; awaiting confirmation." loading="lazy" width="601" height="510" >
-                                                <p>Filename suggests Bajau or Sama children. <em>To confirm: location, year, and source. (Important: visual depictions of indigenous children in Tawi-Tawi must be handled with care and with community consent for public use.)</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/tawi-boatrace.jpeg" alt="Boat race, Tawi-Tawi &mdash; awaiting confirmation." loading="lazy" width="678" height="452" >
-                                                <p>Filename suggests a boat race. <em>To confirm: event name, date, and whether it took place in Tawi-Tawi or another province.</em></p>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/img-campus-small.jpg" alt="Campus photo, awaiting confirmation." loading="lazy" width="1600" height="1200" >
-                                                <p>Filename suggests a campus shot. <em>To confirm: is this BBNHS or another school, and is the date recent? (Awaiting vision verification before final caption.)</em></p>
-                    </figure>
-                </div>
-</div>
-
-
-                <h4 class="timeline-subheading">Timeline</h4>
-                <ol class="history-timeline">
-                    <li class="history-timeline__item reveal">
-                        <p class="history-timeline__year">1966 (candidate)</p>
-                        <p class="history-timeline__text">A barangay high school serving the Batu-Batu community is established. The school's official Facebook page handle, <code>facebook.com/BatuBatu1966</code>, points to this as a likely founding year. <em>Pending confirmation by the school head before this date is published as a fact.</em></p>
-                    </li>
-                    <li class="history-timeline__item reveal">
-                        <p class="history-timeline__year">14 November 1982</p>
-                        <p class="history-timeline__text">Batas Pambansa Blg. 290, &ldquo;An Act Converting the Batu-Batu Barangay High School in the Municipality of Balimbing, Province of Tawi-Tawi, into a National High School, to be known as Batu-Batu National High School,&rdquo; takes effect. The school is formally renamed and brought under the national school system, with funding and oversight from the Department of Education, Culture and Sports (DECS, the predecessor of DepEd).</p>
-                        <p class="history-timeline__cite">Source: Supreme Court E-Library / thecorpusjuris.com transcription of B.P. Blg. 290.</p>
-                    </li>
-                    <li class="history-timeline__item reveal">
-                        <p class="history-timeline__year">4 July 1991</p>
-                        <p class="history-timeline__text">The municipality is renamed from <strong>Balimbing</strong> to <strong>Panglima Sugala</strong> by Muslim Mindanao Autonomy Act No. 7, enacted as part of the broader administrative reorganization of the autonomous region. The school retains the &ldquo;Batu-Batu&rdquo; in its name because the barangay of Batu-Batu itself was not renamed &mdash; only the surrounding municipality.</p>
-                    </li>
-                    <li class="history-timeline__item reveal">
-                        <p class="history-timeline__year">Pre-1979</p>
-                        <p class="history-timeline__text">Batu-Batu itself served as the provincial capital of Tawi-Tawi before the seat of provincial government was transferred to Bongao in 1979. The school is therefore older than the conversion to a national high school in 1982, and predates the post-1979 provincial reorganization. This is part of why the community context of BBNHS includes both the local (Batu-Batu, the former capital) and the provincial (Tawi-Tawi, the southernmost province) layers.</p>
-                    </li>
-                    <li class="history-timeline__item reveal">
-                        <p class="history-timeline__year">Today</p>
-                        <p class="history-timeline__text">Batu-Batu National High School is a recognized K-12 public high school (TESDA registry) serving a rural maritime population under the Tawi-Tawi Schools Division Office. It offers Grades 7 through 12, with a track and strand structure to be confirmed by the school registrar. The SmartCampus K-12 digital platform provides online enrollment, attendance, grade, schedule, library, announcement, and parent communication services to the school community, while still respecting the &ldquo;submit physically at the school if connectivity is limited&rdquo; fallback that has been the school's de facto operational policy since long before the platform existed.</p>
-                    </li>
-                </ol>
-
-                <div class="empty-state">
-                    Faculty directory &mdash; coming soon, pending confirmation from the school registrar.
-                </div>
-                <div class="empty-state">
-                    School leadership roster &mdash; coming soon, pending confirmation from the school head.
-                </div>
-            </div>
-        </section>
-
-        <div class="horizon-line" aria-hidden="true"></div>
-
-        <!-- ============================================================
-             ACADEMICS (Part 3 §5)
-             Grade-level cards, no subject invention (per spec).
-             ============================================================ -->
-        <section id="academics" class="surface-tide reveal">
-            <div class="container">
-                <h2 class="section-title">Academic Programs</h2>
-                <p class="section-subtitle">K-12 public high school &mdash; Junior High School (Grades 7-10) and Senior High School (Grades 11-12)</p>
-                <div class="grade-grid">
-                    <div class="grade"><p class="grade__level">Grade 7</p></div>
-                    <div class="grade"><p class="grade__level">Grade 8</p></div>
-                    <div class="grade"><p class="grade__level">Grade 9</p></div>
-                    <div class="grade"><p class="grade__level">Grade 10</p></div>
-                    <div class="grade"><p class="grade__level">Grade 11</p></div>
-                    <div class="grade"><p class="grade__level">Grade 12</p></div>
                 </div>
             </div>
         </section>
@@ -2054,32 +1769,6 @@ img[width], img[height] {
         </section>
 
         <div class="horizon-line" aria-hidden="true"></div>
-
-        <!-- ============================================================
-             FEATURES (Part 3 §7)
-             SmartCampus module grid + a11y bar already lives at the top.
-             ============================================================ -->
-        <section id="features" class="surface-tide reveal">
-            <div class="container">
-                <h2 class="section-title">SmartCampus K-12</h2>
-                <p class="section-subtitle">Students, teachers and school staff sign in here to see grades, attendance, schedules and announcements.</p>
-                <div class="module-grid">
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128203;</div><p class="module__name">Student Information</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128221;</div><p class="module__name">Enrollment</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#9989;</div><p class="module__name">Attendance</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128202;</div><p class="module__name">Grades</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128197;</div><p class="module__name">Class Schedules</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128226;</div><p class="module__name">Announcements</p></div>
-                </div>
-                <p style="text-align: center; margin-top: var(--space-4);">
-                    <a href="/app/" class="btn btn--primary">Sign in to SmartCampus</a>
-                    <a href="enroll_status.php" class="btn btn--secondary">Check Application Status</a>
-                </p>
-            </div>
-        </section>
-
-        <div class="horizon-line" aria-hidden="true"></div>
-
         <!-- ============================================================
              CONTACT (Part 3 §8)
 
@@ -2102,6 +1791,237 @@ img[width], img[height] {
             </div>
         </section>
 
+        <div class="horizon-line" aria-hidden="true"></div>
+        <!-- ============================================================
+             ABOUT (Part 3 §4)
+             Mission / Vision adapted from DepEd frame, BP 290 founding
+             fact, school history timeline. Faculty + leadership are
+             labeled empty states per spec.
+             ============================================================ -->
+        <section id="about" class="reveal">
+            <div class="container">
+                <h2 class="section-title">About Batu-Batu National High School</h2>
+                <p class="section-subtitle">Mission, vision and history</p>
+
+                <div class="about-card">
+                    <p class="about-card__heading">Mission</p>
+                    <p class="about-card__body">To protect and promote the right of every Filipino to quality, equitable, culture-based, and complete basic education that makes them globally competitive, fosters a deep sense of patriotism and national pride, and prepares them for productive civic engagement and meaningful participation in the broader community.</p>
+                    <p class="about-card__cite">From the DepEd Mission and Vision (<a href="https://www.deped.gov.ph/about-deped/vision-mission-core-values-and-mandate" target="_blank" rel="noopener">deped.gov.ph</a>).</p>
+                </div>
+
+                <div class="about-card">
+                    <p class="about-card__heading">Vision</p>
+                    <p class="about-card__body">Filipinos who love their country and whose values and competencies enable them to realize their full potential and contribute meaningfully to building the nation.</p>
+                    <p class="about-card__cite">Source: <a href="https://www.deped.gov.ph/about-deped/vision-mission-core-values-and-mandate" target="_blank" rel="noopener">DepEd Vision, Mission, Core Values and Mandate</a>.</p>
+                </div>
+
+                <div class="about-card">
+                    <p class="about-card__heading">Core Values</p>
+                    <p class="about-card__body">Maka-Diyos (God-loving) &middot; Maka-tao (People-oriented) &middot; Makakalikasan (Nature-loving) &middot; Makabansa (Nation-loving)</p>
+                </div>
+
+                <h3 class="about-subheading">School History</h3>
+                <p class="section-spacer-bottom">
+                    Batu-Batu National High School traces its roots to a barangay high school serving the Batu-Batu community, and was formally converted into a national high school on <strong>14 November 1982</strong> by Batas Pambansa Blg. 290.
+                </p>
+
+                <!-- ============================================================
+                     PHOTO BANK
+                     All photos live together as one gallery, organized by
+                     scene (campus, community). All photos are captioned with the likely subject based on the
+                     filename; the school registrar will confirm each so the
+                     captions can be tightened.
+                     ============================================================ -->
+                <h4 class="gallery-subheading">Campus &amp; community photos</h4>
+                <div class="photo-strip">
+                    <figure>
+                        <img src="assets/images/Batu-batu1_full.jpeg" alt="Batu-Batu National High School campus building, two-story concrete with cream and blue trim, trellised grounds in front." loading="lazy" width="738" height="415" >
+                        <figcaption>Batu-Batu National High School &mdash; the campus building as documented this academic year.</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="assets/images/Batu-batu2_full.jpeg" alt="Aerial view of a Tawi-Tawi stilt-house coastal village with mountains in the background." loading="lazy" width="479" height="640" >
+                        <figcaption>An aerial view of the surrounding coastal community, showing the stilt-house architecture typical of Tawi-Tawi.</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="assets/images/Batu-batu3_full.jpeg" alt="BBNHS classroom or activity room with learners during a school event, tropical ceiling fans visible." loading="lazy" width="720" height="405" >
+                        <figcaption>A BBNHS classroom or activity room during a school event.</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="assets/images/Batu-batu4_full.jpeg" alt="Group photo of BBNHS learners in a school setting." loading="lazy" width="640" height="480" >
+                        <figcaption>A BBNHS learner group photo, taken on campus.</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="assets/images/bbnihs-staff.jpeg" alt="BBNHS faculty and staff group photo." loading="lazy" width="720" height="405" >
+                        <figcaption>BBNHS faculty and staff.</figcaption>
+                    </figure>
+                </div>
+
+
+                <h4 class="timeline-subheading">Timeline</h4>
+                <ol class="history-timeline">
+                    <li class="history-timeline__item reveal">
+                        <p class="history-timeline__year">Before 1979</p>
+                        <p class="history-timeline__text">Batu-Batu is the capital of Tawi-Tawi until the provincial government moves to Bongao in 1979.</p>
+                    </li>
+                    <li class="history-timeline__item reveal">
+                        <p class="history-timeline__year">14 November 1982</p>
+                        <p class="history-timeline__text">Batas Pambansa Blg. 290 converts the Batu-Batu Barangay High School in Balimbing, Tawi-Tawi, into Batu-Batu National High School, under the national school system.</p>
+                        <p class="history-timeline__cite">Source: Supreme Court E-Library / thecorpusjuris.com transcription of B.P. Blg. 290.</p>
+                    </li>
+                    <li class="history-timeline__item reveal">
+                        <p class="history-timeline__year">4 July 1991</p>
+                        <p class="history-timeline__text">The municipality of Balimbing is renamed Panglima Sugala. The barangay keeps the name Batu-Batu, and so does the school.</p>
+                    </li>
+                    <li class="history-timeline__item reveal">
+                        <p class="history-timeline__year">Today</p>
+                        <p class="history-timeline__text">Batu-Batu National High School is a public high school for Grades 7 to 12 under the Tawi-Tawi Schools Division Office. Learners can enroll online or in person at the school.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <div class="horizon-line" aria-hidden="true"></div>
+        <!-- ============================================================
+             ACADEMICS (Part 3 §5)
+             Grade-level cards, no subject invention (per spec).
+             ============================================================ -->
+        <section id="academics" class="reveal surface-tide">
+            <div class="container">
+                <h2 class="section-title">Academic Programs</h2>
+                <p class="section-subtitle">K-12 public high school &mdash; Junior High School (Grades 7-10) and Senior High School (Grades 11-12)</p>
+                <div class="grade-grid">
+                    <div class="grade"><p class="grade__level">Grade 7</p></div>
+                    <div class="grade"><p class="grade__level">Grade 8</p></div>
+                    <div class="grade"><p class="grade__level">Grade 9</p></div>
+                    <div class="grade"><p class="grade__level">Grade 10</p></div>
+                    <div class="grade"><p class="grade__level">Grade 11</p></div>
+                    <div class="grade"><p class="grade__level">Grade 12</p></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="horizon-line" aria-hidden="true"></div>
+        <!-- ============================================================
+             AT A GLANCE (Part 3 §2)
+             Stat tiles with CSS perspective tilt + count-up animation.
+             ============================================================ -->
+        <section id="glance" class="reveal">
+            <div class="container">
+                <h2 class="section-title">School at a Glance</h2>
+                <div class="tile-grid">
+                    <div class="tile">
+                        <p class="tile__label">School ID</p>
+                        <p class="tile__value">305053</p>
+                        <p class="tile__source">DepEd School ID</p>
+                    </div>
+                    <div class="tile">
+                        <p class="tile__label">Name</p>
+                        <p class="tile__value">Batu-Batu National High School</p>
+                        <p class="tile__source">Batas Pambansa Blg. 290 (1982)</p>
+                    </div>
+                    <div class="tile">
+                        <p class="tile__label">Location</p>
+                        <p class="tile__value">Batu-Batu, Poblacion</p>
+                        <p class="tile__source">Panglima Sugala, Tawi-Tawi</p>
+                    </div>
+                    <div class="tile">
+                        <p class="tile__label">Region</p>
+                        <p class="tile__value">BARMM</p>
+                        <p class="tile__source">Southernmost province</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="horizon-line" aria-hidden="true"></div>
+        <!-- ============================================================
+             COMMUNITY (Part 3 §3)
+             PSA-sourced population stats (animated count-up),
+             low-poly island map signature in the background.
+             ============================================================ -->
+        <section id="community" class="reveal surface-tide">
+            <div class="container">
+                <h2 class="section-title">Our Community</h2>
+                <p class="section-subtitle">Population from the 2024 Census, Philippine Statistics Authority</p>
+                <div class="counter-grid">
+                    <div class="counter">
+                        <p class="counter__number" data-target="3936">3,936</p>
+                        <p class="counter__label">Barangay Batu-Batu</p>
+                        <p class="counter__context">Barangay population</p>
+                    </div>
+                    <div class="counter">
+                        <p class="counter__number" data-target="52657">52,657</p>
+                        <p class="counter__label">Panglima Sugala</p>
+                        <p class="counter__context">Municipality population</p>
+                    </div>
+                    <div class="counter">
+                        <p class="counter__number" data-target="482645">482,645</p>
+                        <p class="counter__label">Tawi-Tawi</p>
+                        <p class="counter__context">Province population</p>
+                    </div>
+                </div>
+                <p class="section-lead">
+                    Tawi-Tawi is the Philippines&rsquo; southernmost province &mdash; a region of islands, maritime culture, and diverse communities including the Sama, Jama Mapun, Badjao, and Tausug peoples.
+                </p>
+                <div class="photo-strip">
+                    <figure><img src="assets/images/tawi-bongao.jpg" alt="Bongao, Tawi-Tawi &mdash; stilt houses over water with mountains in the distance" loading="lazy" width="1600" height="1201" ></figure>
+                    <figure><img src="assets/images/Batu-batu2_full.jpeg" alt="Aerial view of a Tawi-Tawi stilt-house coastal village" loading="lazy" width="479" height="640" ></figure>
+                </div>
+            </div>
+        </section>
+
+        <div class="horizon-line" aria-hidden="true"></div>
+        <!-- Batu-Batu Section Note -->
+    <section id="batu-batu" class="reveal">
+        <div class="container">
+            <h2 class="section-title">Batu-Batu</h2>
+            <p class="section-subtitle">Batu-Batu National High School (BBNHS) is a public secondary educational institution located in the municipality of Panglima Sugala (formerly known as Balimbing), within the island province of Tawi-Tawi, Philippines.</p>
+
+
+
+
+            <div class="about-card">
+                <p class="about-card__heading">Origin and History</p>
+                <p class="about-card__body">The school was built so that young people from the coastal and farming communities of Panglima Sugala could finish high school close to home, without travelling to Bongao. It began as a barangay high school and became a national high school under DepEd in 1982.</p>
+            </div>
+            <div class="about-card">
+                <p class="about-card__heading">Institution Details</p>
+                <p class="about-card__body">School ID: 305053 · Municipality: Panglima Sugala · Province: Tawi-Tawi, BARMM · Source: DepEd public records.</p>
+            </div>
+
+                        <div class="about-card">
+                <p class="about-card__heading">Background and Present-Day Operations</p>
+                <p class="about-card__body"><strong>Academic and Technical Programs:</strong> Beyond the standard DepEd curriculum for Junior and Senior High School, the institution plays a critical vocational role in the province. It serves as an accredited TESDA training center, offering specialized technical-vocational courses to improve local livelihood skills.</p>
+                <p class="about-card__body"><strong>Cultural and Regional Identity:</strong> Batu-Batu National High School is culturally embedded in the unique traditions of the Muslim Filipino communities in Tawi-Tawi. Its students frequently participate in municipal and provincial events, showcasing traditional dances and customs like the dulang (a royal-style feast).</p>
+            </div>
+        </div>
+    </section>
+
+        <div class="horizon-line" aria-hidden="true"></div>
+        <!-- ============================================================
+             FEATURES (Part 3 §7)
+             SmartCampus module grid + a11y bar already lives at the top.
+             ============================================================ -->
+        <section id="features" class="reveal surface-tide">
+            <div class="container">
+                <h2 class="section-title">Sign in to SmartCampus</h2>
+                <p class="section-subtitle">Students, teachers and school staff sign in here to see grades, attendance, schedules and announcements.</p>
+                <div class="module-grid">
+                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128203;</div><p class="module__name">Student Information</p></div>
+                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128221;</div><p class="module__name">Enrollment</p></div>
+                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#9989;</div><p class="module__name">Attendance</p></div>
+                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128202;</div><p class="module__name">Grades</p></div>
+                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128197;</div><p class="module__name">Class Schedules</p></div>
+                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128226;</div><p class="module__name">Announcements</p></div>
+                </div>
+                <p style="text-align: center; margin-top: var(--space-4);">
+                    <a href="/app/" class="btn btn--primary">Sign in to SmartCampus</a>
+                    <a href="enroll_status.php" class="btn btn--secondary">Check Application Status</a>
+                </p>
+            </div>
+        </section>
+
+        <div class="horizon-line" aria-hidden="true"></div>
         <section id="contact" class="reveal">
             <div class="container">
                 <h2 class="section-title">Contact</h2>
@@ -2132,32 +2052,6 @@ img[width], img[height] {
                 </p>
             </div>
         </section>
-    <!-- Batu-Batu Section Note -->
-    <section id="batu-batu" class="reveal surface-tide">
-        <div class="container">
-            <h2 class="section-title">Batu-Batu</h2>
-            <p class="section-subtitle">Batu-Batu National High School (BBNHS) is a public secondary educational institution located in the municipality of Panglima Sugala (formerly known as Balimbing), within the island province of Tawi-Tawi, Philippines.</p>
-
-
-
-
-            <div class="about-card">
-                <p class="about-card__heading">Origin and History</p>
-                <p class="about-card__body">Establishment: Based on the school's official community presence, its history dates back to 1966. It was built to serve the youth of the local coastal and agricultural communities of Panglima Sugala, eliminating the need for students to travel to farther municipalities like Bongao for secondary education.</p>
-                <p class="about-card__body">Transition to National Status: Like many public high schools in the Philippines, it originally transitioned through local funding structures before officially becoming a national high school under the Department of Education (DepEd). This transition guaranteed national government funding.</p>
-            </div>
-            <div class="about-card">
-                <p class="about-card__heading">Institution Details</p>
-                <p class="about-card__body">School ID: 305053 · Municipality: Panglima Sugala · Province: Tawi-Tawi, BARMM · Source: DepEd public records.</p>
-            </div>
-
-                        <div class="about-card">
-                <p class="about-card__heading">Background and Present-Day Operations</p>
-                <p class="about-card__body"><strong>Academic and Technical Programs:</strong> Beyond the standard DepEd curriculum for Junior and Senior High School, the institution plays a critical vocational role in the province. It serves as an accredited TESDA training center, offering specialized technical-vocational courses to improve local livelihood skills.</p>
-                <p class="about-card__body"><strong>Cultural and Regional Identity:</strong> Batu-Batu National High School is culturally embedded in the unique traditions of the Muslim Filipino communities in Tawi-Tawi. Its students frequently participate in municipal and provincial events, showcasing traditional dances and customs like the dulang (a royal-style feast).</p>
-            </div>
-        </div>
-    </section>
 
     </main>
 
@@ -2217,28 +2111,6 @@ img[width], img[height] {
     <script src="/js/stepper.js" defer></script>
     <script src="/js/enhancements.js" defer></script>
     <script src="/js/news.js" defer></script>
-<script>
-    // Photo gallery toggle
-    const toggleBtn = document.getElementById('toggle-gallery');
-    const gallery = document.getElementById('extended-gallery');
-    if (toggleBtn && gallery) {
-        toggleBtn.addEventListener('click', () => {
-            const isHidden = gallery.style.display === 'none';
-            if (isHidden) {
-                gallery.style.display = 'block';
-                gallery.classList.add('open');
-            } else {
-                gallery.style.display = 'none';
-                gallery.classList.remove('open');
-            }
-            toggleBtn.textContent = isHidden ? 'Show Less' : 'View More Photos';
-            if (!isHidden) {
-                document.getElementById('about').scrollIntoView({ behavior: 'smooth' });
-            }
-        });
-    }
-</script>
-
 <script>
 (function(){
   var btn = document.querySelector('.top-nav__toggle-label');

@@ -16,9 +16,7 @@
  * Privacy:
  *   - No cookies set, no fingerprinting, no third-party calls.
  *   - IP recorded as-is (server logs already do this).
- *   - Lightweight in-process rate-limit: 1 row per (section, IP) per hour.
- *     The limit is in-memory only (per-process); acceptable for a single-
- *     instance Render service. Resets on process restart.
+ *   - Rate limit: 1 row per (section, IP) per hour, checked in access_log.
  */
 
 require_once __DIR__ . '/public_bootstrap.php';
@@ -42,6 +40,24 @@ function engagement_reply($code, $payload) {
     http_response_code($code);
     echo json_encode($payload);
     exit;
+}
+
+/**
+ * Rate limit kept in access_log: PHP keeps no memory between requests, so
+ * this IP already has a row for this section (with or without a ":<ms>"
+ * duration suffix) within the last hour.
+ */
+function engagement_recently_logged($conn, string $ip, string $status): bool {
+    $res = @pg_query_params(
+        $conn,
+        "SELECT 1 FROM kerrfairtex.access_log
+         WHERE ip_address = $1
+           AND (status = $2 OR left(status, length($2) + 1) = $2 || ':')
+           AND created_at > now() - interval '1 hour'
+         LIMIT 1",
+        [$ip, $status]
+    );
+    return $res !== false && pg_fetch_row($res) !== false;
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
@@ -100,37 +116,27 @@ if ($section === '') {
 
 $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
 
-// In-process rate limit: 1 row per (section, IP) per hour.
-// Acceptable for a single-instance Render service. No external cache needed.
-static $rate_state = [];
-$rate_key = $ip . '|' . $section;
-$now      = time();
-foreach ($rate_state as $k => $t) {
-    if ($t <= $now - 3600) unset($rate_state[$k]);
-}
-if (isset($rate_state[$rate_key])) {
-    engagement_reply(429, ['error' => 'rate-limited']);
-}
-$rate_state[$rate_key] = $now;
-
 try {
     $conn = db_conn();
 } catch (Throwable $t) {
     engagement_reply(503, ['error' => 'Database unavailable']);
 }
 
-$syear     = 2026;  // Engagement events are landing-page-aggregate; not bound to a single syear.
-$ip_esc    = pg_escape_string($conn, substr($ip, 0, 50));
-$ua        = isset($_SERVER['HTTP_USER_AGENT']) ? (string)$_SERVER['HTTP_USER_AGENT'] : '';
-$ua_esc    = pg_escape_string($conn, substr($ua, 0, 500));
-$status    = 'scroll:' . $section . ($duration > 0 ? ':' . $duration : '');
-$status_esc = pg_escape_string($conn, $status);
+if (engagement_recently_logged($conn, substr($ip, 0, 50), 'scroll:' . $section)) {
+    engagement_reply(429, ['error' => 'rate-limited']);
+}
 
-$sql = "INSERT INTO kerrfairtex.access_log
-        (syear, username, profile, ip_address, user_agent, status, created_at, updated_at)
-        VALUES ($syear, '', '', '$ip_esc', '$ua_esc', '$status_esc', now(), now())";
+$syear  = 2026;  // Engagement events are landing-page-aggregate; not bound to a single syear.
+$ua     = isset($_SERVER['HTTP_USER_AGENT']) ? (string)$_SERVER['HTTP_USER_AGENT'] : '';
+$status = 'scroll:' . $section . ($duration > 0 ? ':' . $duration : '');
 
-$res = @pg_query($conn, $sql);
+$res = @pg_query_params(
+    $conn,
+    "INSERT INTO kerrfairtex.access_log
+     (syear, username, profile, ip_address, user_agent, status, created_at, updated_at)
+     VALUES ($1, '', '', $2, $3, $4, now(), now())",
+    [$syear, substr($ip, 0, 50), substr($ua, 0, 500), $status]
+);
 if (!$res) {
     engagement_reply(500, ['error' => 'Write failed']);
 }

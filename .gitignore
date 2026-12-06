@@ -359,3 +359,7 @@ assets/themes/CoolAdmin
 # Sanitize backups — transient (content recoverable from git history at
 # 9159656a1 and earlier). Safe to delete locally.
 .sanitize_backup_*/
+!.env.example
+.claude/settings.local.json
+node_modules/
+.phpunit.cache/

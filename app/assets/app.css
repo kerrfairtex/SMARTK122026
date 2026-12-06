@@ -685,6 +685,141 @@ textarea:focus-visible {
     outline-offset: 2px;
 }
 
+/* Enrollment: new-applications chart (server-drawn SVG; hover is CSS-only). */
+
+.trend {
+    margin: var(--space-4) 0;
+}
+
+.trend h2 {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
+.tabs-small {
+    margin: var(--space-2) 0;
+}
+
+.trend-total {
+    margin: 0;
+}
+
+.trend-total strong {
+    font-size: 1.5rem;
+}
+
+.trend-chart {
+    display: block;
+    width: 100%;
+    max-width: 30rem;
+    height: auto;
+    overflow: visible;
+    font-family: var(--font-utility);
+    /* In viewBox units: the chart shrinks on phones, so the text starts larger (~12px on screen). */
+    font-size: 15px;
+}
+
+@media (min-width: 40rem) {
+    .trend-chart {
+        font-size: 12px;
+    }
+}
+
+.trend-grid {
+    stroke: var(--border);
+    stroke-width: 1;
+}
+
+.trend-axis {
+    fill: var(--muted);
+}
+
+.trend-area {
+    fill: var(--sun-gold);
+    fill-opacity: 0.1;
+}
+
+.trend-line {
+    fill: none;
+    stroke: var(--sun-gold);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.trend-dot {
+    fill: var(--sun-gold);
+    stroke: var(--panel);
+    stroke-width: 2;
+}
+
+.trend-end {
+    fill: var(--sand);
+    font-weight: 600;
+}
+
+.trend-hit {
+    fill: transparent;
+}
+
+.trend-point {
+    outline: none;
+}
+
+.trend-readout {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.trend-point:hover .trend-readout,
+.trend-point:focus-visible .trend-readout {
+    visibility: visible;
+}
+
+.trend-point:focus-visible .trend-hit {
+    stroke: var(--sun-gold);
+    stroke-width: 2;
+}
+
+.trend-crosshair {
+    stroke: var(--muted);
+    stroke-width: 1;
+}
+
+.trend-tip {
+    fill: var(--panel-raised);
+    stroke: var(--border);
+}
+
+.trend-tip-value {
+    fill: var(--sand);
+    font-weight: 600;
+}
+
+.trend-tip-period {
+    fill: var(--muted);
+}
+
+.trend-table {
+    margin-top: var(--space-3);
+}
+
+.trend-table > summary {
+    color: var(--sun-gold);
+    align-content: center;
+}
+
+@media (forced-colors: active) {
+    .trend-line,
+    .trend-crosshair {
+        stroke: CanvasText;
+    }
+
+    .trend-dot {
+        fill: CanvasText;
+    }
+}
+
 .failing {
     color: var(--reef-coral);
 }

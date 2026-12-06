@@ -4,6 +4,9 @@
  * @var array<string,int> $counts
  * @var string $status
  * @var string $query
+ * @var array<string,mixed>|null $trend
+ * @var 'week'|'month' $unit
+ * @var int $periods
  */
 use SmartCampus\App\Enrollment;
 use SmartCampus\App\Format;
@@ -13,11 +16,14 @@ use SmartCampus\App\View;
 <h1>Enrollment</h1>
 <p class="muted">Online enrollment applications. Approve or reject new ones, then enroll the approved learners.</p>
 
+<?php $trendParam = $unit === 'month' ? 'month' : ''; ?>
+<?= View::render('trend-chart', ['trend' => $trend, 'unit' => $unit, 'periods' => $periods, 'keep' => ['status' => $status, 'q' => $query]]) ?>
+
 <nav aria-label="Application status">
     <ul class="tabs">
-        <li><a href="<?= View::e(TeacherPages::url('enrollment')) ?>" <?= $status === '' ? 'aria-current="page"' : '' ?>>All (<?= array_sum($counts) ?>)</a></li>
+        <li><a href="<?= View::e(TeacherPages::url('enrollment', ['trend' => $trendParam])) ?>" <?= $status === '' ? 'aria-current="page"' : '' ?>>All (<?= array_sum($counts) ?>)</a></li>
         <?php foreach (Enrollment::STATUSES as $value => $label) : ?>
-            <li><a href="<?= View::e(TeacherPages::url('enrollment', ['status' => $value])) ?>" <?= $status === $value ? 'aria-current="page"' : '' ?>><?= $label ?> (<?= $counts[$value] ?>)</a></li>
+            <li><a href="<?= View::e(TeacherPages::url('enrollment', ['status' => $value, 'trend' => $trendParam])) ?>" <?= $status === $value ? 'aria-current="page"' : '' ?>><?= $label ?> (<?= $counts[$value] ?>)</a></li>
         <?php endforeach; ?>
     </ul>
 </nav>
@@ -25,6 +31,9 @@ use SmartCampus\App\View;
 <form method="get" action="./" class="filters">
     <input type="hidden" name="page" value="enrollment">
     <input type="hidden" name="status" value="<?= View::e($status) ?>">
+    <?php if ($trendParam !== '') : ?>
+        <input type="hidden" name="trend" value="month">
+    <?php endif; ?>
     <div>
         <label for="q">Name, reference or LRN</label>
         <input id="q" name="q" type="text" value="<?= View::e($query) ?>" maxlength="100">

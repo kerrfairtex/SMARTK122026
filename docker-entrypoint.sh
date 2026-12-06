@@ -59,10 +59,23 @@ a2enmod expires 2>/dev/null || true
 # Enable mod_rewrite for routing
 a2enmod rewrite 2>/dev/null || true
 
+# Render ends HTTPS at its proxy, so Apache sees plain http on $LISTEN_PORT.
+# Without a public name, Apache's own redirects (/app -> /app/, login.php ->
+# /app/) point at http://<host>:10000, which visitors cannot reach.
+# Render sets RENDER_EXTERNAL_HOSTNAME; elsewhere redirects keep the request's host.
+if [ -n "${RENDER_EXTERNAL_HOSTNAME:-}" ]; then
+    CANONICAL_NAME="ServerName https://${RENDER_EXTERNAL_HOSTNAME}:443
+    UseCanonicalName On"
+    echo "[INFO] Apache redirects use https://${RENDER_EXTERNAL_HOSTNAME}"
+else
+    CANONICAL_NAME="# RENDER_EXTERNAL_HOSTNAME not set: redirects use the request's host."
+fi
+
 # Create Apache virtual host with proper routing
 cat << EOFVHOST > /etc/apache2/sites-available/000-default.conf
 <VirtualHost *:${LISTEN_PORT}>
     ServerAdmin webmaster@localhost
+    ${CANONICAL_NAME}
     DocumentRoot /var/www/html
     <Directory /var/www/html>
         Options Indexes FollowSymLinks

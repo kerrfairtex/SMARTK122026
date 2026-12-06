@@ -139,10 +139,9 @@ function sanitizeInput($data, $type = 'string') {
             return $sanitized;
 
         case 'grade':
+            // The school offers Junior (7-10) and Senior (11-12) High School only.
             $valid_grades = [
-                'Kinder', 'Grade 1', 'Grade 2', 'Grade 3', 'Grade 4',
-                'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9',
-                'Grade 10', 'Grade 11', 'Grade 12'
+                'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'
             ];
             if (!in_array($data, $valid_grades)) {
                 throw new Exception("Invalid grade level. Must be one of: " . implode(', ', $valid_grades));

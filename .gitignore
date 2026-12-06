@@ -363,3 +363,5 @@ assets/themes/CoolAdmin
 .claude/settings.local.json
 node_modules/
 .phpunit.cache/
+# Local scratch files (cookie jars); never commit.
+root_scatter/

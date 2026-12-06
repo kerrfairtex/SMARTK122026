@@ -14,7 +14,7 @@ RewriteRule (^|/)\.(?!well-known) - [F]
 # Block direct access to specific files
 RewriteRule (^|/)(LICENSE|COPYRIGHT|composer\.lock|composer\.json|package\.json)$ - [F]
 # Internal folders and build/deploy/test files are not part of the website.
-RewriteRule ^(root_scatter|tests|migrations|bbnihs)(/|$) - [F]
+RewriteRule ^(tests|migrations|bbnihs)(/|$) - [F]
 # New app: only index.php and assets/ are public; code and templates are not.
 RewriteRule ^app/(src|views)(/|$) - [F]
 RewriteRule ^app/bootstrap\.php$ - [F]

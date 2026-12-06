@@ -96,7 +96,8 @@ input[type="password"] {
     width: 100%;
     min-height: var(--touch);
     padding: 0 var(--space-3);
-    border: 1px solid var(--border);
+    /* --muted, not --border: field edges need 3:1 contrast (WCAG 1.4.11). */
+    border: 1px solid var(--muted);
     border-radius: var(--radius-2);
     background: var(--ink-deep);
     color: var(--sand);
@@ -504,11 +505,12 @@ h2 {
 
 select,
 textarea,
-input[type="date"] {
+input[type="date"],
+input[type="number"] {
     width: 100%;
     min-height: var(--touch);
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
+    border: 1px solid var(--muted);
     border-radius: var(--radius-2);
     background: var(--ink-deep);
     color: var(--sand);
@@ -614,7 +616,7 @@ textarea:focus-visible {
     align-items: center;
     min-height: var(--touch);
     padding: 0 var(--space-3);
-    border: 1px solid var(--border);
+    border: 1px solid var(--muted);
     border-radius: var(--radius-4);
     cursor: pointer;
 }

@@ -644,19 +644,16 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                                 <label for="grade_level">Grade level to enroll *</label>
                                 <select id="grade_level" name="grade_level" required>
                                     <option value="">Select&hellip;</option>
-                                    <option value="Kinder">Kinder</option>
-                                    <option value="Grade 1">Grade 1</option>
-                                    <option value="Grade 2">Grade 2</option>
-                                    <option value="Grade 3">Grade 3</option>
-                                    <option value="Grade 4">Grade 4</option>
-                                    <option value="Grade 5">Grade 5</option>
-                                    <option value="Grade 6">Grade 6</option>
-                                    <option value="Grade 7">Grade 7</option>
-                                    <option value="Grade 8">Grade 8</option>
-                                    <option value="Grade 9">Grade 9</option>
-                                    <option value="Grade 10">Grade 10</option>
-                                    <option value="Grade 11">Grade 11</option>
-                                    <option value="Grade 12">Grade 12</option>
+                                    <optgroup label="Junior High School">
+                                        <option value="Grade 7">Grade 7</option>
+                                        <option value="Grade 8">Grade 8</option>
+                                        <option value="Grade 9">Grade 9</option>
+                                        <option value="Grade 10">Grade 10</option>
+                                    </optgroup>
+                                    <optgroup label="Senior High School">
+                                        <option value="Grade 11">Grade 11</option>
+                                        <option value="Grade 12">Grade 12</option>
+                                    </optgroup>
                                 </select>
                             </div>
                             <input type="hidden" name="school_year" value="2026-2027">

@@ -17,6 +17,9 @@ final class SetupPages
 {
     public const PAGES = ['enrollment', 'sections', 'school-year'];
 
+    /** Weeks or months shown in the Enrollment page's new-applications chart. */
+    private const TREND_PERIODS = 12;
+
     public function __construct(
         private readonly PDO $db,
         private readonly Connection $conn,
@@ -63,12 +66,23 @@ final class SetupPages
             $status = TeacherPages::stringParam($get, 'status');
             $status = isset(Enrollment::STATUSES[$status]) ? $status : '';
             $query = mb_substr(trim(TeacherPages::stringParam($get, 'q')), 0, 100);
+            $unit = TeacherPages::stringParam($get, 'trend') === 'month' ? 'month' : 'week';
+
+            try {
+                $trend = TrendChart::build($enrollment->trend($unit, self::TREND_PERIODS), $unit);
+            } catch (RuntimeException) {
+                // The chart is a summary: if it fails, the list below still works.
+                $trend = null;
+            }
 
             return ['html' => View::render('enrollment', [
                 'applications' => $enrollment->applications($status, $query),
                 'counts' => $enrollment->counts(),
                 'status' => $status,
                 'query' => $query,
+                'trend' => $trend,
+                'unit' => $unit,
+                'periods' => self::TREND_PERIODS,
             ])];
         }
 

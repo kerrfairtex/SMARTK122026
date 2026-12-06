@@ -82,6 +82,36 @@ final class Enrollment
     }
 
     /**
+     * Applications received per week or month, oldest first, the last
+     * $count periods including the current one (zero-filled).
+     *
+     * @param 'week'|'month' $unit
+     * @return list<array{start:string, n:int}>
+     */
+    public function trend(string $unit, int $count): array
+    {
+        if (!in_array($unit, ['week', 'month'], true) || $count < 1) {
+            throw new RuntimeException('Invalid trend range.');
+        }
+
+        $rows = $this->rows(
+            "SELECT to_char(b.start, 'YYYY-MM-DD') AS start, count(e.id) AS n
+            FROM generate_series(
+                date_trunc($1, now()::timestamp) - ($2::int - 1) * ('1 ' || $1)::interval,
+                date_trunc($1, now()::timestamp),
+                ('1 ' || $1)::interval
+            ) AS b(start)
+            LEFT JOIN enrollment_applications e
+                ON e.created_at >= b.start AND e.created_at < b.start + ('1 ' || $1)::interval
+            GROUP BY b.start
+            ORDER BY b.start",
+            [$unit, $count]
+        );
+
+        return array_map(static fn (array $row): array => ['start' => (string) $row['start'], 'n' => (int) $row['n']], $rows);
+    }
+
+    /**
      * @return array<string,mixed>|null
      */
     public function find(int $id): ?array

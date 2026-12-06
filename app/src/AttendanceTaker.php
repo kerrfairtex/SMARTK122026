@@ -68,7 +68,7 @@ final class AttendanceTaker
         }
 
         if ($this->usesRotatingDays($schoolId)) {
-            return 'This school uses rotating schedule days. Please take attendance in the current system.';
+            return 'This school uses rotating schedule days, which SmartCampus does not support yet. Please contact the SmartCampus project team.';
         }
 
         $quarter = $this->quarter($schoolId, $date);

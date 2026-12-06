@@ -72,7 +72,7 @@ $range = static fn ($start, $end): string => $start ? Format::date((string) $sta
 
 <?php if ($periods === []) : ?>
     <div class="panel empty">
-        <p>No school year is set up for <?= $syear ?> yet. Please create it in the current system (School Setup → Marking Periods).</p>
+        <p>No school year is set up for <?= $syear ?> yet. Please ask the SmartCampus project team to add it.</p>
     </div>
 <?php else : ?>
     <div class="table-scroll" role="region" aria-label="Marking periods" tabindex="0">

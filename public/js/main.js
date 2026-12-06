@@ -48,15 +48,14 @@
     }
     function applyA11y(s) {
         root.classList.toggle('a11y-hc', s.hc);
-        root.classList.toggle('a11y-dyslexic', s.dys);
+        // The dyslexia font option was removed; clear it for anyone who had it on.
+        root.classList.remove('a11y-dyslexic');
         root.classList.toggle('a11y-large', s.large);
         // Per spec Part 2: a11y toggles gate the animated tier (reduce-motion friendly)
-        if (s.hc || s.dys) applyTier('css-only');
+        if (s.hc) applyTier('css-only');
         var btnHc = document.getElementById('a11yHc');
-        var btnDys = document.getElementById('a11yDys');
         var btnLarge = document.getElementById('a11yLarge');
         if (btnHc) btnHc.setAttribute('aria-pressed', s.hc ? 'true' : 'false');
-        if (btnDys) btnDys.setAttribute('aria-pressed', s.dys ? 'true' : 'false');
         if (btnLarge) btnLarge.setAttribute('aria-pressed', s.large ? 'true' : 'false');
     }
     function toggleA11y(key) {
@@ -65,8 +64,8 @@
         writeA11y(s);
         applyA11y(s);
     }
-    ['a11yHc', 'a11yDys', 'a11yLarge'].forEach(function (id, i) {
-        var k = ['hc', 'dys', 'large'][i];
+    ['a11yHc', 'a11yLarge'].forEach(function (id, i) {
+        var k = ['hc', 'large'][i];
         var b = document.getElementById(id);
         if (b) b.addEventListener('click', function () { toggleA11y(k); });
     });

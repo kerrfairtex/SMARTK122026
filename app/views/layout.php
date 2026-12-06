@@ -22,7 +22,7 @@ use SmartCampus\App\View;
 <header class="topbar">
     <a class="brand" href="./?page=home">
         <img src="/app/assets/logo.jpg" width="36" height="36" alt="">
-        <span>SmartCampus K12</span>
+        <span>SmartCampus K-12</span>
     </a>
     <div class="account">
         <span class="muted small"><?= View::e($user['first_name']) ?> · <?= View::e(Roles::label($user['role'])) ?></span>

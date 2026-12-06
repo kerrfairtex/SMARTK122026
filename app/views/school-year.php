@@ -75,10 +75,10 @@ $range = static fn ($start, $end): string => $start ? Format::date((string) $sta
         <p>No school year is set up for <?= $syear ?> yet. Please ask the SmartCampus project team to add it.</p>
     </div>
 <?php else : ?>
-    <div class="table-scroll" role="region" aria-label="Marking periods" tabindex="0">
+    <div class="table-scroll" role="region" aria-label="School year and quarters" tabindex="0">
         <table class="table">
             <thead>
-                <tr><th scope="col">Period</th><th scope="col">Dates</th><th scope="col">Grade posting</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+                <tr><th scope="col">Term</th><th scope="col">Dates</th><th scope="col">Grade posting</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
             </thead>
             <tbody>
                 <?php foreach ($periods as $row) : ?>

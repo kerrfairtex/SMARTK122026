@@ -114,7 +114,7 @@ final class GradePages
             $deleted = $this->gradebook->deleteActivity($class, (int) $quarter['id'], TeacherPages::intParam($post, 'id') ?? 0);
             $session['flash'] = $deleted
                 ? ['type' => 'ok', 'text' => 'Activity and its scores deleted.']
-                : ['type' => 'error', 'text' => 'That activity could not be deleted. Activities shared by all sections are changed in the current system.'];
+                : ['type' => 'error', 'text' => 'That activity could not be deleted. Activities shared by all sections cannot be deleted here.'];
 
             return ['redirect' => TeacherPages::url('enter-grades', $here)];
         } elseif ($action === 'post') {

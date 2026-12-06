@@ -1540,23 +1540,18 @@ img[width], img[height] {
             <span class="top-nav__burger-icon">☰</span>
         </label>
 
-        <button class="a11y-bar__btn" id="searchLaunch" type="button" aria-label="Open search (/)">Search /</button>
+        <button class="a11y-bar__btn" id="searchLaunch" type="button" aria-label="Search this page">Search</button>
 
         <div class="top-nav__links">
-            <a class="top-nav__link" href="#glance">At a Glance</a>
-            <a class="top-nav__link" href="#community">Community</a>
             <a class="top-nav__link" href="#about">About</a>
-            <a class="top-nav__link" href="#academics">Academics</a>
-            <a class="top-nav__link" href="#admissions">Admissions</a>
+            <a class="top-nav__link" href="#admissions">Enrollment</a>
             <a class="top-nav__link" href="#news">News</a>
-            <a class="top-nav__link" href="#features">Features</a>
             <a class="top-nav__link" href="#contact">Contact</a>
+            <a class="top-nav__link" href="/app/">Sign in</a>
 
             <span class="a11y-bar__label">Accessibility</span>
             <button class="a11y-bar__btn" id="a11yHc" type="button" aria-pressed="false">High contrast</button>
-            <button class="a11y-bar__btn" id="a11yDys" type="button" aria-pressed="false">Dyslexia-friendly font</button>
             <button class="a11y-bar__btn" id="a11yLarge" type="button" aria-pressed="false">Larger text</button>
-            <span class="a11y-bar__conn" id="connBadge" data-state="online"><span class="dot"></span>Online</span>
         </div>
     </nav>
 
@@ -1581,21 +1576,6 @@ img[width], img[height] {
                     <div class="orbit orbit-1-delayed"></div>
                     <div class="orbit orbit-2-delayed"></div>
                     <div class="orbit-ring" aria-hidden="true"></div>
-                    <a href="#glance" class="satellite satellite-1" aria-label="Schedule / Calendar" title="School Calendar">
-                        <img src="assets/images/icons/calendar.png" alt="Calendar" loading="lazy">
-                    </a>
-                    <a href="#academics" class="satellite satellite-2" aria-label="Grades / Data" title="Academic Programs">
-                        <img src="assets/images/icons/chart_icon.png" alt="Grades" loading="lazy">
-                    </a>
-                    <a href="#features" class="satellite satellite-3" aria-label="Library / Reading" title="Library Services">
-                        <img src="assets/images/icons/help.png" alt="Library" loading="lazy">
-                    </a>
-                    <a href="#admissions" class="satellite satellite-4" aria-label="Enrollment / Forms" title="Enrollment Status">
-                        <img src="assets/images/icons/info.png" alt="Enrollment" loading="lazy">
-                    </a>
-                    <a href="#contact" class="satellite satellite-5" aria-label="Contact / Communication" title="Contact School">
-                        <img src="assets/images/icons/back.png" alt="Contact" loading="lazy">
-                    </a>
                 </div>
             </div>
             <div class="hero__content reveal">
@@ -1605,10 +1585,9 @@ img[width], img[height] {
                 <p class="hero__location">Barangay Batu-Batu, Poblacion &middot; Panglima Sugala &middot; Tawi-Tawi</p>
                 <p class="hero__credibility">A public K-12 school serving the Batu-Batu community since its conversion to a national high school in 1982 (Batas Pambansa Blg. 290).</p>
                 <div class="hero__actions">
-                    <a href="#about" class="btn btn--primary">Discover Our School</a>
-                    <a href="#enroll-form" class="btn btn--ghost">Start Enrollment</a>
-                    <a href="#admissions" class="btn btn--ghost">Check Application Status</a>
-                    <a href="#contact" class="btn btn--ghost">Contact</a>
+                    <a href="#enroll-form" class="btn btn--primary">Enroll Now</a>
+                    <a href="/enroll_status.php" class="btn btn--ghost">Check Application Status</a>
+                    <a href="/app/" class="btn btn--ghost">Sign in</a>
                 </div>
             </div>
         </section>
@@ -1895,7 +1874,6 @@ img[width], img[height] {
                     <div class="grade"><p class="grade__level">Grade 11</p></div>
                     <div class="grade"><p class="grade__level">Grade 12</p></div>
                 </div>
-                <p class="form-note" style="margin-top: var(--space-3);">Actual grade-level availability and track/strand offerings are configured from the SmartCampus dashboard rather than hardcoded here. School-configured (pending confirmation from the school registrar).</p>
             </div>
         </section>
 
@@ -2084,7 +2062,7 @@ img[width], img[height] {
         <section id="features" class="surface-tide reveal">
             <div class="container">
                 <h2 class="section-title">SmartCampus K-12</h2>
-                <p class="section-subtitle">Digital school services for students, teachers, parents, and administrators</p>
+                <p class="section-subtitle">Students, teachers and school staff sign in here to see grades, attendance, schedules and announcements.</p>
                 <div class="module-grid">
                     <div class="module"><div class="module__dot"></div><div class="module__icon">&#128203;</div><p class="module__name">Student Information</p></div>
                     <div class="module"><div class="module__dot"></div><div class="module__icon">&#128221;</div><p class="module__name">Enrollment</p></div>
@@ -2092,8 +2070,6 @@ img[width], img[height] {
                     <div class="module"><div class="module__dot"></div><div class="module__icon">&#128202;</div><p class="module__name">Grades</p></div>
                     <div class="module"><div class="module__dot"></div><div class="module__icon">&#128197;</div><p class="module__name">Class Schedules</p></div>
                     <div class="module"><div class="module__dot"></div><div class="module__icon">&#128226;</div><p class="module__name">Announcements</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128214;</div><p class="module__name">Library</p></div>
-                    <div class="module"><div class="module__dot"></div><div class="module__icon">&#128106;</div><p class="module__name">Parent Communication</p></div>
                 </div>
                 <p style="text-align: center; margin-top: var(--space-4);">
                     <a href="/app/" class="btn btn--primary">Sign in to SmartCampus</a>
@@ -2106,57 +2082,6 @@ img[width], img[height] {
 
         <!-- ============================================================
              CONTACT (Part 3 §8)
-        <!-- ============================================================
-             RESPONSIVE DESIGN (Part 3 — info + cards + carousel)
-             ============================================================ -->
-        <section id="responsive-design" class="reveal surface-tide">
-            <div class="container">
-                <h2 class="section-title">Responsive Design</h2>
-                <p class="section-subtitle">This landing page uses fluid grids, relative units, and media queries to adapt to any screen size or device.</p>
-
-                <div class="about-card">
-                    <p class="about-card__heading">Related Terms</p>
-                    <p class="about-card__body">
-                        <strong>Adaptive design</strong> uses fixed breakpoints (distinct layouts for phone/tablet/desktop) rather than continuous fluid scaling.<br>
-                        <strong>Mobile-first design</strong> builds the mobile layout first, then progressively enhances for larger screens.<br>
-                        <strong>Fluid/liquid layout</strong> uses percentage, <code>fr</code>, or <code>vw</code> units instead of fixed pixels.<br>
-                        In practice, <strong>responsive</strong> is the umbrella term — implemented here with CSS Grid / Flexbox, <code>clamp()</code> for fluid typography, and container queries where applicable.
-                    </p>
-                </div>
-
-                <div class="about-card">
-                    <p class="about-card__heading">How This Page Responds</p>
-                    <ul style="list-style: none; padding-left: 0; line-height: 1.8;">
-                        <li>• <strong>Desktop (&gt;1024px):</strong> full navigation bar, multi-column photo strips, expanded hero with full seal.</li>
-                        <li>• <strong>Tablet (720px–1024px):</strong> compressed hero height (<code>max-height: 800px</code>), single-column grids begin stacking.</li>
-                        <li>• <strong>Mobile (&lt;720px):</strong> hamburger toggle for nav, hero seal scales via <code>clamp()</code>, form fields constrain to 245px width, no horizontal overflow.</li>
-                    </ul>
-                </div>
-
-                <div class="slide-carousel" aria-label="School news and updates">
-                    <div class="slide-track" id="slideTrack">
-                        <div class="slide-card"><h4>School Announcements</h4><p>New policies, schedules, principal announcements.</p></div>
-                        <div class="slide-card"><h4>Enrollment</h4><p>Dates, requirements, registration, status updates.</p></div>
-                        <div class="slide-card"><h4>Uniform & Dress</h4><p>New design, PE uniform, prescribed attire rules.</p></div>
-                        <div class="slide-card"><h4>Academic</h4><p>Exams, grading, class schedules, recognition.</p></div>
-                        <div class="slide-card"><h4>Sports</h4><p>Intramurals, Palaro, basketball, athletics.</p></div>
-                        <div class="slide-card"><h4>Student Activities</h4><p>Clubs, organizations, school contests.</p></div>
-                        <div class="slide-card"><h4>DepEd / BARMM</h4><p>Orders, calendar, education programs.</p></div>
-                        <div class="slide-card"><h4>Events</h4><p>Foundation Day, Buwan ng Wika, graduation.</p></div>
-                        <div class="slide-card"><h4>Community</h4><p>Barangay activities, disaster notices.</p></div>
-                        <div class="slide-card"><h4>Facilities</h4><p>New buildings, labs, equipment, repairs.</p></div>
-                        <div class="slide-card"><h4>Achievements</h4><p>Awards, competition results, certifications.</p></div>
-                        <div class="slide-card"><h4>Notices</h4><p>Suspensions, weather, emergency updates.</p></div>
-                    </div>
-                    <div class="slide-nav">
-                        <button class="slide-prev" aria-label="Previous">‹</button>
-                        <span class="slide-indicator">1 / 3 groups</span>
-                        <button class="slide-next" aria-label="Next">›</button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
 
              <!-- Routing table preserved as-is per spec (no decoration).
              ============================================================ -->
@@ -2231,28 +2156,6 @@ img[width], img[height] {
                 <p class="about-card__body"><strong>Academic and Technical Programs:</strong> Beyond the standard DepEd curriculum for Junior and Senior High School, the institution plays a critical vocational role in the province. It serves as an accredited TESDA training center, offering specialized technical-vocational courses to improve local livelihood skills.</p>
                 <p class="about-card__body"><strong>Cultural and Regional Identity:</strong> Batu-Batu National High School is culturally embedded in the unique traditions of the Muslim Filipino communities in Tawi-Tawi. Its students frequently participate in municipal and provincial events, showcasing traditional dances and customs like the dulang (a royal-style feast).</p>
             </div>
-<div class="slide-carousel" aria-label="School news and updates">
-                <div class="slide-track" id="slideTrack">
-                    <div class="slide-card"><h4>School Announcements</h4><p>New policies, schedules, principal announcements.</p></div>
-                    <div class="slide-card"><h4>Enrollment</h4><p>Dates, requirements, registration, status updates.</p></div>
-                    <div class="slide-card"><h4>Uniform & Dress</h4><p>New design, PE uniform, prescribed attire rules.</p></div>
-                    <div class="slide-card"><h4>Academic</h4><p>Exams, grading, class schedules, recognition.</p></div>
-                    <div class="slide-card"><h4>Sports</h4><p>Intramurals, Palaro, basketball, athletics.</p></div>
-                    <div class="slide-card"><h4>Student Activities</h4><p>Clubs, organizations, school contests.</p></div>
-                    <div class="slide-card"><h4>DepEd / BARMM</h4><p>Orders, calendar, education programs.</p></div>
-                    <div class="slide-card"><h4>Events</h4><p>Foundation Day, Buwan ng Wika, graduation.</p></div>
-                    <div class="slide-card"><h4>Community</h4><p>Barangay activities, disaster notices.</p></div>
-                    <div class="slide-card"><h4>Facilities</h4><p>New buildings, labs, equipment, repairs.</p></div>
-                    <div class="slide-card"><h4>Achievements</h4><p>Awards, competition results, certifications.</p></div>
-                    <div class="slide-card"><h4>Notices</h4><p>Suspensions, weather, emergency updates.</p></div>
-                </div>
-                <div class="slide-nav">
-                    <button class="slide-prev" aria-label="Previous">‹</button>
-                    <span class="slide-indicator">1 / 3 groups</span>
-                    <button class="slide-next" aria-label="Next">›</button>
-                </div>
-            </div>
-
         </div>
     </section>
 
@@ -2267,7 +2170,7 @@ img[width], img[height] {
                 </div>
                 <div class="footer-col">
                     <h4>SmartCampus K-12</h4>
-                    <p>Digital school services: enrollment, attendance, grades, schedules, announcements, library, parent communication.</p>
+                    <p>Online enrollment, attendance, grades, class schedules and announcements.</p>
                 </div>
                 <div class="footer-col">
                     <h4>SmartCampus Project Team</h4>
@@ -2334,30 +2237,6 @@ img[width], img[height] {
             }
         });
     }
-</script>
-
-<script>
-(function(){
-  var track = document.querySelector('.slide-track');
-  var cards = document.querySelectorAll('.slide-card');
-  var prevBtn = document.querySelector('.slide-prev');
-  var nextBtn = document.querySelector('.slide-next');
-  var indicator = document.querySelector('.slide-indicator');
-  var current = 0;
-  var visible = window.innerWidth > 860 ? 3 : (window.innerWidth > 480 ? 2 : 1);
-  function update() {
-    var max = Math.max(0, Math.ceil(cards.length / visible) - 1);
-    current = Math.min(Math.max(current, 0), max);
-    track.style.transform = 'translateX(-' + (current * 100 / Math.ceil(cards.length / Math.max(1, visible))) + '%)';
-    if (indicator) indicator.textContent = (current + 1) + ' / ' + (max + 1) + ' groups';
-  }
-  if (prevBtn && nextBtn) {
-    prevBtn.addEventListener('click', function(){ current -= 1; if (current < 0) current = 0; update(); });
-    nextBtn.addEventListener('click', function(){ current += 1; var max = Math.ceil(cards.length / visible) - 1; if (current > max) current = max; update(); });
-  }
-  window.addEventListener('resize', function(){ visible = window.innerWidth > 860 ? 3 : (window.innerWidth > 480 ? 2 : 1); update(); });
-  update();
-})();
 </script>
 
 <script>

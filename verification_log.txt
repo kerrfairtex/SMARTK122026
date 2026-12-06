@@ -1,1 +1,0 @@
-{"test": "Starting SmartCampus enrollment API verification..."}

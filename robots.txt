@@ -13,7 +13,6 @@ Disallow: /Modules.php
 Disallow: /login.php
 Disallow: /index.php
 Disallow: /enroll_api.php
-Disallow: /modules_api.php
 Disallow: /about_edit.php
 Disallow: /about_content_api.php
 Disallow: /contact_api.php

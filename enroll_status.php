@@ -62,9 +62,16 @@ if ($ref !== '') {
     }
 }
 
-// Map status for display
+// Map status for display. The tone picks colour + icon so a rejection
+// never looks like good news; the word itself always carries the meaning.
 $displayStatus = '';
+$statusTone = 'pending';
 if ($statusResult) {
+    $statusTone = match ($statusResult['status']) {
+        'approved', 'enrolled' => 'good',
+        'rejected' => 'bad',
+        default => 'pending',
+    };
     switch ($statusResult['status']) {
         case 'submitted': $displayStatus = 'Submitted'; break;
         case 'under_review': $displayStatus = 'Under Review'; break;
@@ -100,7 +107,12 @@ if ($statusResult) {
     .btn-primary:hover { opacity: 0.9; }
     .status-display { background: var(--ink-deep); border-radius: var(--radius-2); padding: var(--space-4); margin-top: var(--space-4); }
     .status-label { font-size: 0.85rem; color: var(--foam); text-transform: uppercase; letter-spacing: 0.05em; }
-    .status-value { font-size: 1.25rem; font-weight: 700; color: var(--sun-gold); margin-top: var(--space-1); }
+    .status-value { font-size: 1.125rem; color: var(--sand); margin-top: var(--space-1); }
+    .status-value--ref { font-family: var(--font-utility); }
+    .status-badge { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 1.25rem; font-weight: 700; margin-top: var(--space-1); }
+    .status-badge--good { color: var(--sun-gold); }
+    .status-badge--bad { color: var(--reef-coral); }
+    .status-badge--pending { color: var(--sand); }
     .error { color: var(--reef-coral); margin-top: var(--space-3); }
     .back-link { display: inline-block; margin-top: var(--space-4); color: var(--foam); text-decoration: none; }
     .back-link:hover { color: var(--sun-gold); }
@@ -124,9 +136,12 @@ if ($statusResult) {
       <?php if ($statusResult): ?>
         <div class="status-display">
           <div class="status-label">Reference</div>
-          <div class="status-value"><?= htmlspecialchars($statusResult['ref']) ?></div>
+          <div class="status-value status-value--ref"><?= htmlspecialchars($statusResult['ref']) ?></div>
           <div class="status-label" style="margin-top: var(--space-3);">Status</div>
-          <div class="status-value"><?= htmlspecialchars($displayStatus) ?></div>
+          <div class="status-badge status-badge--<?= $statusTone ?>">
+            <span aria-hidden="true"><?= ['good' => '&#10003;', 'bad' => '&#10005;', 'pending' => '&#9719;'][$statusTone] ?></span>
+            <?= htmlspecialchars($displayStatus) ?>
+          </div>
           <div class="status-label" style="margin-top: var(--space-3);">Submitted</div>
           <div class="status-value"><?= htmlspecialchars(date('F j, Y', strtotime($statusResult['created_at']))) ?></div>
         </div>

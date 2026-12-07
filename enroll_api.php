@@ -21,6 +21,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/public_bootstrap.php';
 require_once __DIR__ . '/ProgramFunctions/SmartCampusSms.fnc.php';
 require_once __DIR__ . '/app/src/Http.php';
+require_once __DIR__ . '/app/src/Session.php';
 
 // Error handling — never display errors to applicants
 error_reporting(E_ALL);
@@ -617,10 +618,12 @@ function handleRequest() {
         $cookieParams = [
             'lifetime' => 7200,
             'path' => '/',
-            'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+            // Render ends HTTPS at its proxy, so PHP alone sees plain HTTP.
+            'secure' => \SmartCampus\App\Session::isHttps($_SERVER),
             'httponly' => true,
             'samesite' => 'Lax'
         ];
+        ini_set('session.use_strict_mode', '1');
         session_set_cookie_params($cookieParams);
         session_start();
     }
@@ -636,6 +639,8 @@ function handleRequest() {
         switch ($action) {
             case 'config':
                 $result = getEnrollmentConfiguration();
+                // The form reads its CSRF token from here before submitting.
+                $result['csrf_token'] = $_SESSION['csrf_token'];
                 http_response_code(200);
                 echo json_encode($result);
                 break;
@@ -676,12 +681,11 @@ function handleRequest() {
                     exit(0);
                 }
 
-                // CSRF: validate token if provided in JSON body
-                if (isset($input_data['csrf_token'])) {
-                    if (empty($_SESSION['csrf_token']) ||
-                        !hash_equals($_SESSION['csrf_token'], $input_data['csrf_token'])) {
-                        throw new Exception('Invalid CSRF token');
-                    }
+                // CSRF: the token from action=config is required.
+                $token = $input_data['csrf_token'] ?? '';
+                if (!is_string($token) || $token === '' ||
+                    !hash_equals($_SESSION['csrf_token'], $token)) {
+                    throw new Exception('Your session expired. Please reload the page and submit again.', 403);
                 }
 
                 $result = handleEnrollmentSubmission($input_data);

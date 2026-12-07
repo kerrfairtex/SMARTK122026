@@ -154,10 +154,23 @@
             if (result) result.innerHTML = '<p class="form-note" role="status">Submitting your application&hellip;</p>';
             var data = {};
             new FormData(wizardForm).forEach(function (v, k) { data[k] = v; });
-            fetch('enroll_api.php?action=submit', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
+            function resetSubmit() {
+                if (!submitBtn) return;
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('btn--loading');
+                submitBtn.textContent = 'Submit Application';
+            }
+            // The API requires the session's CSRF token, handed out by action=config.
+            fetch('enroll_api.php?action=config', { cache: 'no-store', credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (config) {
+                data.csrf_token = config.csrf_token || '';
+                return fetch('enroll_api.php?action=submit', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
             })
             .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
             .then(function (res) {
@@ -174,12 +187,9 @@
                         '<a href="' + statusUrl + '" class="btn btn--primary submission-success__link">Check Application Status</a>' +
                         '</div>';
                     // Re-enable submit for another application
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                        submitBtn.classList.remove('btn--loading');
-                        submitBtn.textContent = 'Submit Application';
-                    }
+                    resetSubmit();
                 } else {
+                    resetSubmit();
                     // Build error state with actionable message
                     var errorMsg = res.j.error || res.j.message || 'Submission failed. Please try again.';
                     var errorDetail = '';
@@ -187,16 +197,18 @@
                         errorDetail = '<p class="submission-error__detail">Please review the highlighted information and try again.</p>';
                     } else if (res.j.error && (res.j.error.includes('not currently open') || res.j.error.includes('closed'))) {
                         errorDetail = '<p class="submission-error__detail">Enrollment is currently closed. Please contact the school for assistance.</p>';
-                    } else if (res.j.error && res.j.error.includes('rate limit')) {
+                    } else if (res.j.error && res.j.error.toLowerCase().includes('rate limit')) {
                         errorDetail = '<p class="submission-error__detail">Too many attempts. Please wait a moment and try again.</p>';
                     }
                     result.innerHTML = '<div class="submission-error" role="alert">' +
                         '<div class="submission-error__icon" aria-hidden="true">&#10007;</div>' +
                         '<h3 class="submission-error__title">We could not submit your application</h3>' +
-                        '<p class="submission-error__message">' + errorMsg + '</p>' +
+                        '<p class="submission-error__message"></p>' +
                         errorDetail +
                         '<p class="submission-error__help">Your information has been preserved. Please correct the highlighted fields and try again.</p>' +
                         '</div>';
+                    // Plain text: the message comes from the server.
+                    result.querySelector('.submission-error__message').textContent = errorMsg;
                 }
             })
             .catch(function () {
@@ -207,7 +219,7 @@
                     '<p class="submission-error__help">Please try again. If the problem persists, you may submit physically at the school.</p>' +
                     '</div>';
                 // Re-enable submit button on network error so user can retry
-                if (submitBtn) submitBtn.disabled = false;
+                resetSubmit();
             });
         });
 

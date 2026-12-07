@@ -1,6 +1,6 @@
 <?php
 /**
- * Migrations 016-017 against a table shaped like the live one: approving
+ * Migrations 016-018 against a table shaped like the live one: approving
  * works once the missing columns are added, and text the old public form
  * HTML-escaped is decoded exactly once, however often migrations run.
  *
@@ -143,6 +143,36 @@ final class EnrollmentLiveSchemaTest extends TestCase
 
         self::$db->exec("INSERT INTO enrollment_applications (ref, parent_contact) VALUES ('BB-0206', 'none')");
         $this->assertSame('submitted', self::$db->query("SELECT status FROM enrollment_applications WHERE ref = 'BB-0206'")->fetchColumn());
+    }
+
+    /**
+     * @depends testApproveWorksAndEscapedTextIsDecodedOnce
+     */
+    public function testEscapedUsernamesAreRenamedOnce(): void
+    {
+        // 9001 "mobrien" exists from the first test, so 9002 gets "mobrien1".
+        self::$db->exec("INSERT INTO students (student_id, first_name, last_name, username) VALUES
+            (9002, 'Ma''an', 'O''Brien', 'mo039brien'),
+            (9003, 'Jo', 'O''Brien', 'jo039brien'),
+            (9004, 'Carlo', 'Dela Cruz', 'cdelacruz039'),
+            (9005, 'Jo', 'O''Reilly', 'jo039reilly')");
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, status, student_id) VALUES
+            ('BB-0302', 'Ma''an', 'enrolled', 9002), ('BB-0304', 'Carlo', 'enrolled', 9004),
+            ('BB-0305', 'Jo', 'enrolled', 9005)");
+
+        self::$db->exec(self::migration('018'));
+        self::$db->exec("UPDATE students SET username = 'jo039reilly' WHERE student_id = 9005");
+        self::$db->exec(self::migration('018'));
+
+        $this->assertSame(
+            ['mobrien', 'mobrien1', 'jo039brien', 'cdelacruz039', 'jo039reilly'],
+            self::$db->query('SELECT username FROM students WHERE student_id BETWEEN 9001 AND 9005 ORDER BY student_id')->fetchAll(PDO::FETCH_COLUMN),
+            'not linked to an application (9003) or no apostrophe (9004): unchanged; second run does nothing'
+        );
+        $this->assertSame(
+            [[9002, 'mo039brien', 'mobrien1'], [9005, 'jo039reilly', 'joreilly']],
+            self::$db->query('SELECT student_id, old_username, new_username FROM username_renames ORDER BY student_id')->fetchAll(PDO::FETCH_NUM)
+        );
     }
 
     private function page(Enrollment $enrollment, int $id): string

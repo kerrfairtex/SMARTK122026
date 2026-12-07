@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 016 against a table shaped like the live one: approving
+ * Migrations 016-017 against a table shaped like the live one: approving
  * works once the missing columns are added, and text the old public form
  * HTML-escaped is decoded exactly once, however often migrations run.
  *
@@ -20,10 +20,11 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SmartCampus\App\Db;
 use SmartCampus\App\Enrollment;
+use SmartCampus\App\View;
 
-final class EnrollmentMigration016Test extends TestCase
+final class EnrollmentLiveSchemaTest extends TestCase
 {
-    private const SCHEMA = 'smartcampus_m016_test';
+    private const SCHEMA = 'smartcampus_live_schema_test';
 
     private static ?PDO $db = null;
     private static ?Connection $conn = null;
@@ -113,6 +114,40 @@ final class EnrollmentMigration016Test extends TestCase
         self::$db->exec("UPDATE enrollment_applications SET address = 'Lot &amp; Block' WHERE ref = 'BB-0102'");
         self::$db->exec(self::migration('016'));
         $this->assertSame('Lot &amp; Block', self::$db->query("SELECT address FROM enrollment_applications WHERE ref = 'BB-0102'")->fetchColumn());
+    }
+
+    /**
+     * @depends testApproveWorksAndEscapedTextIsDecodedOnce
+     */
+    public function testOldStatusSpellingsGetTheirButtonsBack(): void
+    {
+        self::$db->exec("ALTER TABLE enrollment_applications ALTER COLUMN status SET DEFAULT 'Submitted'");
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, parent_contact) VALUES ('BB-0201', 'Ana', 'Reyes', 'none')");
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, parent_contact, status)
+            VALUES ('BB-0202', 'Cy', 'Lim', 'none', 'Under Review'), ('BB-0203', 'Di', 'Go', 'none', 'Approved'),
+                   ('BB-0204', 'Ed', 'Uy', 'none', 'Pending'), ('BB-0205', 'Fe', 'Sy', 'none', NULL)");
+        $id = (int) self::$db->query("SELECT id FROM enrollment_applications WHERE ref = 'BB-0201'")->fetchColumn();
+        $enrollment = new Enrollment(self::$conn);
+
+        $this->assertStringNotContainsString('value="approve"', $this->page($enrollment, $id), 'no button before 017');
+
+        self::$db->exec(self::migration('017'));
+        self::$db->exec(self::migration('017'));
+
+        $this->assertSame(
+            ['submitted', 'under_review', 'approved', 'submitted', 'submitted'],
+            self::$db->query("SELECT status FROM enrollment_applications WHERE ref LIKE 'BB-02%' ORDER BY ref")->fetchAll(PDO::FETCH_COLUMN)
+        );
+        $this->assertStringContainsString('value="approve"', $this->page($enrollment, $id));
+        $this->assertSame('skipped', $enrollment->decide($id, true));
+
+        self::$db->exec("INSERT INTO enrollment_applications (ref, parent_contact) VALUES ('BB-0206', 'none')");
+        $this->assertSame('submitted', self::$db->query("SELECT status FROM enrollment_applications WHERE ref = 'BB-0206'")->fetchColumn());
+    }
+
+    private function page(Enrollment $enrollment, int $id): string
+    {
+        return View::render('enrollment-application', ['application' => $enrollment->find($id), 'csrf' => 'x']);
     }
 
     private static function migration(string $number): string

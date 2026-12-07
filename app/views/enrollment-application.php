@@ -72,8 +72,10 @@ $sections = [
         </form>
     <?php elseif (!empty($a['student_id'])) : ?>
         <p>Enrolled. <a href="<?= View::e(TeacherPages::url('students', ['id' => $a['student_id']])) ?>">Open the learner record →</a></p>
-    <?php else : ?>
+    <?php elseif ($status === 'rejected') : ?>
         <p class="muted">This application was rejected.</p>
+    <?php else : ?>
+        <p class="muted">This application's status ("<?= View::e($status) ?>") isn't one the app can act on. Ask your administrator to check it.</p>
     <?php endif; ?>
 </div>
 

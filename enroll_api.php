@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/public_bootstrap.php';
 require_once __DIR__ . '/ProgramFunctions/SmartCampusSms.fnc.php';
+require_once __DIR__ . '/app/src/Http.php';
 
 // Error handling — never display errors to applicants
 error_reporting(E_ALL);
@@ -98,8 +99,10 @@ function sanitizeInput($data, $type = 'string') {
     }
 
     switch ($type) {
+        // Text is stored as typed; every page escapes it when it shows it.
+        // (Escaping here stored "O'Brien" as "O&#039;Brien".)
         case 'string':
-            return trim(htmlspecialchars((string)$data, ENT_QUOTES, 'UTF-8'));
+            return trim((string)$data);
 
         case 'int':
             $sanitized = (int) $data;
@@ -163,7 +166,7 @@ function sanitizeInput($data, $type = 'string') {
             if (strlen($sanitized) < 1 || strlen($sanitized) > 100) {
                 throw new Exception("Last grade completed must be 1-100 characters.");
             }
-            return htmlspecialchars($sanitized, ENT_QUOTES, 'UTF-8');
+            return $sanitized;
 
         case 'boolean':
             $sanitized = filter_var($data, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
@@ -173,7 +176,7 @@ function sanitizeInput($data, $type = 'string') {
             return $sanitized;
 
         case 'text':
-            return htmlspecialchars(trim((string)$data), ENT_QUOTES, 'UTF-8');
+            return trim((string)$data);
 
         case 'school_year':
             $sanitized = trim((string)$data);
@@ -509,21 +512,61 @@ function getApplicationStatus($ref) {
 
 
 // ---------------------------------------------------------------------------
-// Rate limiting (in-memory per IP per hour)
+// Rate limiting: saved applications per client IP per hour
 // ---------------------------------------------------------------------------
 
-$__submission_counts = [];
+const ENROLL_RATE_LIMIT = 10;
 
-function checkRateLimit($ip) {
-    global $__submission_counts;
-    $key = $ip . ':' . date('Y-m-d:H');
-    if (!isset($__submission_counts[$key])) {
-        $__submission_counts[$key] = 0;
+/**
+ * Counter file for this IP and hour. Kept on disk because PHP forgets
+ * variables between requests. Only a hash of the IP is stored.
+ */
+function rateLimitFile(string $ip): string {
+    $dir = sys_get_temp_dir() . '/smartcampus-enroll-rate';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0700, true);
     }
-    if ($__submission_counts[$key] >= 10) {
-        throw new Exception("Rate limit exceeded. Please try again later.");
+    return $dir . '/' . hash('sha256', $ip . '|' . date('Y-m-d H'));
+}
+
+function rateLimitCount(string $ip): int {
+    $count = @file_get_contents(rateLimitFile($ip));
+    return $count === false ? 0 : (int) $count;
+}
+
+/**
+ * Refuse a submission once this IP has saved ENROLL_RATE_LIMIT
+ * applications this hour. Failed attempts don't count, so a parent fixing
+ * mistakes (or families sharing a mobile carrier's IP) isn't locked out.
+ */
+function checkRateLimit(string $ip): void {
+    if (rateLimitCount($ip) >= ENROLL_RATE_LIMIT) {
+        throw new Exception('Rate limit exceeded. Please try again later.', 429);
     }
-    $__submission_counts[$key]++;
+}
+
+function recordSubmission(string $ip): void {
+    $file = rateLimitFile($ip);
+    $handle = @fopen($file, 'c+');
+    if ($handle === false) {
+        // Never block applicants because the counter can't be written.
+        error_log('Enrollment API: rate limit counter not writable');
+        return;
+    }
+    flock($handle, LOCK_EX);
+    $count = (int) stream_get_contents($handle);
+    ftruncate($handle, 0);
+    rewind($handle);
+    fwrite($handle, (string) ($count + 1));
+    flock($handle, LOCK_UN);
+    fclose($handle);
+
+    // Drop counters from earlier hours.
+    foreach (glob(dirname($file) . '/*') ?: [] as $old) {
+        if (@filemtime($old) < time() - 7200) {
+            @unlink($old);
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -608,7 +651,8 @@ function handleRequest() {
 
             case 'submit':
                 // Rate limiting for unauthenticated public endpoint
-                checkRateLimit($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+                $clientIp = \SmartCampus\App\Http::clientIp($_SERVER);
+                checkRateLimit($clientIp);
 
                 // Parse JSON input
                 $raw_input = file_get_contents('php://input');
@@ -641,6 +685,7 @@ function handleRequest() {
                 }
 
                 $result = handleEnrollmentSubmission($input_data);
+                recordSubmission($clientIp);
                 http_response_code($result['success'] ? 201 : 400);
                 echo json_encode($result);
                 break;

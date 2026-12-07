@@ -1,0 +1,124 @@
+<?php
+/**
+ * Migration 016 against a table shaped like the live one: approving
+ * works once the missing columns are added, and text the old public form
+ * HTML-escaped is decoded exactly once, however often migrations run.
+ *
+ * Needs TEST_DB_HOST (and TEST_DB_*) pointing at a disposable test
+ * database, never production. Uses its own schema, dropped at the end.
+ */
+
+declare(strict_types=1);
+
+namespace SmartCampus\App\Tests;
+
+require_once __DIR__ . '/bootstrap.php';
+
+use PDO;
+use PgSql\Connection;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use SmartCampus\App\Db;
+use SmartCampus\App\Enrollment;
+
+final class EnrollmentMigration016Test extends TestCase
+{
+    private const SCHEMA = 'smartcampus_m016_test';
+
+    private static ?PDO $db = null;
+    private static ?Connection $conn = null;
+
+    public static function setUpBeforeClass(): void
+    {
+        $host = getenv('TEST_DB_HOST') ?: '';
+
+        if ($host === '') {
+            self::markTestSkipped('Set TEST_DB_HOST (and TEST_DB_*) to run integration tests against a test database.');
+        }
+
+        putenv('SEMAPHORE_API_KEY=');
+        putenv('SEMAPHORE_API_URL=http://127.0.0.1:9/');
+
+        $settings = [
+            $host,
+            getenv('TEST_DB_PORT') ?: '5432',
+            getenv('TEST_DB_NAME') ?: 'postgres',
+            getenv('TEST_DB_USER') ?: 'postgres',
+            getenv('TEST_DB_PASSWORD') ?: '',
+            getenv('TEST_DB_SSLMODE') ?: 'prefer',
+            self::SCHEMA,
+        ];
+        self::$db = Db::connect(...$settings);
+        self::$db->exec('DROP SCHEMA IF EXISTS ' . self::SCHEMA . ' CASCADE; CREATE SCHEMA ' . self::SCHEMA . ';');
+        self::$db->exec((string) file_get_contents(dirname(__DIR__, 2) . '/rosariosis.sql'));
+
+        foreach (['004', '005', '006', '007', '008'] as $number) {
+            self::$db->exec(self::migration($number));
+        }
+
+        // The live table predates 004 and lacks these columns.
+        self::$db->exec('ALTER TABLE enrollment_applications DROP COLUMN updated_at, DROP COLUMN parent_relationship,
+            DROP COLUMN parent_address, DROP COLUMN prev_school_address, DROP COLUMN prev_sy');
+
+        self::$conn = Db::pgConnect(...$settings);
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        if (self::$db !== null) {
+            self::$conn = null;
+            self::$db->exec('DROP SCHEMA IF EXISTS ' . self::SCHEMA . ' CASCADE');
+            self::$db = null;
+        }
+    }
+
+    public function testApproveWorksAndEscapedTextIsDecodedOnce(): void
+    {
+        self::$db->exec("INSERT INTO students (student_id, first_name, last_name, username)
+            VALUES (9001, 'Ma&#039;an', 'O&#039;Brien', 'mobrien')");
+        self::$db->exec("INSERT INTO enrollment_applications (ref, learner_name, first_name, last_name, address,
+                parent_name, parent_contact, grade_level, status, student_id)
+            VALUES ('BB-0101', 'Ma&#039;an O&#039;Brien', 'Ma&#039;an', 'O&#039;Brien', 'Purok 1 &amp; 2',
+                    'Rosa &quot;Osang&quot; O&#039;Brien', 'none', 'Grade 7', 'enrolled', 9001),
+                   ('BB-0102', 'Ben Cruz', 'Ben', 'Cruz', 'Sitio &lt;3&gt;', 'Lito Cruz', 'none', 'Grade 7', 'submitted', NULL)");
+        $pending = (int) self::$db->query("SELECT id FROM enrollment_applications WHERE ref = 'BB-0102'")->fetchColumn();
+        $enrollment = new Enrollment(self::$conn);
+
+        try {
+            $enrollment->decide($pending, true);
+            $this->fail('Approving should fail on the live-shaped table before 016');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('updated_at', $exception->getMessage());
+        }
+
+        // Twice, as migrate.php re-runs every migration on each start.
+        self::$db->exec(self::migration('016'));
+        self::$db->exec(self::migration('016'));
+
+        $this->assertSame('skipped', $enrollment->decide($pending, true), 'not a mobile number');
+        $this->assertSame('approved', $enrollment->find($pending)['status']);
+
+        $this->assertSame(
+            ["Ma'an O'Brien", "Ma'an", "O'Brien", 'Purok 1 & 2', 'Rosa "Osang" O\'Brien'],
+            array_values(self::$db->query("SELECT learner_name, first_name, last_name, address, parent_name
+                FROM enrollment_applications WHERE ref = 'BB-0101'")->fetch(PDO::FETCH_ASSOC))
+        );
+        $this->assertSame('Sitio <3>', self::$db->query("SELECT address FROM enrollment_applications WHERE ref = 'BB-0102'")->fetchColumn());
+        $this->assertSame(
+            ["Ma'an", "O'Brien", 'mobrien'],
+            array_values(self::$db->query('SELECT first_name, last_name, username FROM students WHERE student_id = 9001')->fetch(PDO::FETCH_ASSOC))
+        );
+
+        // Text typed after the repair ("&amp;" literally) survives later runs.
+        self::$db->exec("UPDATE enrollment_applications SET address = 'Lot &amp; Block' WHERE ref = 'BB-0102'");
+        self::$db->exec(self::migration('016'));
+        $this->assertSame('Lot &amp; Block', self::$db->query("SELECT address FROM enrollment_applications WHERE ref = 'BB-0102'")->fetchColumn());
+    }
+
+    private static function migration(string $number): string
+    {
+        $file = glob(dirname(__DIR__, 2) . '/migrations/' . $number . '_*.sql')[0];
+
+        return str_replace('kerrfairtex', self::SCHEMA, (string) file_get_contents($file));
+    }
+}

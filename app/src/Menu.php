@@ -25,6 +25,7 @@ final class Menu
             ['page' => 'take-attendance', 'label' => 'Take Attendance', 'summary' => 'Mark today\'s attendance for a class.', 'ready' => true],
             ['page' => 'enter-grades', 'label' => 'Enter Grades', 'summary' => 'Record written work, performance tasks and quarterly assessments.', 'ready' => true],
             ['page' => 'students', 'label' => 'Student List', 'summary' => 'The learners in your classes.', 'ready' => true],
+            ['page' => 'my-section', 'label' => 'My Section', 'summary' => 'Subject teachers and learners of the section you advise.', 'ready' => true],
             ['page' => 'forms', 'label' => 'DepEd Forms', 'summary' => 'SF1, SF2 and report cards for the sections you advise.', 'ready' => true],
             ['page' => 'announcements', 'label' => 'Announcements', 'summary' => 'Post news for students.', 'ready' => true],
         ],

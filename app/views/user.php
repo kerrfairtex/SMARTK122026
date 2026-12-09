@@ -24,6 +24,28 @@ $hasUsername = $account['username'] !== '';
     <dt>Last sign-in</dt><dd><?= $account['last_login'] ? View::e(Format::date((string) $account['last_login'])) : 'Never' ?></dd>
 </dl>
 
+<?php if ($kind === 'staff') : ?>
+    <div class="panel">
+        <h2>Role</h2>
+        <?php if ($isSelf) : ?>
+            <p class="muted">You can't change your own role. Ask another administrator.</p>
+        <?php else : ?>
+            <p class="muted small">Teachers take attendance and enter grades for their classes. Administrators run enrollment, sections, school year and accounts, but can't enter grades.</p>
+            <form method="post" action="<?= View::e(TeacherPages::url('users', ['kind' => $kind, 'id' => $account['id']])) ?>" class="stack">
+                <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+                <input type="hidden" name="action" value="role">
+                <label for="profile">Role</label>
+                <select id="profile" name="profile" required>
+                    <?php foreach (UserAccounts::PROFILES as $value => $label) : ?>
+                        <option value="<?= View::e($value) ?>" <?= $account['profile'] === $value ? 'selected' : '' ?>><?= View::e($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" class="button">Save role</button>
+            </form>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+
 <div class="panel">
     <h2><?= $hasUsername ? 'Set a new password' : 'Create a sign-in' ?></h2>
     <?php if ($isSelf) : ?>

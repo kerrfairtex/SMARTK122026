@@ -8,6 +8,7 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 
 use SmartCampus\App\AdminPages;
+use SmartCampus\App\AdviserPages;
 use SmartCampus\App\Auth;
 use SmartCampus\App\ClassAnnouncements;
 use SmartCampus\App\Csrf;
@@ -23,6 +24,7 @@ use SmartCampus\App\StudentPages;
 use SmartCampus\App\StudentRecords;
 use SmartCampus\App\SetupPages;
 use SmartCampus\App\TeacherPages;
+use SmartCampus\App\UserAccounts;
 use SmartCampus\App\View;
 
 Http::sendSecurityHeaders();
@@ -100,6 +102,28 @@ if (!$user) {
     Http::redirect('./?page=login');
 }
 
+// A registrar may have changed this staff account's role since sign-in:
+// use the current one, and sign out an account that may no longer sign in.
+if (in_array($user['role'], Roles::STAFF, true)) {
+    try {
+        $role = (new UserAccounts(Db::connectFromEnv(getenv()), Http::schoolYear()))->staffRole($user['id']);
+    } catch (Throwable $exception) {
+        // Pages that need the database report the outage themselves.
+        error_log('[SmartCampus app] role check failed: ' . $exception->getMessage());
+        $role = $user['role'];
+    }
+
+    if ($role === null) {
+        Session::signOut();
+        Http::redirect('./?page=login');
+    }
+
+    if ($role !== $user['role']) {
+        $_SESSION['user']['role'] = $role;
+        $user = $_SESSION['user'];
+    }
+}
+
 $item = Menu::find($user['role'], $page);
 
 if ($item === null) {
@@ -169,6 +193,10 @@ function renderReadyPage(string $page, array $user, array $get, array $post, boo
         );
 
         return $pages->handle($get, $session);
+    }
+
+    if ($user['role'] === Roles::TEACHER && $page === AdviserPages::PAGE) {
+        return (new AdviserPages(Db::pgConnectFromEnv(getenv()), $user['id']))->handle($get, $post, $isPost, $session);
     }
 
     if ($user['role'] === Roles::TEACHER && in_array($page, TeacherPages::PAGES, true)) {

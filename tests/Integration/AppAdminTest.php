@@ -17,6 +17,8 @@ require_once __DIR__ . '/bootstrap.php';
 use DateTimeImmutable;
 use PDO;
 use PHPUnit\Framework\TestCase;
+use SmartCampus\App\AdminPages;
+use SmartCampus\App\Csrf;
 use SmartCampus\App\Db;
 use SmartCampus\App\SchoolAnnouncements;
 use SmartCampus\App\StudentDirectory;
@@ -167,6 +169,44 @@ final class AppAdminTest extends TestCase
         $this->assertTrue(password_verify('maria-pass-1', $row['password']));
         $this->assertSame(['That username is already used. Please choose another.'], $accounts->validateUsername('MSantos'));
         $this->assertSame(['Please choose Teacher or Administrator.'], $accounts->validateStaff(['profile' => 'parent', 'username' => 'newone'] + $form));
+    }
+
+    public function testAdminChangesStaffRole(): void
+    {
+        $accounts = new UserAccounts(self::$db, self::SYEAR);
+        $adminId = (int) $accounts->staff('admin')[0]['id'];
+        $teacherId = (int) $accounts->staff('teacher')[0]['id'];
+        $pages = new AdminPages(self::$db, $adminId, self::SYEAR, new DateTimeImmutable('2026-09-01'));
+        $session = [];
+        $csrf = Csrf::token($session);
+        $post = static fn (int $id, string $profile, string $token) => static function (array &$session) use ($pages, $id, $profile, $token): array {
+            return $pages->handle('users', ['kind' => 'staff', 'id' => (string) $id], ['csrf' => $token, 'action' => 'role', 'profile' => $profile], true, $session);
+        };
+
+        $this->assertStringContainsString('Save role', $pages->handle('users', ['kind' => 'staff', 'id' => (string) $teacherId], [], false, $session)['html']);
+        $this->assertStringContainsString("can't change your own role", $pages->handle('users', ['kind' => 'staff', 'id' => (string) $adminId], [], false, $session)['html']);
+        $this->assertStringNotContainsString('Save role', $pages->handle('users', ['kind' => 'student', 'id' => '2'], [], false, $session)['html']);
+
+        $post($teacherId, 'admin', 'stale')($session);
+        $this->assertSame('teacher', $accounts->staffRole($teacherId), 'bad CSRF token changes nothing');
+
+        $post($teacherId, 'parent', $csrf)($session);
+        $this->assertSame(['teacher', 'Please choose Teacher or Administrator.'], [$accounts->staffRole($teacherId), $session['flash']['text']]);
+
+        $post($adminId, 'teacher', $csrf)($session);
+        $this->assertSame(['admin', "You can't change your own role. Ask another administrator."], [$accounts->staffRole($adminId), $session['flash']['text']]);
+
+        $result = $post($teacherId, 'admin', $csrf)($session);
+        $this->assertSame('./?page=users&kind=staff&id=' . $teacherId, $result['redirect']);
+        $this->assertStringContainsString("'s role is now Administrator.", $session['flash']['text']);
+        $row = self::$db->query("SELECT s.profile, p.profile AS profile_name FROM staff s JOIN user_profiles p ON p.id = s.profile_id WHERE s.staff_id = {$teacherId}")->fetch();
+        $this->assertSame(['admin', 'admin'], [$row['profile'], $row['profile_name']], 'RosarioSIS profile follows');
+        $this->assertSame('admin', $accounts->staffRole($teacherId));
+
+        $accounts->changeRole($teacherId, 'teacher');
+        $this->assertSame('teacher', $accounts->staffRole($teacherId));
+        $this->assertNull($accounts->staffRole((int) self::$db->query("SELECT staff_id FROM staff WHERE username = 'parent'")->fetchColumn()), 'parents may not sign in');
+        $this->assertNull($accounts->staffRole(999999));
     }
 
     public function testSchoolAnnouncements(): void

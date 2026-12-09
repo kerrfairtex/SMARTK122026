@@ -326,15 +326,20 @@ function SmartCampusGradeSections( $conn, array $context, int $grade_id ): array
 }
 
 /**
- * Put one learner in the smallest section of their grade (advisory plus
- * that section's learning-area classes). No-op if the grade has no
- * sections or the learner already has one.
+ * Put one learner in a section of their grade (advisory plus that
+ * section's learning-area classes): the named one, or else the smallest.
+ * No-op if the grade has no such section or the learner already has one.
  *
  * @return string|null Section name, or null when not assigned.
  */
-function SmartCampusAssignToSection( $conn, array $context, int $student_id, int $grade_id, string $start_date )
+function SmartCampusAssignToSection( $conn, array $context, int $student_id, int $grade_id, string $start_date, ?string $section_name = null )
 {
 	$sections = SmartCampusGradeSections( $conn, $context, $grade_id );
+
+	if ( $section_name !== null )
+	{
+		$sections = array_filter( $sections, static fn( $s ) => $s['name'] === $section_name );
+	}
 
 	if ( ! $sections )
 	{

@@ -202,7 +202,7 @@ final class SchoolSetup
             return [];
         }
 
-        return $this->rows(
+        $classes = $this->rows(
             "SELECT cp.course_period_id, cp.short_name AS section, c.title AS subject, cs.title = $4 AS is_advisory, cp.teacher_id,
                 COALESCE(cp.room, '') AS room, cpsp.period_id, COALESCE(cpsp.days, '') AS days,
                 COALESCE(sp.title, '') AS period,
@@ -217,6 +217,128 @@ final class SchoolSetup
             ORDER BY cs.title <> $4, cs.sort_order NULLS LAST, c.title",
             [$advisory['short_name'], $advisory['grade_level'], $this->context['syear'], SMARTCAMPUS_ADVISORY, $this->context['school_id']]
         );
+
+        // pg returns booleans as 't' / 'f', and 'f' is truthy in PHP.
+        return array_map(static fn (array $class): array => ['is_advisory' => $class['is_advisory'] === 't'] + $class, $classes);
+    }
+
+    /**
+     * Sections a teacher advises this school year.
+     *
+     * @return array<int,string> advisory class id => "Grade 7 — Rosal"
+     */
+    public function advisedSections(int $staffId): array
+    {
+        $sections = [];
+
+        foreach ($this->rows(
+            "SELECT cp.course_period_id, cp.short_name, g.title AS grade
+            FROM course_periods cp
+            JOIN courses c ON c.course_id = cp.course_id
+            JOIN course_subjects cs ON cs.subject_id = c.subject_id
+            JOIN school_gradelevels g ON g.id = c.grade_level
+            WHERE cs.title = $1 AND cp.teacher_id = $2 AND cp.syear = $3 AND cp.school_id = $4
+            ORDER BY g.sort_order, cp.short_name",
+            [SMARTCAMPUS_ADVISORY, $staffId, $this->context['syear'], $this->context['school_id']]
+        ) as $row) {
+            $sections[(int) $row['course_period_id']] = $row['grade'] . ' — ' . $row['short_name'];
+        }
+
+        return $sections;
+    }
+
+    /**
+     * Learners enrolled in a section's grade level who have no section yet.
+     *
+     * @return array<int,array{name:string, start_date:string}> student id => name, enrollment start
+     */
+    public function unplacedLearners(int $advisoryId): array
+    {
+        $section = $this->section($advisoryId);
+
+        if ($section === null) {
+            return [];
+        }
+
+        $learners = [];
+
+        foreach ($this->rows(
+            "SELECT DISTINCT ON (s.last_name, s.first_name, s.student_id) s.student_id,
+                TRIM(s.first_name || ' ' || s.last_name) AS name, se.start_date
+            FROM students s
+            JOIN student_enrollment se ON se.student_id = s.student_id
+            WHERE se.syear = $1 AND se.school_id = $2 AND se.grade_id = $3
+            AND (se.end_date IS NULL OR se.end_date >= CURRENT_DATE)
+            AND NOT EXISTS (
+                SELECT 1 FROM schedule sch
+                JOIN course_periods cp ON cp.course_period_id = sch.course_period_id
+                JOIN courses c ON c.course_id = cp.course_id
+                JOIN course_subjects cs ON cs.subject_id = c.subject_id
+                WHERE sch.student_id = s.student_id AND cs.title = $4 AND cp.syear = se.syear
+                AND (sch.end_date IS NULL OR sch.end_date >= CURRENT_DATE))
+            ORDER BY s.last_name, s.first_name, s.student_id, se.start_date DESC",
+            [$this->context['syear'], $this->context['school_id'], $section['grade_id'], SMARTCAMPUS_ADVISORY]
+        ) as $row) {
+            $learners[(int) $row['student_id']] = ['name' => (string) $row['name'], 'start_date' => (string) $row['start_date']];
+        }
+
+        return $learners;
+    }
+
+    /**
+     * Put the chosen learners (only ones without a section, in this
+     * section's grade) in this section and its classes.
+     *
+     * @param list<int> $studentIds
+     * @return int Learners placed.
+     */
+    public function placeLearners(int $advisoryId, array $studentIds): int
+    {
+        $section = $this->section($advisoryId);
+        $unplaced = $this->unplacedLearners($advisoryId);
+        $chosen = array_intersect_key($unplaced, array_flip($studentIds));
+
+        if ($section === null || $chosen === []) {
+            return 0;
+        }
+
+        $placed = 0;
+        pg_query($this->conn, 'BEGIN');
+
+        try {
+            $yearStart = SmartCampusSetupBasics($this->conn, $this->context)['fy_start'];
+
+            foreach ($chosen as $studentId => $learner) {
+                $start = max($learner['start_date'], $yearStart);
+
+                if (SmartCampusAssignToSection($this->conn, $this->context, $studentId, $section['grade_id'], $start, $section['name']) !== null) {
+                    $placed++;
+                }
+            }
+
+            pg_query($this->conn, 'COMMIT');
+        } catch (\Throwable $exception) {
+            pg_query($this->conn, 'ROLLBACK');
+            throw $exception;
+        }
+
+        return $placed;
+    }
+
+    /**
+     * @return array{name:string, grade_id:int}|null
+     */
+    private function section(int $advisoryId): ?array
+    {
+        $row = $this->rows(
+            'SELECT cp.short_name, c.grade_level FROM course_periods cp
+            JOIN courses c ON c.course_id = cp.course_id
+            JOIN course_subjects cs ON cs.subject_id = c.subject_id
+            WHERE cp.course_period_id = $1 AND cs.title = $2 AND cp.syear = $3 AND cp.school_id = $4',
+            [$advisoryId, SMARTCAMPUS_ADVISORY, $this->context['syear'], $this->context['school_id']]
+        )[0] ?? null;
+
+        return $row === null ? null : ['name' => (string) $row['short_name'], 'grade_id' => (int) $row['grade_level']];
     }
 
     /**

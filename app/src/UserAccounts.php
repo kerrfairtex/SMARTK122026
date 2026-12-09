@@ -126,6 +126,41 @@ final class UserAccounts
     }
 
     /**
+     * This year's role of a staff account, or null when it may not sign in
+     * to the app (removed, or not a teacher or admin any more).
+     */
+    public function staffRole(int $id): ?string
+    {
+        $role = $this->rows(
+            "SELECT profile FROM staff WHERE staff_id = :id AND syear = :syear AND profile IN ('admin', 'teacher')",
+            [':id' => $id, ':syear' => $this->syear]
+        )[0]['profile'] ?? null;
+
+        return $role === null ? null : (string) $role;
+    }
+
+    /**
+     * Switch a staff account between Teacher and Administrator. profile_id
+     * follows, so RosarioSIS gives the same permissions as the new app.
+     */
+    public function changeRole(int $id, string $profile): void
+    {
+        if (!isset(self::PROFILES[$profile])) {
+            throw new RuntimeException('Please choose Teacher or Administrator.');
+        }
+
+        if ($this->find('staff', $id) === null) {
+            throw new RuntimeException('Account not found.');
+        }
+
+        $this->db->prepare(
+            'UPDATE staff SET profile = :profile, profile_id = (SELECT min(id) FROM user_profiles WHERE profile = :profile2),
+                updated_at = CURRENT_TIMESTAMP
+            WHERE staff_id = :id AND syear = :syear'
+        )->execute([':profile' => $profile, ':profile2' => $profile, ':id' => $id, ':syear' => $this->syear]);
+    }
+
+    /**
      * @param array<string,mixed> $post
      * @return array{first_name:string, last_name:string, username:string, profile:string}
      */

@@ -169,6 +169,11 @@ final class AdminPages
         }
 
         $username = '';
+        $isSelf = $kind === 'staff' && $id === $this->staffId;
+
+        if ($isPost && $kind === 'staff' && TeacherPages::stringParam($post, 'action') === 'role') {
+            return $this->changeRole($accounts, $account, TeacherPages::stringParam($post, 'profile'), $isSelf, $session);
+        }
 
         if ($isPost) {
             $password = TeacherPages::stringParam($post, 'password');
@@ -193,8 +198,35 @@ final class AdminPages
             'username' => $username,
             'errors' => $errors,
             'csrf' => $csrf,
-            'isSelf' => $kind === 'staff' && $id === $this->staffId,
+            'isSelf' => $isSelf,
         ])];
+    }
+
+    /**
+     * Admins can't change their own role, so the school always keeps at
+     * least one admin (the one making the change).
+     *
+     * @param array<string,mixed> $account
+     * @param array<string,mixed> $session
+     * @return array{redirect:string}
+     */
+    private function changeRole(UserAccounts $accounts, array $account, string $profile, bool $isSelf, array &$session): array
+    {
+        $back = ['redirect' => TeacherPages::url('users', ['kind' => 'staff', 'id' => $account['id']])];
+        $name = (string) $account['first_name'];
+
+        if ($isSelf) {
+            $session['flash'] = ['type' => 'error', 'text' => 'You can\'t change your own role. Ask another administrator.'];
+        } elseif (!isset(UserAccounts::PROFILES[$profile])) {
+            $session['flash'] = ['type' => 'error', 'text' => 'Please choose Teacher or Administrator.'];
+        } elseif ($profile === $account['profile']) {
+            $session['flash'] = ['type' => 'ok', 'text' => $name . '\'s role is already ' . UserAccounts::PROFILES[$profile] . '.'];
+        } else {
+            $accounts->changeRole((int) $account['id'], $profile);
+            $session['flash'] = ['type' => 'ok', 'text' => $name . '\'s role is now ' . UserAccounts::PROFILES[$profile] . '. It takes effect on their next page.'];
+        }
+
+        return $back;
     }
 
     /**

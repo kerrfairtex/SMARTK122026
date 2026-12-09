@@ -7,7 +7,9 @@
  * in School Setup and Scheduling:
  *   course_subjects ("Advisory" + learning areas)
  *   -> courses (one per subject per grade level)
- *   -> course_periods (one per section, short_name = section name)
+ *   -> course_periods (one per section, short_name = section name;
+ *      learning-area classes use the DepEd grading scale so teachers can
+ *      enter grades for them)
  *   -> schedule (each learner in their section's classes).
  * A section is the "Advisory" course period of a grade level; its adviser
  * takes attendance there (SF2).
@@ -31,6 +33,21 @@ const SMARTCAMPUS_JHS_LEARNING_AREAS = [
 	'Values Education (EsP)',
 	'TLE',
 	'MAPEH',
+];
+
+/** Title of the grading scale that learning-area classes use. */
+const SMARTCAMPUS_DEPED_SCALE = 'DepEd';
+
+/**
+ * DepEd K to 12 descriptors (DO 8, s. 2015): code (report_card_grades.title
+ * holds 5 characters), descriptor, lowest quarterly grade. 75 passes.
+ */
+const SMARTCAMPUS_DEPED_GRADES = [
+	[ 'O', 'Outstanding', 90 ],
+	[ 'VS', 'Very Satisfactory', 85 ],
+	[ 'S', 'Satisfactory', 80 ],
+	[ 'FS', 'Fairly Satisfactory', 75 ],
+	[ 'DNME', 'Did Not Meet Expectations', 0 ],
 ];
 
 /** Run a parameterized query; throw a RuntimeException on failure. */
@@ -187,8 +204,12 @@ function SmartCampusSetupCourse( $conn, array $context, int $subject_id, int $gr
 	), true ];
 }
 
-/** Get or create one section's class in a course; returns [id, created]. */
-function SmartCampusSetupClass( $conn, array $context, array $basics, int $course_id, string $section, string $title, int $teacher_id, int $period_id, bool $attendance ): array
+/**
+ * Get or create one section's class in a course; returns [id, created].
+ * $grade_scale_id null = not graded (advisory). An existing class without a
+ * scale gets this one, so running setup again makes older classes gradable.
+ */
+function SmartCampusSetupClass( $conn, array $context, array $basics, int $course_id, string $section, string $title, int $teacher_id, int $period_id, bool $attendance, ?int $grade_scale_id = null ): array
 {
 	$id = SmartCampusSetupValue(
 		$conn,
@@ -198,19 +219,30 @@ function SmartCampusSetupClass( $conn, array $context, array $basics, int $cours
 
 	if ( $id )
 	{
+		if ( $grade_scale_id !== null )
+		{
+			SmartCampusSetupQuery(
+				$conn,
+				'UPDATE course_periods SET grade_scale_id = $2, updated_at = CURRENT_TIMESTAMP
+				WHERE course_period_id = $1 AND grade_scale_id IS NULL',
+				[ (int) $id, $grade_scale_id ]
+			);
+		}
+
 		return [ (int) $id, false ];
 	}
 
 	$id = (int) SmartCampusSetupValue(
 		$conn,
 		"INSERT INTO course_periods (syear, school_id, course_id, title, short_name, mp,
-			marking_period_id, teacher_id, calendar_id, does_attendance)
-		VALUES ($1, $2, $3, $4, $5, 'FY', $6, $7, $8, $9) RETURNING course_period_id",
+			marking_period_id, teacher_id, calendar_id, does_attendance, grade_scale_id)
+		VALUES ($1, $2, $3, $4, $5, 'FY', $6, $7, $8, $9, $10) RETURNING course_period_id",
 		[
 			$context['syear'], $context['school_id'], $course_id, $title, $section,
 			$basics['fy'], $teacher_id, $basics['calendar'],
 			// ',0,' = the default attendance category, as Scheduling > Courses saves it.
 			$attendance ? ',0,' : null,
+			$grade_scale_id,
 		]
 	);
 
@@ -221,6 +253,41 @@ function SmartCampusSetupClass( $conn, array $context, array $basics, int $cours
 	);
 
 	return [ $id, true ];
+}
+
+/** Get or create the school year's DepEd grading scale; returns its id. */
+function SmartCampusSetupGradeScale( $conn, array $context ): int
+{
+	$id = SmartCampusSetupValue(
+		$conn,
+		'SELECT id FROM report_card_grade_scales WHERE syear = $1 AND school_id = $2 AND title = $3 ORDER BY id LIMIT 1',
+		[ $context['syear'], $context['school_id'], SMARTCAMPUS_DEPED_SCALE ]
+	);
+
+	if ( $id )
+	{
+		return (int) $id;
+	}
+
+	// GPA values are the quarterly grades themselves, so 75 earns the credit.
+	$id = (int) SmartCampusSetupValue(
+		$conn,
+		'INSERT INTO report_card_grade_scales (syear, school_id, title, comment, sort_order, gp_scale, gp_passing_value)
+		VALUES ($1, $2, $3, $4, 0, 100, 75) RETURNING id',
+		[ $context['syear'], $context['school_id'], SMARTCAMPUS_DEPED_SCALE, 'DepEd K to 12 quarterly grades' ]
+	);
+
+	foreach ( SMARTCAMPUS_DEPED_GRADES as $i => [ $code, $descriptor, $lowest ] )
+	{
+		SmartCampusSetupQuery(
+			$conn,
+			'INSERT INTO report_card_grades (syear, school_id, title, sort_order, gpa_value, unweighted_gp, break_off, comment, grade_scale_id)
+			VALUES ($1, $2, $3, $4, $5, $5, $5, $6, $7)',
+			[ $context['syear'], $context['school_id'], $code, $i + 1, $lowest, $descriptor, $id ]
+		);
+	}
+
+	return $id;
 }
 
 /**
@@ -326,9 +393,12 @@ function SmartCampusRunSchoolSetup( $conn, array $context, array $grades, bool $
 		$summary['subjects'] += (int) $created;
 
 		$area_subjects = [];
+		$grade_scale_id = null;
 
 		if ( $learning_areas )
 		{
+			$grade_scale_id = SmartCampusSetupGradeScale( $conn, $context );
+
 			foreach ( SMARTCAMPUS_JHS_LEARNING_AREAS as $i => $area )
 			{
 				[ $area_subjects[ $area ], $created ] = SmartCampusSetupSubject( $conn, $context, $area, $i + 1 );
@@ -376,7 +446,7 @@ function SmartCampusRunSchoolSetup( $conn, array $context, array $grades, bool $
 
 					foreach ( $config['sections'] as $section )
 					{
-						[ , $created ] = SmartCampusSetupClass( $conn, $context, $basics, $area_course, $section, $area . ' — ' . $section, $config['adviser'], $period, false );
+						[ , $created ] = SmartCampusSetupClass( $conn, $context, $basics, $area_course, $section, $area . ' — ' . $section, $config['adviser'], $period, false, $grade_scale_id );
 						$summary['classes'] += (int) $created;
 					}
 				}

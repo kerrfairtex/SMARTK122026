@@ -1,7 +1,8 @@
 <?php
 /**
  * Runs Enrollment, Sections & Schedules and School Year & Quarters against
- * the real RosarioSIS schema plus SmartCampus migrations 004-009.
+ * the real RosarioSIS schema plus SmartCampus migrations 004-009, and
+ * migration 019 (DepEd grading scale on learning-area classes).
  *
  * Needs TEST_DB_HOST (and TEST_DB_*) pointing at a disposable test
  * database, never production. Uses its own schema, smartcampus_setup_test,
@@ -20,6 +21,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SmartCampus\App\Db;
 use SmartCampus\App\Enrollment;
+use SmartCampus\App\Gradebook;
 use SmartCampus\App\SchoolSetup;
 use SmartCampus\App\SchoolYear;
 
@@ -123,6 +125,66 @@ final class AppSetupTest extends TestCase
                 JOIN course_period_school_periods cpsp USING (course_period_id) WHERE cp.course_period_id = {$math}")->fetchAll()
         );
         $this->assertFalse($setup->updateClass(999999, self::TEACHER, $period, 'M', ''), 'unknown class');
+    }
+
+    /**
+     * @depends testSectionsSetupPlacementAndClassChanges
+     */
+    public function testLearningAreaClassesAreGradable(): void
+    {
+        $scales = self::$db->query("SELECT id FROM report_card_grade_scales WHERE title = 'DepEd'")->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertCount(1, $scales, 'running setup twice made one scale');
+        $this->assertSame(
+            [['title' => 'O', 'break_off' => '90.00'], ['title' => 'VS', 'break_off' => '85.00'], ['title' => 'S', 'break_off' => '80.00'],
+                ['title' => 'FS', 'break_off' => '75.00'], ['title' => 'DNME', 'break_off' => '0.00']],
+            self::$db->query("SELECT title, break_off FROM report_card_grades WHERE grade_scale_id = {$scales[0]} ORDER BY sort_order")->fetchAll()
+        );
+        $this->assertSame(
+            [['advisory' => false, 'scale' => (int) $scales[0], 'classes' => 16], ['advisory' => true, 'scale' => null, 'classes' => 2]],
+            $this->classScales()
+        );
+        $this->assertCount(16, (new Gradebook(self::$db, self::TEACHER, self::SYEAR))->classes(), 'teacher sees them in Enter Grades');
+
+        // Classes made before the fix: migration 019 gives them the scale, once.
+        self::$db->exec("UPDATE course_periods SET grade_scale_id = NULL;
+            DELETE FROM report_card_grades WHERE grade_scale_id = {$scales[0]};
+            DELETE FROM report_card_grade_scales WHERE id = {$scales[0]}");
+        $this->runMigration019();
+        $scale = (int) self::$db->query("SELECT id FROM report_card_grade_scales WHERE title = 'DepEd'")->fetchColumn();
+        $this->assertSame([['advisory' => false, 'scale' => $scale, 'classes' => 16], ['advisory' => true, 'scale' => null, 'classes' => 2]], $this->classScales());
+        $this->assertSame(5, (int) self::$db->query("SELECT count(*) FROM report_card_grades WHERE grade_scale_id = {$scale}")->fetchColumn());
+
+        self::$db->exec("UPDATE course_periods SET grade_scale_id = NULL WHERE course_period_id = (SELECT MIN(course_period_id) FROM course_periods WHERE grade_scale_id IS NOT NULL)");
+        $this->runMigration019();
+        $this->assertSame(1, (int) self::$db->query("SELECT count(*) FROM report_card_grade_scales WHERE title = 'DepEd'")->fetchColumn());
+        $this->assertSame(15, (int) self::$db->query("SELECT count(*) FROM course_periods WHERE grade_scale_id = {$scale}")->fetchColumn(), 'second run changes nothing');
+
+        // Re-running setup still repairs a class left without a scale.
+        (new SchoolSetup(self::$conn))->run([self::$grade7 => ['sections' => ['Rosal'], 'adviser' => self::TEACHER]], true, false);
+        $this->assertSame(16, (int) self::$db->query("SELECT count(*) FROM course_periods WHERE grade_scale_id = {$scale}")->fetchColumn());
+    }
+
+    /**
+     * @return list<array{advisory:bool, scale:?int, classes:int}>
+     */
+    private function classScales(): array
+    {
+        $rows = self::$db->query("SELECT cs.title = 'Advisory' AS advisory, cp.grade_scale_id AS scale, count(*) AS classes
+            FROM course_periods cp JOIN courses c USING (course_id) JOIN course_subjects cs ON cs.subject_id = c.subject_id
+            WHERE cp.short_name IN ('Rosal', 'Sampaguita')
+            GROUP BY 1, 2 ORDER BY 1, 2")->fetchAll();
+
+        return array_map(static fn (array $r): array => [
+            'advisory' => (bool) $r['advisory'],
+            'scale' => $r['scale'] === null ? null : (int) $r['scale'],
+            'classes' => (int) $r['classes'],
+        ], $rows);
+    }
+
+    private function runMigration019(): void
+    {
+        $file = dirname(__DIR__, 2) . '/migrations/019_deped_grading_scale.sql';
+        self::$db->exec(str_replace('kerrfairtex', self::SCHEMA, (string) file_get_contents($file)));
     }
 
     /**

@@ -1,6 +1,10 @@
 <?php
 /**
  * @var int $sectionId
+ * @var string $page Menu page the forms post back to.
+ * @var string|null $backUrl
+ * @var bool $isAdviser Advisers can't change the advisory class.
+ * @var array<int,array{name:string, start_date:string}> $unplaced Learners of this grade without a section.
  * @var list<array<string,mixed>> $classes
  * @var array<int,string> $staff
  * @var array<int,string> $periods
@@ -15,12 +19,16 @@ use SmartCampus\App\View;
 
 $dayNames = ['M' => 'Mon', 'T' => 'Tue', 'W' => 'Wed', 'H' => 'Thu', 'F' => 'Fri'];
 $advisory = $classes[0];
+// Classes shown with a form; other errors go above the list.
+$formIds = array_map('intval', array_column(array_filter($classes, static fn (array $c): bool => !($isAdviser && $c['is_advisory'])), 'course_period_id'));
 ?>
 <h1><?= View::e((string) $advisory['section']) ?></h1>
-<p><a href="<?= View::e(TeacherPages::url('sections')) ?>">← All sections</a></p>
+<?php if ($backUrl !== null) : ?>
+    <p><a href="<?= View::e($backUrl) ?>">← All sections</a></p>
+<?php endif; ?>
 <p class="muted"><?= (int) $advisory['learners'] ?> learner<?= (int) $advisory['learners'] === 1 ? '' : 's' ?> · change a class's teacher, room or time below.</p>
 
-<?php if ($errors !== [] && !in_array($editing, array_map('intval', array_column($classes, 'course_period_id')), true)) : ?>
+<?php if ($errors !== [] && !in_array($editing, $formIds, true)) : ?>
     <div class="alert" role="alert">
         <?php foreach ($errors as $error) : ?>
             <p><?= View::e($error) ?></p>
@@ -31,6 +39,18 @@ $advisory = $classes[0];
 <ul class="list">
     <?php foreach ($classes as $class) : ?>
         <?php $id = (int) $class['course_period_id']; ?>
+        <?php if ($isAdviser && $class['is_advisory']) : ?>
+            <li>
+                <span class="card-title">Advisory (homeroom)</span>
+                <p class="muted small"><?= View::e(implode(' · ', array_filter([
+                    $staff[(int) $class['teacher_id']] ?? 'No teacher',
+                    $periods[(int) $class['period_id']] ?? '',
+                    $class['room'] !== '' ? 'Room ' . $class['room'] : '',
+                ]))) ?></p>
+                <p class="muted small">Only the registrar can change a section's adviser.</p>
+            </li>
+            <?php continue; ?>
+        <?php endif; ?>
         <li>
             <details <?= $editing === $id ? 'open' : '' ?>>
                 <summary>
@@ -51,7 +71,7 @@ $advisory = $classes[0];
                     </div>
                 <?php endif; ?>
 
-                <form method="post" action="<?= View::e(TeacherPages::url('sections', ['section' => $sectionId])) ?>" class="stack">
+                <form method="post" action="<?= View::e(TeacherPages::url($page, ['section' => $sectionId])) ?>" class="stack">
                     <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
                     <input type="hidden" name="class" value="<?= $id ?>">
 
@@ -90,3 +110,28 @@ $advisory = $classes[0];
         </li>
     <?php endforeach; ?>
 </ul>
+
+<div class="panel">
+    <h2>Add learners</h2>
+    <?php if ($unplaced === []) : ?>
+        <p class="muted">Every learner enrolled in this grade already has a section.</p>
+    <?php else : ?>
+        <p class="muted small">Learners enrolled in this grade who have no section yet. They join this section's advisory and subject classes.</p>
+        <form method="post" action="<?= View::e(TeacherPages::url($page, ['section' => $sectionId])) ?>" class="stack">
+            <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+            <input type="hidden" name="action" value="place">
+            <fieldset>
+                <legend>Learners without a section</legend>
+                <div class="choices">
+                    <?php foreach ($unplaced as $studentId => $learner) : ?>
+                        <label class="choice">
+                            <input type="checkbox" name="learners[]" value="<?= (int) $studentId ?>">
+                            <span><?= View::e($learner['name']) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <button type="submit" class="button">Add to <?= View::e((string) $advisory['section']) ?></button>
+        </form>
+    <?php endif; ?>
+</div>

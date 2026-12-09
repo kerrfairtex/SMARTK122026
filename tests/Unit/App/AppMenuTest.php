@@ -21,7 +21,7 @@ final class AppMenuTest extends TestCase
     public function testTeacherMenu(): void
     {
         $this->assertSame(
-            ['Home', 'My Classes', 'Take Attendance', 'Enter Grades', 'Student List', 'DepEd Forms', 'Announcements'],
+            ['Home', 'My Classes', 'Take Attendance', 'Enter Grades', 'Student List', 'My Section', 'DepEd Forms', 'Announcements'],
             array_column(Menu::forRole(Roles::TEACHER), 'label')
         );
     }

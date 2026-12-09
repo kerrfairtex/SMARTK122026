@@ -18,6 +18,8 @@ use PDO;
 use PgSql\Connection;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use SmartCampus\App\AdviserPages;
+use SmartCampus\App\Csrf;
 use SmartCampus\App\Db;
 use SmartCampus\App\Enrollment;
 use SmartCampus\App\SchoolSetup;
@@ -106,7 +108,7 @@ final class AppSetupTest extends TestCase
         $rosal = (int) array_key_first($grade['sections']);
         $classes = $setup->sectionClasses($rosal);
         $this->assertCount(9, $classes);
-        $this->assertTrue((bool) $classes[0]['is_advisory']);
+        $this->assertSame([true, false], [$classes[0]['is_advisory'], $classes[1]['is_advisory']]);
         $this->assertSame(1, (int) $classes[0]['learners']);
 
         $math = (int) array_values(array_filter($classes, static fn (array $c): bool => $c['subject'] === 'Mathematics 7'))[0]['course_period_id'];
@@ -162,6 +164,62 @@ final class AppSetupTest extends TestCase
 
         $this->expectExceptionOnce(static fn () => $enrollment->enroll($ids[0]), 'already enrolled');
         $this->expectExceptionOnce(static fn () => $enrollment->enroll($ids[1]), 'Approve the application');
+    }
+
+    /**
+     * @depends testSectionsSetupPlacementAndClassChanges
+     */
+    public function testAdviserManagesOwnSectionOnly(): void
+    {
+        $setup = new SchoolSetup(self::$conn);
+        $sections = $setup->advisedSections(self::TEACHER);
+        $this->assertSame(['Rosal', 'Sampaguita'], array_map(static fn (string $s): string => substr($s, strrpos($s, ' ') + 1), array_values($sections)));
+        [$rosal, $sampaguita] = array_keys($sections);
+        $this->assertSame([], $setup->advisedSections(1), 'the admin advises nothing');
+
+        self::$db->exec("INSERT INTO students (student_id, last_name, first_name) VALUES (50, 'Zamora', 'Ana');
+            INSERT INTO student_enrollment (syear, school_id, student_id, grade_id, start_date, calendar_id)
+            VALUES (2026, 1, 50, " . self::$grade7 . ", '2026-06-15', 1)");
+        $this->assertSame([50], array_keys($setup->unplacedLearners($rosal)));
+
+        $session = [];
+        $csrf = Csrf::token($session);
+        $adviser = new AdviserPages(self::$conn, self::TEACHER);
+        $open = static function (int $section, array $post = []) use ($adviser, &$session): array {
+            return $adviser->handle(['section' => (string) $section], $post, $post !== [], $session);
+        };
+
+        $list = $adviser->handle([], [], false, $session)['html'];
+        $this->assertStringContainsString('Rosal', $list);
+        $this->assertStringContainsString('Sampaguita', $list);
+        $page = $open($rosal)['html'];
+        $this->assertStringContainsString('Only the registrar can change', $page);
+        $this->assertStringContainsString('Ana Zamora', $page);
+
+        $this->assertArrayHasKey('redirect', $open($sampaguita, ['csrf' => 'stale', 'action' => 'place', 'learners' => ['50']]));
+        $this->assertSame([50], array_keys($setup->unplacedLearners($rosal)), 'bad CSRF token places no one');
+
+        $open($sampaguita, ['csrf' => $csrf, 'action' => 'place', 'learners' => ['50', '1', 'x']]);
+        $this->assertSame('1 learner added to this section and its classes.', $session['flash']['text'], 'learner 1 already had a section');
+        $this->assertSame(9, (int) self::$db->query("SELECT count(*) FROM schedule sch JOIN course_periods cp USING (course_period_id)
+            WHERE sch.student_id = 50 AND cp.short_name = 'Sampaguita'")->fetchColumn(), 'advisory + 8 subject classes');
+        $this->assertSame([], $setup->unplacedLearners($rosal));
+
+        $classes = $setup->sectionClasses($rosal);
+        $period = (int) array_key_first($setup->periods());
+        $form = ['csrf' => $csrf, 'teacher' => '1', 'period' => (string) $period, 'days' => ['M', 'W'], 'room' => '7A'];
+        $html = $open($rosal, ['class' => (string) $rosal] + $form)['html'];
+        $this->assertStringContainsString('That class is not in this section.', $html, 'advisers cannot hand the advisory class away');
+        $this->assertSame(self::TEACHER, (int) self::$db->query("SELECT teacher_id FROM course_periods WHERE course_period_id = {$rosal}")->fetchColumn());
+
+        $english = (int) array_values(array_filter($classes, static fn (array $c): bool => $c['subject'] === 'English 7'))[0]['course_period_id'];
+        $this->assertSame(['redirect' => './?page=my-section&section=' . $rosal], $open($rosal, ['class' => (string) $english] + $form));
+        $this->assertSame(1, (int) self::$db->query("SELECT teacher_id FROM course_periods WHERE course_period_id = {$english}")->fetchColumn());
+
+        $other = new AdviserPages(self::$conn, 1);
+        $this->assertSame(['redirect' => './?page=my-section'], $other->handle(['section' => (string) $rosal], ['class' => (string) $english] + $form, true, $session));
+        $this->assertSame('You are not the adviser of that section.', $session['flash']['text']);
+        $this->assertStringContainsString("aren't the adviser", $other->handle([], [], false, $session)['html']);
     }
 
     public function testSchoolYearDatesStayConsistent(): void

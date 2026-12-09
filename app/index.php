@@ -8,6 +8,7 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 
 use SmartCampus\App\AdminPages;
+use SmartCampus\App\AdviserPages;
 use SmartCampus\App\Auth;
 use SmartCampus\App\ClassAnnouncements;
 use SmartCampus\App\Csrf;
@@ -192,6 +193,10 @@ function renderReadyPage(string $page, array $user, array $get, array $post, boo
         );
 
         return $pages->handle($get, $session);
+    }
+
+    if ($user['role'] === Roles::TEACHER && $page === AdviserPages::PAGE) {
+        return (new AdviserPages(Db::pgConnectFromEnv(getenv()), $user['id']))->handle($get, $post, $isPost, $session);
     }
 
     if ($user['role'] === Roles::TEACHER && in_array($page, TeacherPages::PAGES, true)) {

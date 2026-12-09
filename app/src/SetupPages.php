@@ -134,7 +134,8 @@ final class SetupPages
         $sectionId = TeacherPages::intParam($get, 'section');
 
         if ($sectionId !== null) {
-            return $this->section($setup, $sectionId, $post, $isPost, $session, $csrf);
+            return (new SectionPage($setup, 'sections', false, TeacherPages::url('sections')))
+                ->handle($sectionId, $post, $isPost, $session, $csrf);
         }
 
         $errors = [];
@@ -179,56 +180,6 @@ final class SetupPages
             'staff' => $setup->staff(),
             'form' => $form,
             'errors' => $errors,
-            'csrf' => $csrf,
-        ])];
-    }
-
-    /**
-     * @param array<string,mixed> $post
-     * @param array<string,mixed> $session
-     * @return array{html?:string, redirect?:string}
-     */
-    private function section(SchoolSetup $setup, int $sectionId, array $post, bool $isPost, array &$session, string $csrf): array
-    {
-        $classes = $setup->sectionClasses($sectionId);
-
-        if ($classes === []) {
-            $session['flash'] = ['type' => 'error', 'text' => 'That section was not found.'];
-
-            return ['redirect' => TeacherPages::url('sections')];
-        }
-
-        $errors = [];
-        $editing = null;
-
-        if ($isPost) {
-            $classId = TeacherPages::intParam($post, 'class') ?? 0;
-            $days = is_array($post['days'] ?? null) ? implode('', array_filter($post['days'], 'is_string')) : '';
-            $room = trim(TeacherPages::stringParam($post, 'room'));
-            $teacherId = TeacherPages::intParam($post, 'teacher') ?? 0;
-            $periodId = TeacherPages::intParam($post, 'period') ?? 0;
-            $editing = $classId;
-
-            if (!in_array($classId, array_map('intval', array_column($classes, 'course_period_id')), true)) {
-                $errors[] = 'That class is not in this section.';
-            } else {
-                $errors = $setup->validateClass($teacherId, $periodId, $days, $room);
-            }
-
-            if ($errors === [] && $setup->updateClass($classId, $teacherId, $periodId, $days, $room)) {
-                $session['flash'] = ['type' => 'ok', 'text' => 'Class saved.'];
-
-                return ['redirect' => TeacherPages::url('sections', ['section' => $sectionId])];
-            }
-        }
-
-        return ['html' => View::render('section', [
-            'sectionId' => $sectionId,
-            'classes' => $classes,
-            'staff' => $setup->staff(),
-            'periods' => $setup->periods(),
-            'errors' => $errors,
-            'editing' => $editing,
             'csrf' => $csrf,
         ])];
     }

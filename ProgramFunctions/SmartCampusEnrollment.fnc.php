@@ -52,6 +52,36 @@ function SmartCampusSchoolContext( $conn ): array
 }
 
 /**
+ * The school and year an application enrolls into: its own school year
+ * when that is later than the current one (it must have been started in
+ * School Year & Quarters), else the current year.
+ *
+ * @param array $app school_year ("2027-2028")
+ * @return array{school_id:int, syear:int}
+ */
+function SmartCampusApplicationContext( $conn, array $app ): array
+{
+	$context = SmartCampusSchoolContext( $conn );
+
+	if ( ! preg_match( '/^(\d{4})-\d{4}$/', (string) ( $app['school_year'] ?? '' ), $m ) || (int) $m[1] <= $context['syear'] )
+	{
+		return $context;
+	}
+
+	$result = pg_query_params( $conn, 'SELECT 1 FROM schools WHERE id = $1 AND syear = $2', [ $context['school_id'], (int) $m[1] ] );
+
+	if ( ! $result || ! pg_num_rows( $result ) )
+	{
+		throw new RuntimeException(
+			'This application is for school year ' . $app['school_year'] . ', which has not been started yet. Start it in School Year & Quarters first.',
+			409
+		);
+	}
+
+	return [ 'school_id' => $context['school_id'], 'syear' => (int) $m[1] ];
+}
+
+/**
  * Map an application's free-text grade ("Grade 7", "7", "07", "Kinder")
  * to a school_gradelevels id for the given school.
  *
@@ -386,8 +416,6 @@ function SmartCampusCopyContacts( $conn, int $student_id, array $app ): void
  */
 function SmartCampusEnrollApplication( $conn, int $application_id, ?string $section_name = null, ?int $existing_student_id = null ): array
 {
-	$context = SmartCampusSchoolContext( $conn );
-
 	pg_query( $conn, 'BEGIN' );
 
 	try
@@ -397,7 +425,7 @@ function SmartCampusEnrollApplication( $conn, int $application_id, ?string $sect
 			'SELECT id, status, student_id, learner_name, first_name, middle_name,
 				last_name, name_suffix, grade_level, address, parent_name,
 				parent_relationship, parent_contact, parent_address, parent_email,
-				learner_ref_no, sex, birth_date
+				learner_ref_no, sex, birth_date, school_year
 			FROM enrollment_applications WHERE id = $1 FOR UPDATE',
 			[ $application_id ]
 		);
@@ -420,6 +448,7 @@ function SmartCampusEnrollApplication( $conn, int $application_id, ?string $sect
 			throw new RuntimeException( 'Approve the application before enrolling.', 409 );
 		}
 
+		$context = SmartCampusApplicationContext( $conn, $app );
 		$names = SmartCampusApplicationNames( $app );
 
 		if ( $names['first_name'] === '' || $names['last_name'] === '' )
@@ -481,12 +510,15 @@ function SmartCampusEnrollApplication( $conn, int $application_id, ?string $sect
 		}
 
 		// Default "Add" enrollment code and attendance calendar keep the student
-		// visible in RosarioSIS lists and attendance for this school year.
+		// visible in lists and attendance for the school year. A learner enrolled
+		// ahead for next year starts on its first day.
 		$result = pg_query_params(
 			$conn,
 			"INSERT INTO student_enrollment
 				(syear, school_id, student_id, grade_id, start_date, enrollment_code, calendar_id)
-			VALUES ($1, $2, $3, $4, CURRENT_DATE,
+			VALUES ($1, $2, $3, $4,
+				GREATEST(CURRENT_DATE, COALESCE((SELECT min(start_date) FROM school_marking_periods
+					WHERE school_id = $2 AND syear = $1 AND mp = 'FY'), CURRENT_DATE)),
 				(SELECT id FROM student_enrollment_codes
 					WHERE syear = $1 AND type = 'Add'
 					ORDER BY (default_code = 'Y') DESC NULLS LAST, sort_order, id LIMIT 1),
@@ -569,7 +601,7 @@ function SmartCampusCheckExistingLearner( $conn, array $context, int $student_id
 
 	if ( $row['enrolled'] === 't' )
 	{
-		throw new RuntimeException( 'That learner is already enrolled for this school year.', 409 );
+		throw new RuntimeException( 'That learner is already enrolled for school year ' . $context['syear'] . '–' . ( $context['syear'] + 1 ) . '.', 409 );
 	}
 
 	return $student_id;
@@ -584,7 +616,16 @@ function SmartCampusCheckExistingLearner( $conn, array $context, int $student_id
  */
 function SmartCampusMatchingStudents( $conn, array $app ): array
 {
-	$context = SmartCampusSchoolContext( $conn );
+	// "Enrolled" means in the year the application is for.
+	try
+	{
+		$context = SmartCampusApplicationContext( $conn, $app );
+	}
+	catch ( RuntimeException $e )
+	{
+		$context = SmartCampusSchoolContext( $conn );
+	}
+
 	$columns = SmartCampusStudentFieldColumns( $conn );
 	$names = SmartCampusApplicationNames( $app );
 	$lrn = preg_match( '/^\d{12}$/', (string) ( $app['learner_ref_no'] ?? '' ) ) ? $app['learner_ref_no'] : '';

@@ -187,7 +187,12 @@ final class Enrollment
      */
     public function sectionsFor(array $application): array
     {
-        $context = SmartCampusSchoolContext($this->conn);
+        try {
+            $context = SmartCampusApplicationContext($this->conn, $application);
+        } catch (RuntimeException) {
+            return [];
+        }
+
         $gradeId = SmartCampusResolveGradeId($this->conn, (string) $application['grade_level'], $context['school_id']);
 
         if ($gradeId === null) {

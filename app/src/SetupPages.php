@@ -284,7 +284,14 @@ final class SetupPages
      */
     private function schoolYear(array $get, array $post, bool $isPost, array &$session, string $csrf): array
     {
-        $year = new SchoolYear($this->db, $this->syear, (new SchoolSetup($this->conn))->context()['school_id']);
+        $schoolId = (new SchoolSetup($this->conn))->context()['school_id'];
+        $next = new NewSchoolYear($this->conn, $this->syear, $schoolId);
+
+        if (TeacherPages::stringParam($get, 'view') === 'next' || TeacherPages::stringParam($post, 'action') === 'start-next') {
+            return $this->nextYear($next, $get, $post, $isPost, $session, $csrf);
+        }
+
+        $year = new SchoolYear($this->db, $this->syear, $schoolId);
         $id = TeacherPages::intParam($get, 'id');
         $period = $id === null ? null : $year->find($id);
 
@@ -324,6 +331,73 @@ final class SetupPages
             'errors' => $errors,
             'csrf' => $csrf,
             'syear' => $this->syear,
+            'nextStarted' => $next->isStarted(),
+        ])];
+    }
+
+    /**
+     * Start the next school year (moving learners up a grade), then review
+     * who repeats.
+     *
+     * @param array<string,mixed> $get
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $session
+     * @return array{html?:string, redirect?:string}
+     */
+    private function nextYear(NewSchoolYear $next, array $get, array $post, bool $isPost, array &$session, string $csrf): array
+    {
+        $grades = $next->grades();
+        $started = $next->isStarted();
+        $counts = $started ? $next->counts() : $next->currentCounts();
+        // Open on the first grade that has learners.
+        $gradeId = TeacherPages::intParam($get, 'grade')
+            ?? (array_values(array_filter(array_column($grades, 'id'), static fn (int $id): bool => ($counts[$id] ?? 0) > 0))[0] ?? ($grades[0]['id'] ?? 0));
+        $here = TeacherPages::url('school-year', ['view' => 'next', 'grade' => $gradeId]);
+
+        if ($isPost) {
+            try {
+                if (TeacherPages::stringParam($post, 'action') === 'start-next') {
+                    if (TeacherPages::stringParam($post, 'confirm') !== '1') {
+                        throw new RuntimeException('Tick the box to confirm this school year is over.');
+                    }
+
+                    $done = $next->start();
+                    $session['flash'] = ['type' => 'ok', 'text' => sprintf(
+                        'School year %d–%d is started: %d learner(s) moved up a grade, %d graduated, %d staff account(s) and %d term(s) copied. Mark any learner who repeats below.',
+                        $next->next(),
+                        $next->next() + 1,
+                        $done['promoted'],
+                        $done['graduated'],
+                        $done['staff'],
+                        $done['terms']
+                    )];
+
+                    return ['redirect' => TeacherPages::url('school-year', ['view' => 'next'])];
+                }
+
+                $studentId = TeacherPages::intParam($post, 'student');
+                $newGrade = TeacherPages::intParam($post, 'grade');
+
+                if ($studentId !== null && $newGrade !== null) {
+                    $next->setGrade($studentId, $newGrade);
+                    $session['flash'] = ['type' => 'ok', 'text' => 'Grade for next school year saved.'];
+                }
+            } catch (RuntimeException $exception) {
+                $session['flash'] = ['type' => 'error', 'text' => $exception->getMessage()];
+            }
+
+            return ['redirect' => $here];
+        }
+
+        return ['html' => View::render('next-school-year', [
+            'syear' => $this->syear,
+            'started' => $started,
+            'grades' => $grades,
+            'gradeId' => $gradeId,
+            'counts' => $counts,
+            'learners' => $started ? $next->learners($gradeId) : [],
+            'graduates' => $next->graduates(),
+            'csrf' => $csrf,
         ])];
     }
 

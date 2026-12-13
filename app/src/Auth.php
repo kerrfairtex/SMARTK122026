@@ -85,10 +85,10 @@ final class Auth
             return $this->succeed($staff['profile'], $staff, $ip, $userAgent);
         }
 
-        // Right password, but this kind of account has no place in the new app.
-        return LoginResult::refused(
-            $staff['profile'] === 'parent' ? LoginResult::PARENT : LoginResult::INACTIVE
-        );
+        // Right password, but this kind of account (e.g. an old parent
+        // account) has no place in the app, which is for enrollment staff and
+        // students.
+        return LoginResult::refused(LoginResult::INACTIVE);
     }
 
     /**

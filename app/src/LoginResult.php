@@ -9,7 +9,6 @@ final class LoginResult
     public const OK = 'ok';
     public const FAILED = 'failed';
     public const BLOCKED = 'blocked';
-    public const PARENT = 'parent';
     public const INACTIVE = 'inactive';
     public const NOT_YET = 'not_yet';
 
@@ -53,7 +52,6 @@ final class LoginResult
         return match ($this->status) {
             self::OK => '',
             self::BLOCKED => 'Too many failed sign-in attempts. Please try again in 10 minutes.',
-            self::PARENT => 'Parent accounts can no longer sign in here. Please contact the school office.',
             self::INACTIVE => 'This account is not active. Please contact the school office.',
             self::NOT_YET => $this->startsOn !== null
                 ? 'Your enrollment starts on ' . Format::date($this->startsOn) . '. You can sign in from that day.'

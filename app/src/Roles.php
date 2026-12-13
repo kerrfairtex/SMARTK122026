@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace SmartCampus\App;
 
 /**
- * Who can sign in. Parent accounts are not part of the new app.
+ * Who can sign in: admins, teachers and students. There is no parent role;
+ * parents and guardians apply for enrollment on the public site.
  */
 final class Roles
 {

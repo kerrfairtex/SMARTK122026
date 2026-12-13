@@ -78,11 +78,12 @@ final class AppAuthTest extends TestCase
         $this->assertSame($wrong->message(), $unknown->message());
     }
 
-    public function testParentAccountIsRefused(): void
+    public function testOldParentAccountIsRefusedAsNotActive(): void
     {
         $result = $this->auth->attempt('parent', 'staff-pass', '1.2.3.4', 'UA');
 
-        $this->assertSame(LoginResult::PARENT, $result->status);
+        $this->assertSame(LoginResult::INACTIVE, $result->status);
+        $this->assertSame('This account is not active. Please contact the school office.', $result->message());
         $this->assertNull($result->user);
         $this->assertSame([], $this->store->successes);
     }
@@ -186,7 +187,7 @@ final class AppAuthTest extends TestCase
 
     public function testEveryRefusalHasAMessage(): void
     {
-        foreach ([LoginResult::FAILED, LoginResult::BLOCKED, LoginResult::PARENT, LoginResult::INACTIVE] as $status) {
+        foreach ([LoginResult::FAILED, LoginResult::BLOCKED, LoginResult::INACTIVE] as $status) {
             $this->assertNotSame('', LoginResult::refused($status)->message());
         }
     }

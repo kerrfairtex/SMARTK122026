@@ -23,6 +23,7 @@ use SmartCampus\App\DepEdForms;
 use SmartCampus\App\SchoolSetup;
 use SmartCampus\App\Sf9Grades;
 use SmartCampus\App\StudentRecords;
+use SmartCampus\App\View;
 
 final class AppFormsTest extends TestCase
 {
@@ -117,6 +118,11 @@ final class AppFormsTest extends TestCase
             VALUES ('BB-SF1', 'A', 'B', 'Grade 7', 'none', 'enrolled', " . self::STUDENT . ", 'Sinama', 'Islam', true, '', 'Ali B', 'Fatima C')");
         $filled = $forms->register($sections[self::$section]['grade_id'], self::$section)[0];
         $this->assertSame(['Sinama', 'Yes', 'Islam', 'Ali B', 'Fatima C'], [$filled['mother_tongue'], $filled['ip'], $filled['religion'], $filled['father'], $filled['mother']]);
+        $sheet = View::render('form-register', ['school' => $forms->school(), 'schoolYear' => '2026-2027', 'grade' => 'Grade 7', 'section' => null,
+            'learners' => [$filled], 'counts' => ['M' => 0, 'F' => 1], 'csvUrl' => 'x']);
+        $this->assertStringContainsString('<td>Sinama</td>', $sheet);
+        $this->assertStringContainsString('<td>Fatima C</td>', $sheet);
+        $this->assertStringContainsString('come from the enrollment application', $sheet);
         self::$db->exec("DELETE FROM enrollment_applications WHERE ref = 'BB-SF1'");
 
         $this->assertSame($register, $forms->register($sections[self::$section]['grade_id'], null), 'whole grade');

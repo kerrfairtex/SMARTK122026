@@ -154,13 +154,15 @@ final class Enrollment
      */
     public function find(int $id): ?array
     {
-        // With the names of the staff who decided and enrolled.
+        // With the names of the staff who entered (walk-in), decided and enrolled.
         return $this->rows(
             "SELECT a.*, TRIM(d.first_name || ' ' || d.last_name) AS decided_by_name,
-                TRIM(e.first_name || ' ' || e.last_name) AS enrolled_by_name
+                TRIM(e.first_name || ' ' || e.last_name) AS enrolled_by_name,
+                TRIM(c.first_name || ' ' || c.last_name) AS created_by_name
             FROM enrollment_applications a
             LEFT JOIN staff d ON d.staff_id = a.decided_by
             LEFT JOIN staff e ON e.staff_id = a.enrolled_by
+            LEFT JOIN staff c ON c.staff_id = a.created_by
             WHERE a.id = $1",
             [$id]
         )[0] ?? null;

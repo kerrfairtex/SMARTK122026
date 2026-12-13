@@ -20,6 +20,7 @@ use PgSql\Connection;
 use PHPUnit\Framework\TestCase;
 use SmartCampus\App\Db;
 use SmartCampus\App\DepEdForms;
+use SmartCampus\App\FormPages;
 use SmartCampus\App\SchoolSetup;
 use SmartCampus\App\Sf9Grades;
 use SmartCampus\App\StudentRecords;
@@ -132,6 +133,50 @@ final class AppFormsTest extends TestCase
         $this->assertSame('F', $forms->learner(self::STUDENT, self::$section)['sex']);
         $this->assertNull($forms->learner(self::STUDENT, 999999), 'not in that section');
         $this->assertSame(['name' => 'BATU-BATU National High School', 'id' => '305053'], $forms->school());
+    }
+
+    public function testQuickCountAndListForLis(): void
+    {
+        // Two Senior High learners: one with a track on the application, one without.
+        $grade11 = (int) self::$db->query("SELECT id FROM school_gradelevels WHERE title = 'Grade 11'")->fetchColumn();
+        $enrollment = self::$db->query('SELECT syear, school_id, calendar_id FROM student_enrollment WHERE student_id = ' . self::STUDENT)->fetch(PDO::FETCH_ASSOC);
+        self::$db->exec("INSERT INTO students (student_id, last_name, first_name) VALUES (9301, 'Ali', 'Omar'), (9302, 'Bas', 'Nur');
+            INSERT INTO student_enrollment (syear, school_id, student_id, grade_id, start_date, calendar_id)
+            VALUES ({$enrollment['syear']}, {$enrollment['school_id']}, 9301, {$grade11}, '2026-06-15', {$enrollment['calendar_id']}),
+                   ({$enrollment['syear']}, {$enrollment['school_id']}, 9302, {$grade11}, '2026-06-15', {$enrollment['calendar_id']});
+            INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, parent_contact, status, student_id, sex, shs_track)
+            VALUES ('BB-QC1', 'Omar', 'Ali', 'Grade 11', 'none', 'enrolled', 9301, 'Male', 'TechPro'),
+                   ('BB-QC2', 'Nur', 'Bas', 'Grade 11', 'none', 'enrolled', 9302, 'Female', NULL)");
+
+        $counts = array_column((new DepEdForms(self::$conn))->quickCount(), null, 'grade');
+        $this->assertSame([1, 1, 2], [$counts['Grade 11']['M'], $counts['Grade 11']['F'], $counts['Grade 11']['T']]);
+        $this->assertSame(['M' => 1, 'F' => 0, 'T' => 1], $counts['Grade 11']['tracks']['TechPro']);
+        $this->assertSame(['M' => 0, 'F' => 1, 'T' => 1], $counts['Grade 11']['tracks']['']);
+        $this->assertSame([0, 1, 1, []], [$counts['7th']['M'], $counts['7th']['F'], $counts['7th']['T'], $counts['7th']['tracks']], 'Junior High has no tracks');
+        $this->assertSame(0, $counts['Grade 12']['T']);
+
+        $session = [];
+        $today = new DateTimeImmutable('2026-12-14');
+        $admin = new FormPages(self::$db, self::$conn, null, $today);
+        $page = $admin->handle(['form' => 'quick-count'], $session)['html'];
+        foreach (['Learners enrolled as of Mon, Dec 14, 2026', 'Technical-Professional (Tech-Pro)', 'Track not recorded', '1 Senior High learner has no track recorded'] as $text) {
+            $this->assertStringContainsString($text, $page);
+        }
+        $csv = $admin->handle(['form' => 'quick-count', 'format' => 'csv'], $session)['download']['body'];
+        $this->assertStringContainsString('"Grade 11","Technical-Professional (Tech-Pro)",1,0,1' . "\n" . '"Grade 11","Track not recorded",0,1,1', $csv);
+        $this->assertStringNotContainsString('Kindergarten', $csv, 'grades with nobody enrolled are left out');
+        $this->assertStringContainsString('Total,,1,2,3', $csv);
+        $adviser = new FormPages(self::$db, self::$conn, self::TEACHER, $today);
+        $this->assertStringNotContainsString('Learners enrolled as of', $adviser->handle(['form' => 'quick-count'], $session)['html'], 'admins only');
+
+        // The section in LIS order, names split; SF1 says it's a draft.
+        $lis = $adviser->handle(['form' => 'sf1', 'section' => (string) self::$section, 'format' => 'lis'], $session)['download'];
+        $this->assertStringStartsWith('LIS_list_', $lis['name']);
+        $this->assertStringContainsString('LRN,"Last Name","First Name","Middle Name","Extension Name",Sex', $lis['body']);
+        $this->assertStringContainsString("'400000000009,", $lis['body']);
+        $this->assertStringContainsString('Pre-encoding draft', $adviser->handle(['form' => 'sf1', 'section' => (string) self::$section], $session)['html']);
+
+        self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('BB-QC1', 'BB-QC2'); DELETE FROM student_enrollment WHERE student_id IN (9301, 9302); DELETE FROM students WHERE student_id IN (9301, 9302)");
     }
 
     public function testDailyAndMonthlyAttendance(): void

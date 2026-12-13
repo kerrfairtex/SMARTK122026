@@ -44,7 +44,8 @@ final class FormPages
         $form = TeacherPages::stringParam($get, 'form');
         $sectionId = TeacherPages::intParam($get, 'section');
         $section = $sectionId === null ? null : ($sections[$sectionId] ?? null);
-        $csv = TeacherPages::stringParam($get, 'format') === 'csv';
+        $format = TeacherPages::stringParam($get, 'format');
+        $csv = $format === 'csv' || $format === 'lis';
 
         if ($sectionId !== null && $section === null) {
             $session['flash'] = ['type' => 'error', 'text' => 'That section was not found, or you are not its adviser.'];
@@ -53,7 +54,8 @@ final class FormPages
         }
 
         return match (true) {
-            $form === 'sf1' => $this->register($get, $sections, $sectionId, $section, $csv, $session),
+            $form === 'sf1' => $this->register($get, $sections, $sectionId, $section, $csv, $session, $format === 'lis'),
+            $form === 'quick-count' && $this->adviserId === null => $this->quickCount($csv),
             $form === 'sf2' && $section !== null => $this->attendance($get, (int) $sectionId, $section, $csv),
             $form === 'sf9' && $section !== null => $this->reportCard($get, (int) $sectionId, $section, $session),
             default => ['html' => View::render('forms', [
@@ -72,7 +74,7 @@ final class FormPages
      * @param array<string,mixed> $session
      * @return array{html?:string, redirect?:string, download?:array{name:string, type:string, body:string}}
      */
-    private function register(array $get, array $sections, ?int $sectionId, ?array $section, bool $csv, array &$session): array
+    private function register(array $get, array $sections, ?int $sectionId, ?array $section, bool $csv, array &$session, bool $lis = false): array
     {
         $grades = $this->forms->gradeLevels();
         $gradeId = $section !== null ? (int) $section['grade_id'] : TeacherPages::intParam($get, 'grade');
@@ -93,9 +95,81 @@ final class FormPages
             'learners' => $learners,
             'counts' => self::sexCounts($learners),
             'csvUrl' => TeacherPages::url(self::PAGE, ['form' => 'sf1', 'grade' => $gradeId, 'section' => $sectionId, 'format' => 'csv']),
+            'lisUrl' => TeacherPages::url(self::PAGE, ['form' => 'sf1', 'grade' => $gradeId, 'section' => $sectionId, 'format' => 'lis']),
         ];
 
-        return $csv ? ['download' => $this->registerCsv($data)] : ['html' => View::render('form-register', $data)];
+        if ($csv) {
+            return ['download' => $lis ? $this->lisCsv($data) : $this->registerCsv($data)];
+        }
+
+        return ['html' => View::render('form-register', $data)];
+    }
+
+    /**
+     * Headcounts for LIS Quick Count (admins: the whole school).
+     *
+     * @return array{html?:string, download?:array{name:string, type:string, body:string}}
+     */
+    private function quickCount(bool $csv): array
+    {
+        // Grades with nobody enrolled (such as unused elementary levels) are left out.
+        $grades = array_values(array_filter($this->forms->quickCount(), static fn (array $grade): bool => $grade['T'] > 0));
+        $data = [
+            'school' => $this->forms->school(),
+            'schoolYear' => self::schoolYear($this->forms->syear()),
+            'grades' => $grades,
+            'total' => [
+                'M' => array_sum(array_column($grades, 'M')),
+                'F' => array_sum(array_column($grades, 'F')),
+                'T' => array_sum(array_column($grades, 'T')),
+            ],
+            'asOf' => $this->today->format('Y-m-d'),
+            'csvUrl' => TeacherPages::url(self::PAGE, ['form' => 'quick-count', 'format' => 'csv']),
+        ];
+
+        if (!$csv) {
+            return ['html' => View::render('form-quick-count', $data)];
+        }
+
+        $rows = [
+            ['Quick Count', $data['school']['name'], 'School ID ' . $data['school']['id'], 'SY ' . $data['schoolYear'], 'As of ' . $data['asOf']],
+            ['Grade level', 'Track', 'Male', 'Female', 'Total'],
+        ];
+
+        foreach ($grades as $grade) {
+            $rows[] = [$grade['grade'], '', $grade['M'], $grade['F'], $grade['T']];
+
+            foreach ($grade['tracks'] as $track => $counts) {
+                $rows[] = [$grade['grade'], BeefFields::TRACKS[$track] ?? 'Track not recorded', $counts['M'], $counts['F'], $counts['T']];
+            }
+        }
+
+        $rows[] = ['Total', '', $data['total']['M'], $data['total']['F'], $data['total']['T']];
+
+        return ['download' => self::csv('Quick Count ' . $data['schoolYear'] . ' ' . $data['asOf'], $rows)];
+    }
+
+    /**
+     * The register in the order LIS asks for it, names split, to copy from
+     * when encoding. A pre-encoding list: the official SF1 comes from LIS.
+     *
+     * @param array<string,mixed> $data
+     * @return array{name:string, type:string, body:string}
+     */
+    private function lisCsv(array $data): array
+    {
+        $sectionName = $data['section']['name'] ?? '';
+        $rows = [
+            ['LIS pre-encoding list (not the official SF1)', $data['school']['name'], 'School ID ' . $data['school']['id'], 'SY ' . $data['schoolYear'], $data['grade'], $sectionName !== '' ? 'Section ' . $sectionName : ''],
+            ['LRN', 'Last Name', 'First Name', 'Middle Name', 'Extension Name', 'Sex', 'Birthdate (mm/dd/yyyy)', 'Mother Tongue', 'IP Community', 'Religion', 'Address', "Father's Name", "Mother's Maiden Name", 'Guardian', 'Relationship', 'Contact Number'],
+        ];
+
+        foreach ($data['learners'] as $l) {
+            $rows[] = [$l['lrn'] !== '' ? "'" . $l['lrn'] : '', $l['last_name'], $l['first_name'], $l['middle_name'], $l['extension'], $l['sex'], $l['birth_date'],
+                $l['mother_tongue'], $l['ip'], $l['religion'], $l['address'], $l['father'], $l['mother'], $l['guardian'], $l['relation'], $l['phone']];
+        }
+
+        return self::csv('LIS list ' . $data['grade'] . ' ' . $sectionName . ' ' . $data['schoolYear'], $rows);
     }
 
     /**
@@ -169,7 +243,7 @@ final class FormPages
     {
         $sectionName = $data['section']['name'] ?? '';
         $rows = [
-            ['School Form 1 (SF1) School Register', $data['school']['name'], 'School ID ' . $data['school']['id'], 'SY ' . $data['schoolYear'], $data['grade'], $sectionName !== '' ? 'Section ' . $sectionName : ''],
+            ['School Form 1 (SF1) School Register: pre-encoding draft (the official SF1 is generated in LIS)', $data['school']['name'], 'School ID ' . $data['school']['id'], 'SY ' . $data['schoolYear'], $data['grade'], $sectionName !== '' ? 'Section ' . $sectionName : ''],
             ['LRN', 'Name (Last, First, Middle)', 'Sex', 'Birth Date (mm/dd/yyyy)', 'Age as of 1st Friday of June', 'Mother Tongue', 'IP (Ethnic Group)', 'Religion', 'Address', "Father's Name", "Mother's Maiden Name", 'Guardian', 'Relationship', 'Contact Number', 'Remarks'],
         ];
 

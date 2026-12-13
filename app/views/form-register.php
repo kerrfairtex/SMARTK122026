@@ -9,6 +9,7 @@
  * @var list<array<string,mixed>> $learners
  * @var array{M:int, F:int} $counts
  * @var string $csvUrl
+ * @var string $lisUrl The same learners in LIS order, names split.
  */
 use SmartCampus\App\TeacherPages;
 use SmartCampus\App\View;
@@ -20,10 +21,14 @@ $blank = static fn (string $value): string => $value !== '' ? View::e($value) : 
 <div class="no-print form-tools">
     <a href="<?= View::e(TeacherPages::url('forms')) ?>">← DepEd Forms</a>
     <a class="button button-quiet" href="<?= View::e($csvUrl) ?>">Download CSV (Excel)</a>
+    <?php if (isset($lisUrl)) : ?>
+        <a class="button button-quiet" href="<?= View::e($lisUrl) ?>">Download list for LIS encoding (CSV)</a>
+    <?php endif; ?>
 </div>
+<p class="no-print notice">This is a pre-encoding draft to check and copy from. The official SF1 is generated in LIS once the learners are encoded there.</p>
 
 <section class="sheet" aria-labelledby="sheet-title">
-    <h1 id="sheet-title">School Form 1 (SF1) School Register</h1>
+    <h1 id="sheet-title">School Form 1 (SF1) School Register <span class="sheet-draft">Pre-encoding draft</span></h1>
     <p class="sheet-sub">(This replaces Form 1, Master List &amp; STS Form 2-Family Background and Profile)</p>
     <dl class="sheet-meta">
         <div><dt>School Name</dt><dd><?= $blank($school['name']) ?></dd></div>

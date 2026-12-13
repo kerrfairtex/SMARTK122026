@@ -9,7 +9,7 @@ use SmartCampus\App\TeacherPages;
 use SmartCampus\App\View;
 ?>
 <h1>DepEd Forms</h1>
-<p class="muted">SF1 School Register, SF2 Daily Attendance and SF9 Report Card. Open a form, then use your browser's <strong>Print</strong> (or Share → Print on a phone) to print it or save it as PDF.</p>
+<p class="muted">SF1 School Register (a pre-encoding draft: the official one comes from LIS), SF2 Daily Attendance and SF9 Report Card. Open a form, then use your browser's <strong>Print</strong> (or Share → Print on a phone) to print it or save it as PDF.</p>
 
 <?php if ($sections === []) : ?>
     <div class="panel empty">
@@ -34,6 +34,10 @@ use SmartCampus\App\View;
 <?php endif; ?>
 
 <?php if ($grades !== []) : ?>
+    <h2>Quick Count</h2>
+    <p class="muted">Learners enrolled today by grade and sex, Senior High also by track: the numbers the LIS Quick Count facility asks for.</p>
+    <p><a class="button button-quiet" href="<?= View::e(TeacherPages::url('forms', ['form' => 'quick-count'])) ?>">Open Quick Count</a></p>
+
     <h2>SF1 for a whole grade</h2>
     <ul class="list">
         <?php foreach ($grades as $id => $title) : ?>

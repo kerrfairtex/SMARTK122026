@@ -1236,3 +1236,37 @@ details[open] > summary {
 .tabs-follow {
     margin-top: calc(-1 * var(--space-2));
 }
+
+/* SF1 is a pre-encoding draft; the label prints too, so nobody files it as official. */
+.sheet-draft {
+    display: inline-block;
+    margin-left: var(--space-2);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--sun-gold);
+    border-radius: var(--radius-1);
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+@media print {
+    .sheet-draft {
+        border-color: #000;
+        color: #000;
+    }
+}
+
+.quick-count {
+    max-width: 32rem;
+}
+
+.quick-count-track th {
+    padding-left: var(--space-4);
+    font-weight: 400;
+}
+
+.quick-count tfoot th,
+.quick-count tfoot td {
+    font-weight: 700;
+}

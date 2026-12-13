@@ -11,8 +11,8 @@ use RuntimeException;
 
 /**
  * Registrar / admin pages: Enrollment, Sections & Schedules, School Year &
- * Quarters. With a teacher id, only Enrollment, limited to the grades of the
- * sections that teacher advises (no enrollment dates). Same return shape as AdminPages::handle().
+ * Quarters. With a teacher id, only Enrollment (every application, but no
+ * enrollment dates). Same return shape as AdminPages::handle().
  */
 final class SetupPages
 {
@@ -70,13 +70,7 @@ final class SetupPages
             return $this->enrollmentDates($get, $post, $isPost, $session, $csrf);
         }
 
-        $enrollment = $this->teacherId === null
-            ? new Enrollment($this->conn, null, $this->staffId)
-            : Enrollment::forTeacher($this->conn, $this->teacherId);
-
-        if ($this->teacherId !== null && $this->advisedSectionNames() === []) {
-            return ['html' => View::render('enrollment-no-section')];
-        }
+        $enrollment = new Enrollment($this->conn, $this->staffId ?? $this->teacherId);
         $id = TeacherPages::intParam($get, 'id');
 
         if ($id === null) {
@@ -102,7 +96,6 @@ final class SetupPages
                 'periods' => self::TREND_PERIODS,
                 'window' => (new EnrollmentPeriods($this->conn))->current($this->today()),
                 'admin' => $this->teacherId === null,
-                'limited' => $enrollment->isLimited(),
             ])];
         }
 

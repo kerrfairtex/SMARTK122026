@@ -64,7 +64,6 @@ final class AppMenuTest extends TestCase
 
     public function testAdvisersHandleEnrollment(): void
     {
-        // Limited to the grades they advise: see Enrollment::forTeacher().
         $this->assertTrue(Menu::find(Roles::TEACHER, 'enrollment')['ready']);
     }
 

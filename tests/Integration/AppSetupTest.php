@@ -66,7 +66,7 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
         self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
 
-        foreach (['004', '005', '006', '007', '008', '009'] as $number) {
+        foreach (['004', '005', '006', '007', '008', '009', '020'] as $number) {
             $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
             self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
         }
@@ -206,6 +206,13 @@ final class AppSetupTest extends TestCase
         $this->assertSame(2, $enrollment->counts()['submitted']);
         $this->assertSame(['BB-0001'], array_column($enrollment->applications('', '400000000001'), 'ref'));
         $this->assertSame(['BB-0002'], array_column($enrollment->applications('submitted', 'cruz'), 'ref'));
+
+        $enrollment->saveReceived($ids[0], ['report_card', 'birth_certificate', 'bogus']);
+        $this->assertSame('birth_certificate,report_card', self::$db->query("SELECT documents_received FROM enrollment_applications WHERE id = {$ids[0]}")->fetchColumn());
+        $this->assertSame(['birth_certificate', 'report_card'], Enrollment::documentKeys($enrollment->applications('', 'BB-0001')[0]['documents_received']));
+        $this->assertSame(['report_card', 'other'], Enrollment::documentKeys('other, x ,report_card'));
+        $this->assertSame([Enrollment::TYPES['Transferee'], 'Someday'], [Enrollment::typeLabel('Transfer'), Enrollment::typeLabel('Someday')]);
+        $this->expectExceptionOnce(static fn () => $enrollment->saveReceived(999999, []), 'not found');
 
         $this->expectExceptionOnce(static fn () => $enrollment->enroll($ids[0]), 'Approve the application before enrolling');
         $this->assertSame('dry_run', $enrollment->decide($ids[0], true));

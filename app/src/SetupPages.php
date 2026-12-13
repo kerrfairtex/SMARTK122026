@@ -98,6 +98,10 @@ final class SetupPages
                 if ($action === 'approve' || $action === 'reject') {
                     $sms = $enrollment->decide($id, $action === 'approve');
                     $session['flash'] = ['type' => 'ok', 'text' => ($action === 'approve' ? 'Application approved.' : 'Application rejected.') . self::smsNote($sms)];
+                } elseif ($action === 'documents') {
+                    $keys = is_array($post['documents'] ?? null) ? array_filter($post['documents'], 'is_string') : [];
+                    $enrollment->saveReceived($id, array_values($keys));
+                    $session['flash'] = ['type' => 'ok', 'text' => 'Documents saved.'];
                 } elseif ($action === 'enroll') {
                     $student = $enrollment->enroll($id);
                     $session['flash'] = ['type' => 'ok', 'text' => sprintf(

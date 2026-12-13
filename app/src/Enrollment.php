@@ -49,8 +49,13 @@ final class Enrollment
     /**
      * @param list<string>|null $grades Only applications whose grade_level is one of
      *        these (a teacher's advised grades); null for all (admins).
+     * @param int|null $actorId The signed-in staff member, recorded on decisions.
      */
-    public function __construct(private readonly Connection $conn, private readonly ?array $grades = null)
+    public function __construct(
+        private readonly Connection $conn,
+        private readonly ?array $grades = null,
+        private readonly ?int $actorId = null
+    )
     {
     }
 
@@ -80,7 +85,7 @@ final class Enrollment
             }
         }
 
-        return new self($conn, $grades);
+        return new self($conn, $grades, $staffId);
     }
 
     /** Whether this view is limited to some grades (a teacher's). */
@@ -197,7 +202,16 @@ final class Enrollment
     {
         $params = [$id];
 
-        return $this->rows('SELECT * FROM enrollment_applications WHERE id = $1 AND ' . $this->scope($params), $params)[0] ?? null;
+        // With the names of the staff who decided and enrolled.
+        return $this->rows(
+            "SELECT a.*, TRIM(d.first_name || ' ' || d.last_name) AS decided_by_name,
+                TRIM(e.first_name || ' ' || e.last_name) AS enrolled_by_name
+            FROM enrollment_applications a
+            LEFT JOIN staff d ON d.staff_id = a.decided_by
+            LEFT JOIN staff e ON e.staff_id = a.enrolled_by
+            WHERE a.id = $1 AND " . $this->scope($params, 'a.grade_level'),
+            $params
+        )[0] ?? null;
     }
 
     /** Longest reason staff can give for a rejection (it goes into one SMS). */
@@ -232,9 +246,10 @@ final class Enrollment
         $status = $approve ? 'approved' : 'rejected';
         $reason = $approve ? '' : self::cleanReason($reason);
         $updated = $this->rows(
-            "UPDATE enrollment_applications SET status = $1, decision_note = NULLIF($3, ''), updated_at = NOW()
+            "UPDATE enrollment_applications SET status = $1, decision_note = NULLIF($3, ''),
+                decided_by = $4, decided_at = NOW(), updated_at = NOW()
             WHERE id = $2 AND status IN ('submitted', 'under_review') RETURNING id",
-            [$status, $id, $reason]
+            [$status, $id, $reason, $this->actorId]
         );
 
         if ($updated === []) {
@@ -335,7 +350,7 @@ final class Enrollment
     public function enroll(int $id, ?string $section = null, ?int $studentId = null): array
     {
         $this->mustSee($id);
-        $student = SmartCampusEnrollApplication($this->conn, $id, $section, $studentId);
+        $student = SmartCampusEnrollApplication($this->conn, $id, $section, $studentId, $this->actorId);
         $student['sms'] = SmartCampusNotifyGuardian($this->conn, $id, 'enrolled', ['section' => $student['section'] ?? '']);
 
         return $student;

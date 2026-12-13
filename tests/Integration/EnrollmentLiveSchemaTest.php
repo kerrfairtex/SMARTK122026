@@ -63,6 +63,7 @@ final class EnrollmentLiveSchemaTest extends TestCase
 
         // Later additive migrations run on every deploy, like on the live site.
         self::$db->exec(self::migration('021'));
+        self::$db->exec(self::migration('022'));
 
         self::$conn = Db::pgConnect(...$settings);
     }

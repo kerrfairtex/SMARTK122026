@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/public_bootstrap.php';
 require_once __DIR__ . '/ProgramFunctions/SmartCampusSms.fnc.php';
+require_once __DIR__ . '/ProgramFunctions/SmartCampusEnrollmentPeriod.fnc.php';
 require_once __DIR__ . '/app/src/Http.php';
 require_once __DIR__ . '/app/src/Session.php';
 
@@ -213,40 +214,21 @@ function generateReferenceNumber() {
 }
 
 /**
- * Resolve enrollment_period_id from school_year using the live schema.
- * Throws if no period exists or if the period is not open.
+ * The school year enrollment is open for today. A form that names another
+ * school year (an old page left open) is refused.
  */
-function resolveEnrollmentPeriod($schoolYear) {
-    $conn = db_conn();
-    $sql = "SELECT id, school_year, enrollment_opens, enrollment_closes, status
-            FROM kerrfairtex.enrollment_periods
-            WHERE school_year = $1
-            ORDER BY enrollment_opens DESC
-            LIMIT 1";
-    $result = pg_query_params($conn, $sql, [$schoolYear]);
+function resolveEnrollmentPeriod($postedSchoolYear) {
+    $window = SmartCampusEnrollmentWindow(db_conn(), date('Y-m-d'));
 
-    if ($result === false) {
-        throw new Exception("Database error resolving enrollment period");
+    if ($window === null || $window['state'] !== 'open') {
+        throw new Exception("Online enrollment is not currently open.");
     }
 
-    $row = pg_fetch_assoc($result);
-    if (!$row) {
-        throw new Exception("No enrollment period found for school year " . htmlspecialchars($schoolYear));
+    if ($postedSchoolYear !== '' && $postedSchoolYear !== $window['school_year']) {
+        throw new Exception("Enrollment for " . htmlspecialchars($postedSchoolYear) . " is not currently open. Reload the page to apply for " . htmlspecialchars($window['school_year']) . ".");
     }
 
-    // Determine if enrollment is currently open via date comparison
-    // Note: status column is metadata only and does NOT override the closing date
-    $isOpen = false;
-    if (!empty($row['enrollment_opens']) && !empty($row['enrollment_closes'])) {
-        $now = date('Y-m-d');
-        $isOpen = ($row['enrollment_opens'] <= $now && $row['enrollment_closes'] >= $now);
-    }
-
-    if (!$isOpen) {
-        throw new Exception("Enrollment period for " . htmlspecialchars($schoolYear) . " is not currently open.");
-    }
-
-    return (int)$row['id'];
+    return $window['school_year'];
 }
 
 /**
@@ -264,7 +246,7 @@ function handleEnrollmentSubmission($data) {
     // Required fields (from the public form after rename)
     $required_fields = [
         'first_name', 'last_name', 'birth_date', 'laddress',
-        'sex', 'birthplace', 'grade_level', 'school_year',
+        'sex', 'birthplace', 'grade_level',
         'etype', 'pname', 'pcontact', 'plastgrade'
     ];
 
@@ -286,7 +268,7 @@ function handleEnrollmentSubmission($data) {
     $sanitized['sex']             = sanitizeInput($data['sex'], 'string');
     $sanitized['birthplace']      = sanitizeInput($data['birthplace'], 'string');
     $sanitized['grade_level']     = sanitizeInput($data['grade_level'], 'grade');
-    $sanitized['school_year']     = sanitizeInput($data['school_year'], 'school_year');
+    $sanitized['school_year']     = empty($data['school_year']) ? '' : sanitizeInput($data['school_year'], 'school_year');
     $sanitized['etype']           = sanitizeInput($data['etype'], 'enrollment_type');
     $sanitized['pname']           = sanitizeInput($data['pname'], 'string');
     $sanitized['pcontact']        = sanitizeInput($data['pcontact'], 'phone');
@@ -313,8 +295,8 @@ function handleEnrollmentSubmission($data) {
     ], function($p) { return $p !== null && $p !== ''; });
     $learnerName = implode(' ', $nameParts);
 
-    // Resolve enrollment period dynamically from school_year
-    $enrollmentPeriodId = resolveEnrollmentPeriod($sanitized['school_year']);
+    // The open school year, from the enrollment dates staff set.
+    $sanitized['school_year'] = resolveEnrollmentPeriod($sanitized['school_year']);
 
     // One active application per learner.
     if ($sanitized['lrn'] !== null) {
@@ -401,48 +383,28 @@ function handleEnrollmentSubmission($data) {
  * enrollment_closes. Open status is determined by date comparison.
  */
 function getEnrollmentConfiguration() {
-    $conn = db_conn();
+    $window = SmartCampusEnrollmentWindow(db_conn(), date('Y-m-d'));
 
-    $sql = "SELECT id, school_year, enrollment_opens, enrollment_closes,
-                   classes_begin, status, grade_levels
-            FROM kerrfairtex.enrollment_periods
-            ORDER BY enrollment_opens DESC
-            LIMIT 1";
-
-    $result = pg_query($conn, $sql);
-
-    if ($result === false) {
-        throw new Exception("Database error");
-    }
-
-    $row = pg_fetch_assoc($result);
-
-    if (!$row) {
+    if ($window === null) {
         return [
             'success' => true,
             'period' => null,
-            'status' => 'Closed'
+            'status' => 'Closed',
+            'is_open' => false,
         ];
     }
 
-    // Determine if enrollment is currently open via date comparison
-    // Note: status column is metadata only and does NOT override the closing date
-    $isOpen = false;
-    if (!empty($row['enrollment_opens']) && !empty($row['enrollment_closes'])) {
-        $now = date('Y-m-d');
-        $isOpen = ($row['enrollment_opens'] <= $now && $row['enrollment_closes'] >= $now);
-    }
+    $isOpen = $window['state'] === 'open';
 
     return [
         'success' => true,
         'period' => [
-            'enrollment_period_id' => (int)$row['id'],
-            'school_year' => $row['school_year'],
-            'title' => $row['school_year'] . ' Academic Year',
-            'enrollment_opens' => $row['enrollment_opens'],
-            'enrollment_closes' => $row['enrollment_closes'],
-            'classes_begin' => $row['classes_begin'],
-            'grade_levels' => $row['grade_levels'],
+            'enrollment_period_id' => $window['id'],
+            'school_year' => $window['school_year'],
+            'title' => $window['school_year'] . ' Academic Year',
+            'enrollment_opens' => $window['opens'],
+            'enrollment_closes' => $window['closes'],
+            'classes_begin' => $window['classes_begin'],
         ],
         'status' => $isOpen ? 'Open' : 'Closed',
         'is_open' => $isOpen,

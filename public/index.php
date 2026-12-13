@@ -5,6 +5,25 @@ header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+
+// Enrollment dates come from the database (staff set them in the app).
+// If the database can't be reached, the page still loads and the form stays
+// up: enroll_api.php checks the dates again on submit.
+$window = null;
+if (is_file(dirname(__DIR__) . '/config.inc.php')) {
+    try {
+        require_once dirname(__DIR__) . '/public_bootstrap.php';
+        require_once dirname(__DIR__) . '/ProgramFunctions/SmartCampusEnrollmentPeriod.fnc.php';
+        $conn = db_start(false);
+        $window = $conn ? SmartCampusEnrollmentWindow($conn, date('Y-m-d')) : null;
+    } catch (Throwable $exception) {
+        error_log('[SmartCampus] homepage enrollment dates: ' . $exception->getMessage());
+    }
+}
+$formOpen = $window === null || $window['state'] === 'open';
+$longDate = static fn (string $date): string => date('j F Y', strtotime($date));
+$schoolYear = $window !== null ? $window['school_year'] : '';
+$yearLabel = $schoolYear !== '' ? 'SY ' . htmlspecialchars(str_replace('-', '–', $schoolYear), ENT_QUOTES) : '';
 ?>
 <!doctype html>
 <html lang="en">
@@ -558,10 +577,22 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                     <h1 class="hero__title">Batu-Batu National High School</h1>
                     <p class="hero__sub">A public high school for Grades 7 to 12 in Batu-Batu, Panglima Sugala, Tawi-Tawi. A national high school since 1982.</p>
                     <div class="notice">
-                        <p><strong>Enrollment for SY 2026&ndash;2027 is open</strong> from 1 June to 15 August 2026. Classes begin on 17 August 2026.</p>
+                        <?php if ($window === null) : ?>
+                            <p><strong>Enroll online</strong> or at the school. Contact the school for this year's enrollment dates.</p>
+                        <?php elseif ($window['state'] === 'open') : ?>
+                            <p><strong>Enrollment for <?= $yearLabel ?> is open</strong> until <?= $longDate($window['closes']) ?>.<?= $window['classes_begin'] ? ' Classes begin on ' . $longDate($window['classes_begin']) . '.' : '' ?></p>
+                        <?php elseif ($window['state'] === 'upcoming') : ?>
+                            <p><strong>Enrollment for <?= $yearLabel ?> opens on <?= $longDate($window['opens']) ?></strong> and closes on <?= $longDate($window['closes']) ?>.</p>
+                        <?php else : ?>
+                            <p><strong>Online enrollment for <?= $yearLabel ?> closed</strong> on <?= $longDate($window['closes']) ?>. For late enrollment or transfers, contact the school.</p>
+                        <?php endif; ?>
                     </div>
                     <div class="btn-row">
-                        <a href="#enroll-form" class="btn btn--primary">Enroll online</a>
+                        <?php if ($formOpen) : ?>
+                            <a href="#enroll-form" class="btn btn--primary">Enroll online</a>
+                        <?php else : ?>
+                            <a href="#contact" class="btn btn--primary">Contact the school</a>
+                        <?php endif; ?>
                         <a href="/enroll_status.php" class="btn btn--ghost">Check application status</a>
                     </div>
                 </div>
@@ -578,14 +609,21 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
 
         <section id="admissions" class="section">
             <div class="container">
-                <h2>Enroll for SY 2026&ndash;2027</h2>
+                <h2><?= $yearLabel !== '' ? 'Enroll for ' . $yearLabel : 'Enroll' ?></h2>
                 <div class="enroll-grid">
                 <div>
+                    <?php if ($formOpen) : ?>
                     <p class="section__intro">Fill in the form in five short steps. Nothing is paid online: the school will contact you to complete enrollment.</p>
+                    <?php elseif ($window['state'] === 'upcoming') : ?>
+                    <p class="section__intro">The online form opens on <?= $longDate($window['opens']) ?>. You can also enroll in person at the school.</p>
+                    <?php else : ?>
+                    <p class="section__intro">The online form is closed. To enroll now, visit the school or contact the registrar.</p>
+                    <?php endif; ?>
                     <p class="section__intro">Prepare the learner's PSA birth certificate, latest report card (SF9) and, if transferring, transfer credentials. You can also bring them to the school.</p>
                     <p class="section__intro">Already applied? <a href="/enroll_status.php">Check your application status</a>.</p>
                 </div>
 
+                <?php if ($formOpen) : ?>
                 <div class="wizard" id="enroll-form">
                     <div class="wizard__progress" style="--progress: 0%;"></div>
                     <div class="wizard__steps" aria-hidden="true">
@@ -656,7 +694,7 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                                     </optgroup>
                                 </select>
                             </div>
-                            <input type="hidden" name="school_year" value="2026-2027">
+                            <input type="hidden" name="school_year" value="<?= htmlspecialchars($schoolYear, ENT_QUOTES) ?>">
                             <input type="hidden" name="etype" value="New">
                         </div>
                         <div data-wizard-step="1" hidden>
@@ -708,6 +746,7 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                         </div>
                     </form>
                 </div>
+                <?php endif; ?>
                 </div>
             </div>
         </section>

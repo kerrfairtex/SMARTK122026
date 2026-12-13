@@ -1059,3 +1059,21 @@ details[open] > summary {
         margin: 10mm;
     }
 }
+
+/* Enrollment window: gold = open, foam = opens later, coral = closed */
+
+.notice-upcoming {
+    border-left-color: var(--foam);
+}
+
+.notice-closed {
+    border-left-color: var(--reef-coral);
+}
+
+.notice p {
+    margin: 0 0 var(--space-2);
+}
+
+.notice p:last-child {
+    margin-bottom: 0;
+}

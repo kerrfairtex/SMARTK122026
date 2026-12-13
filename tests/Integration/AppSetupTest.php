@@ -23,6 +23,7 @@ use SmartCampus\App\AdviserPages;
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Db;
 use SmartCampus\App\Enrollment;
+use SmartCampus\App\EnrollmentPeriods;
 use SmartCampus\App\Gradebook;
 use SmartCampus\App\SchoolSetup;
 use SmartCampus\App\SchoolYear;
@@ -312,6 +313,42 @@ final class AppSetupTest extends TestCase
         $year->update(4, ['post_start_date' => '', 'post_end_date' => '', 'does_grades' => false] + $form);
         $updated = $year->find(4);
         $this->assertSame([null, null, false], [$updated['post_start_date'], $updated['post_end_date'], $updated['does_grades']]);
+    }
+
+    public function testEnrollmentDatesDecideTheOpenWindow(): void
+    {
+        $periods = new EnrollmentPeriods(self::$conn);
+        $this->assertNull($periods->current('2026-07-01'), 'no dates yet');
+        $this->assertSame('2026-2027', $periods->nextSchoolYear(self::SYEAR));
+
+        $form = static fn (string $sy, string $opens, string $closes, string $begins = ''): array =>
+            ['school_year' => $sy, 'opens' => $opens, 'closes' => $closes, 'classes_begin' => $begins];
+
+        $this->assertSame(
+            ['Write the school year as two years in a row, like 2027-2028.', 'Enrollment must close on or after the day it opens.', 'Classes can\'t begin before enrollment opens.'],
+            $periods->validate($form('2026-2028', '2026-06-01', '2026-05-01', '2026-05-15'), null)
+        );
+        $this->assertSame(['Choose the day enrollment opens.', 'The first day of classes is not a valid date.'], $periods->validate($form('2026-2027', '2026-02-30', '2026-08-15', 'soon'), null));
+
+        $first = $periods->save(null, $form('2026-2027', '2026-06-01', '2026-08-15', '2026-08-17'));
+        $this->assertSame(['School year 2026-2027 already has enrollment dates. Edit those instead.'], $periods->validate($form('2026-2027', '2026-06-01', '2026-08-15'), null));
+        $this->assertSame([], $periods->validate($form('2026-2027', '2026-06-01', '2026-08-20'), $first), 'editing itself is fine');
+
+        $this->assertSame('upcoming', $periods->current('2026-05-31')['state']);
+        $this->assertSame('open', $periods->current('2026-06-01')['state']);
+        $this->assertSame('open', $periods->current('2026-08-15')['state'], 'the closing day still counts');
+        $this->assertSame(['closed', '2026-2027'], [$periods->current('2026-12-13')['state'], $periods->current('2026-12-13')['school_year']]);
+
+        $second = $periods->save(null, $form('2027-2028', '2027-06-01', '2027-08-15'));
+        $this->assertSame('2028-2029', $periods->nextSchoolYear(self::SYEAR));
+        $this->assertSame(['upcoming', '2027-2028'], [$periods->current('2026-12-13')['state'], $periods->current('2026-12-13')['school_year']], 'the next year beats the one that closed');
+        $this->assertSame(['open', '2026-2027'], [$periods->current('2026-07-01')['state'], $periods->current('2026-07-01')['school_year']], 'an open year beats an upcoming one');
+
+        $periods->save($second, $form('2027-2028', '2026-12-01', '2027-08-15', '2027-08-16'));
+        $now = $periods->current('2026-12-13');
+        $this->assertSame(['open', '2027-2028', '2027-08-16'], [$now['state'], $now['school_year'], $now['classes_begin']]);
+        $this->assertSame(['2027-2028', '2026-2027'], array_column($periods->all(), 'school_year'));
+        $this->expectExceptionOnce(static fn () => $periods->save(999999, $form('2030-2031', '2030-06-01', '2030-08-15')), 'not found');
     }
 
     private function expectExceptionOnce(callable $action, string $message): void

@@ -59,6 +59,10 @@ final class SetupPages
      */
     private function enrollment(array $get, array $post, bool $isPost, array &$session, string $csrf): array
     {
+        if (TeacherPages::stringParam($get, 'view') === 'dates') {
+            return $this->enrollmentDates($get, $post, $isPost, $session, $csrf);
+        }
+
         $enrollment = new Enrollment($this->conn);
         $id = TeacherPages::intParam($get, 'id');
 
@@ -83,6 +87,7 @@ final class SetupPages
                 'trend' => $trend,
                 'unit' => $unit,
                 'periods' => self::TREND_PERIODS,
+                'window' => (new EnrollmentPeriods($this->conn))->current($this->today()),
             ])];
         }
 
@@ -120,6 +125,70 @@ final class SetupPages
         }
 
         return ['html' => View::render('enrollment-application', ['application' => $application, 'csrf' => $csrf])];
+    }
+
+    /**
+     * Enrollment dates per school year: list, add, edit.
+     *
+     * @param array<string,mixed> $get
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $session
+     * @return array{html?:string, redirect?:string}
+     */
+    private function enrollmentDates(array $get, array $post, bool $isPost, array &$session, string $csrf): array
+    {
+        $periods = new EnrollmentPeriods($this->conn);
+        $here = TeacherPages::url('enrollment', ['view' => 'dates']);
+        $editing = TeacherPages::stringParam($get, 'period');
+        $id = $editing === 'new' ? null : TeacherPages::intParam($get, 'period');
+        $period = $id === null ? null : $periods->find($id);
+
+        if ($id !== null && $period === null) {
+            $session['flash'] = ['type' => 'error', 'text' => 'Those enrollment dates were not found.'];
+
+            return ['redirect' => $here];
+        }
+
+        $errors = [];
+        $form = null;
+
+        if ($editing === 'new') {
+            $form = ['school_year' => $periods->nextSchoolYear($this->syear), 'opens' => '', 'closes' => '', 'classes_begin' => ''];
+        } elseif ($period !== null) {
+            $form = [
+                'school_year' => $period['school_year'],
+                'opens' => (string) $period['opens'],
+                'closes' => (string) $period['closes'],
+                'classes_begin' => (string) $period['classes_begin'],
+            ];
+        }
+
+        if ($isPost && $form !== null) {
+            $form = EnrollmentPeriods::form($post);
+            $errors = $periods->validate($form, $id);
+
+            if ($errors === []) {
+                $periods->save($id, $form);
+                $session['flash'] = ['type' => 'ok', 'text' => 'Enrollment dates for ' . $form['school_year'] . ' saved.'];
+
+                return ['redirect' => $here];
+            }
+        }
+
+        return ['html' => View::render('enrollment-dates', [
+            'periods' => $periods->all(),
+            'window' => $periods->current($this->today()),
+            'editing' => $editing === 'new' ? 'new' : $id,
+            'form' => $form,
+            'errors' => $errors,
+            'csrf' => $csrf,
+        ])];
+    }
+
+    /** The school's day, Y-m-d (the app sets the school's time zone). */
+    private function today(): string
+    {
+        return date('Y-m-d');
     }
 
     /**

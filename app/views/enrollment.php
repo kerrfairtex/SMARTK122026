@@ -7,6 +7,7 @@
  * @var array<string,mixed>|null $trend
  * @var 'week'|'month' $unit
  * @var int $periods
+ * @var array<string,mixed>|null $window
  */
 use SmartCampus\App\Enrollment;
 use SmartCampus\App\Format;
@@ -15,6 +16,8 @@ use SmartCampus\App\View;
 ?>
 <h1>Enrollment</h1>
 <p class="muted">Online enrollment applications. Approve or reject new ones, then enroll the approved learners.</p>
+
+<?= View::render('enrollment-window', ['window' => $window, 'link' => true]) ?>
 
 <?php $trendParam = $unit === 'month' ? 'month' : ''; ?>
 <?= View::render('trend-chart', ['trend' => $trend, 'unit' => $unit, 'periods' => $periods, 'keep' => ['status' => $status, 'q' => $query]]) ?>

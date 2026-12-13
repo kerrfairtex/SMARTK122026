@@ -75,6 +75,15 @@ Parent accounts cannot sign in.
   public endpoints start with `public_bootstrap.php` (config, `db_start()`,
   time zone); the 3 SmartCampus helpers stay in `ProgramFunctions/`.
 
+- Enrollment focus 1 (done): Enrollment dates (`EnrollmentPeriods`,
+  Enrollment → Change enrollment dates) per school year in
+  `enrollment_periods`. `SmartCampusEnrollmentWindow()`
+  (`ProgramFunctions/SmartCampusEnrollmentPeriod.fnc.php`) picks today's
+  window (open, else next to open, else last closed); the homepage,
+  `enroll_api.php` and the Enrollment page all use it. The homepage hides the
+  form unless enrollment is open, and the API takes the school year from the
+  open window rather than the form.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

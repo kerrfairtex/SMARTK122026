@@ -175,6 +175,10 @@ final class AdminPages
             return $this->changeRole($accounts, $account, TeacherPages::stringParam($post, 'profile'), $isSelf, $session);
         }
 
+        if ($isPost && $kind === 'staff' && TeacherPages::stringParam($post, 'action') === 'remove') {
+            return $this->removeAccess($accounts, $account, TeacherPages::stringParam($post, 'confirm') === '1', $isSelf, $session);
+        }
+
         if ($isPost) {
             $password = TeacherPages::stringParam($post, 'password');
             $errors = UserAccounts::validatePassword($password, TeacherPages::stringParam($post, 'confirm'));
@@ -200,6 +204,33 @@ final class AdminPages
             'csrf' => $csrf,
             'isSelf' => $isSelf,
         ])];
+    }
+
+    /**
+     * Like a role change, never on one's own account, so the school keeps
+     * at least one admin.
+     *
+     * @param array<string,mixed> $account
+     * @param array<string,mixed> $session
+     * @return array{redirect:string}
+     */
+    private function removeAccess(UserAccounts $accounts, array $account, bool $confirmed, bool $isSelf, array &$session): array
+    {
+        $name = (string) $account['first_name'];
+
+        if ($isSelf) {
+            $session['flash'] = ['type' => 'error', 'text' => 'You can\'t remove your own access. Ask another administrator.'];
+        } elseif ($account['profile'] === UserAccounts::NO_ACCESS) {
+            $session['flash'] = ['type' => 'ok', 'text' => $name . ' already has no access.'];
+        } elseif (!$confirmed) {
+            $session['flash'] = ['type' => 'error', 'text' => 'Tick the box to confirm removing ' . $name . '\'s access.'];
+        } else {
+            $sections = $accounts->removeAccess((int) $account['id']);
+            $session['flash'] = ['type' => 'ok', 'text' => $name . ' can no longer sign in. Their classes, grades and decisions are kept. To give access back, choose a role.'
+                . ($sections === [] ? '' : ' They still advise ' . implode(', ', $sections) . ': choose a new adviser in Sections & Schedules.')];
+        }
+
+        return ['redirect' => TeacherPages::url('users', ['kind' => 'staff', 'id' => $account['id']])];
     }
 
     /**

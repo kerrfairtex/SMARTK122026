@@ -19,7 +19,7 @@ $hasUsername = $account['username'] !== '';
 <p><a href="<?= View::e(TeacherPages::url('users', ['kind' => $kind])) ?>">← All <?= $kind === 'staff' ? 'teachers &amp; staff' : 'students' ?></a></p>
 
 <dl class="facts">
-    <dt>Role</dt><dd><?= View::e(UserAccounts::PROFILES[$account['profile']] ?? 'Student') ?></dd>
+    <dt>Role</dt><dd><?= View::e(UserAccounts::roleLabel((string) $account['profile'])) ?></dd>
     <dt>Username</dt><dd><?= $hasUsername ? View::e((string) $account['username']) : '<span class="muted">None yet</span>' ?></dd>
     <dt>Last sign-in</dt><dd><?= $account['last_login'] ? View::e(Format::date((string) $account['last_login'])) : 'Never' ?></dd>
 </dl>
@@ -30,6 +30,9 @@ $hasUsername = $account['username'] !== '';
         <?php if ($isSelf) : ?>
             <p class="muted">You can't change your own role. Ask another administrator.</p>
         <?php else : ?>
+            <?php if ($account['profile'] === UserAccounts::NO_ACCESS) : ?>
+                <p class="notice">This account has no access: it can't sign in. Choose a role to give access back.</p>
+            <?php endif; ?>
             <p class="muted small">Teachers take attendance and enter grades for their classes. Administrators run enrollment, sections, school year and accounts, but can't enter grades.</p>
             <form method="post" action="<?= View::e(TeacherPages::url('users', ['kind' => $kind, 'id' => $account['id']])) ?>" class="stack">
                 <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
@@ -44,6 +47,19 @@ $hasUsername = $account['username'] !== '';
             </form>
         <?php endif; ?>
     </div>
+
+    <?php if (!$isSelf && $account['profile'] !== UserAccounts::NO_ACCESS) : ?>
+        <details class="panel danger-zone">
+            <summary>Remove access</summary>
+            <p class="muted small">For someone who left the school. They can't sign in any more, and are signed out on their next page. Their classes, grades and enrollment decisions are kept.</p>
+            <form method="post" action="<?= View::e(TeacherPages::url('users', ['kind' => $kind, 'id' => $account['id']])) ?>" class="stack">
+                <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+                <input type="hidden" name="action" value="remove">
+                <label class="check"><input type="checkbox" name="confirm" value="1"> Remove <?= View::e(trim($account['first_name'] . ' ' . $account['last_name'])) ?>'s access</label>
+                <button type="submit" class="button button-danger">Remove access</button>
+            </form>
+        </details>
+    <?php endif; ?>
 <?php endif; ?>
 
 <div class="panel">

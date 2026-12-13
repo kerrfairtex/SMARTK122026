@@ -1194,3 +1194,9 @@ details[open] > summary {
 .facts > div {
     display: contents;
 }
+
+/* Users: remove access (destructive, so coral and folded away) */
+
+.danger-zone {
+    border-left: 4px solid var(--reef-coral);
+}

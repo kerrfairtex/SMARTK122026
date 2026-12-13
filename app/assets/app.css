@@ -1180,3 +1180,17 @@ details[open] > summary {
     align-items: center;
     min-height: var(--touch);
 }
+
+/* Student home: this year's enrollment */
+
+.enrolled {
+    border-left: 4px solid var(--sun-gold);
+}
+
+.enrolled h2 {
+    margin-top: 0;
+}
+
+.facts > div {
+    display: contents;
+}

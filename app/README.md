@@ -127,6 +127,11 @@ Parent accounts cannot sign in.
   `UserAccounts::changeOwnPassword`): current password, then the new one
   twice. A staff account's rows for later school years change too.
 
+- Student home (done): a signed-in student's home page starts with this
+  year's enrollment: grade, section and adviser (`StudentPages::enrolledIn`,
+  `StudentRecords::section`, read from the advisory class they're scheduled
+  in). With no section yet it says so.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

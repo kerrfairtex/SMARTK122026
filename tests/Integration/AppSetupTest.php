@@ -66,7 +66,7 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
         self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
 
-        foreach (['004', '005', '006', '007', '008', '009', '020'] as $number) {
+        foreach (['004', '005', '006', '007', '008', '009', '020', '021'] as $number) {
             $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
             self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
         }
@@ -234,6 +234,67 @@ final class AppSetupTest extends TestCase
 
         $this->expectExceptionOnce(static fn () => $enrollment->enroll($ids[0]), 'already enrolled');
         $this->expectExceptionOnce(static fn () => $enrollment->enroll($ids[1]), 'Approve the application');
+    }
+
+    /**
+     * @depends testEnrollmentApproveAndEnroll
+     */
+    public function testEnrollmentReviewSectionsAndExistingLearners(): void
+    {
+        $enrollment = new Enrollment(self::$conn);
+        $ana = (int) self::$db->query("SELECT student_id FROM enrollment_applications WHERE ref = 'BB-0001'")->fetchColumn();
+        self::$db->exec("INSERT INTO students (student_id, first_name, last_name, username, custom_200000004)
+            VALUES (9101, 'Dan', 'Uy', 'duy', '2012-05-06')");
+        $students = static fn (): int => (int) self::$db->query('SELECT count(*) FROM students')->fetchColumn();
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, birth_date,
+                learner_ref_no, enrollment_type, parent_name, parent_contact, status)
+            VALUES ('BB-0011', 'Cara', 'Lim', 'Grade 7', '2013-01-01', '400000000001', 'New', 'Ana Lim', 'none', 'submitted'),
+                   ('BB-0012', 'dan ', 'UY', 'Grade 7', '2012-05-06', NULL, 'Continuing', 'Lea Uy', 'none', 'submitted'),
+                   ('BB-0013', 'Eve', 'Tan', 'Grade 7', NULL, NULL, 'New', 'Ian Tan', 'none', 'approved')");
+        [$cara, $dan, $eve] = array_map('intval', self::$db->query("SELECT id FROM enrollment_applications
+            WHERE ref IN ('BB-0011', 'BB-0012', 'BB-0013') ORDER BY ref")->fetchAll(PDO::FETCH_COLUMN));
+
+        $enrollment->markUnderReview($cara);
+        $this->assertSame('under_review', $enrollment->find($cara)['status']);
+        $this->expectExceptionOnce(static fn () => $enrollment->markUnderReview($cara), 'already under review');
+
+        $match = $enrollment->matches($enrollment->find($cara));
+        $this->assertCount(1, $match);
+        $this->assertSame([$ana, 'Ana Reyes', '400000000001', true, 'Same LRN'],
+            [$match[0]['student_id'], $match[0]['name'], $match[0]['lrn'], $match[0]['enrolled'], $match[0]['reason']]);
+        $this->assertNotSame('', $match[0]['grade']);
+
+        $this->assertSame('skipped', $enrollment->decide($cara, false, "  Grade 7 is full;\n  please apply at Bongao NHS  " . str_repeat('x', 100)));
+        $note = (string) $enrollment->find($cara)['decision_note'];
+        $this->assertSame(Enrollment::REASON_MAX, mb_strlen($note));
+        $this->assertStringStartsWith('Grade 7 is full; please apply at Bongao NHS x', $note);
+        $this->assertSame(
+            'Batu-Batu NHS: The enrollment application of Cara (Ref BB-0011) was not approved: Grade 7 is full. Contact the school office.',
+            SmartCampusSmsText('rejected', ['first_name' => 'Cara', 'ref' => 'BB-0011', 'reason' => 'Grade 7 is full.'])
+        );
+
+        $enrollment->decide($dan, true);
+        $this->assertNull($enrollment->find($dan)['decision_note'], 'approval keeps no reason');
+        $this->assertSame([[9101, 'Same name and birth date', false]], array_map(
+            static fn (array $m): array => [$m['student_id'], $m['reason'], $m['enrolled']],
+            $enrollment->matches($enrollment->find($dan))
+        ));
+        $this->assertSame(['Rosal', 'Sampaguita'], array_column($enrollment->sectionsFor($enrollment->find($dan)), 'name'));
+        $this->assertSame([], $enrollment->matches($enrollment->find($eve)), 'no LRN or birth date to match on');
+
+        $before = $students();
+        $this->expectExceptionOnce(static fn () => $enrollment->enroll($dan, 'Nope', 9101), 'not a section of Grade 7');
+        $this->expectExceptionOnce(static fn () => $enrollment->enroll($dan, null, 999999), 'record was not found');
+        $placed = $enrollment->enroll($dan, 'Sampaguita', 9101);
+        $this->assertSame([9101, null, null, 'Sampaguita'], [$placed['student_id'], $placed['username'], $placed['password'], $placed['section']]);
+        $this->assertSame($before, $students(), 'no second record');
+        $this->assertSame([9101, 'enrolled'], array_values(self::$db->query("SELECT student_id, status FROM enrollment_applications WHERE id = {$dan}")->fetch(PDO::FETCH_NUM)));
+        $this->assertSame('duy', self::$db->query('SELECT username FROM students WHERE student_id = 9101')->fetchColumn(), 'sign-in unchanged');
+
+        $this->expectExceptionOnce(static fn () => $enrollment->enroll($eve, null, $ana), 'already enrolled for this school year');
+        $new = $enrollment->enroll($eve, 'Rosal');
+        $this->assertSame(['Rosal', $before + 1], [$new['section'], $students()]);
+        $this->assertNotNull($new['password']);
     }
 
     /**

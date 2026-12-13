@@ -91,6 +91,13 @@ Parent accounts cannot sign in.
   `documents_received`, migration 020). Transferees and returning learners
   must name their previous school.
 
+- Enrollment focus 3 (done): staff can mark an application under review,
+  reject it with a short reason (`decision_note`, migration 021; sent in the
+  SMS), choose the section when enrolling, and enroll a learner who is
+  already in the system (same LRN, or same name and birth date:
+  `SmartCampusMatchingStudents`) on their existing record instead of making
+  a second one.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

@@ -61,7 +61,9 @@ function SmartCampusSmsText( string $template, array $app ): string
 			break;
 
 		case 'rejected':
-			$text = 'The enrollment application of ' . $name . ' (Ref ' . $ref . ') was not approved. Please contact the school office for details.';
+			$reason = trim( (string) ( $app['reason'] ?? '' ) );
+			$text = 'The enrollment application of ' . $name . ' (Ref ' . $ref . ') was not approved'
+				. ( $reason !== '' ? ': ' . rtrim( $reason, '. ' ) . '. Contact the school office.' : '. Please contact the school office for details.' );
 			break;
 
 		case 'enrolled':

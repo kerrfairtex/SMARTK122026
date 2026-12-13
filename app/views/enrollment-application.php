@@ -1,6 +1,8 @@
 <?php
 /**
  * @var array<string,mixed> $application
+ * @var list<array{name:string, adviser:string, learners:int}> $sections Of the grade, when the learner can be enrolled.
+ * @var list<array{student_id:int, name:string, lrn:string, grade:string, enrolled:bool, reason:string}> $matches
  * @var string $csrf
  */
 use SmartCampus\App\Csrf;
@@ -14,7 +16,7 @@ $status = (string) $a['status'];
 $name = trim(implode(' ', array_filter([(string) $a['first_name'], (string) $a['middle_name'], (string) $a['last_name'], (string) $a['name_suffix']])));
 $name = $name !== '' ? $name : (string) $a['learner_name'];
 $here = TeacherPages::url('enrollment', ['id' => $a['id']]);
-$sections = [
+$facts = [
     'Learner' => [
         'Name' => $name,
         'LRN' => $a['learner_ref_no'],
@@ -48,32 +50,102 @@ $sections = [
     <span class="muted small">Reference <?= View::e((string) $a['ref']) ?> · applied <?= View::e(Format::date((string) $a['created_at'])) ?></span>
 </p>
 
+<?php
+// Suggest the existing record when the LRN matches and they aren't enrolled yet.
+$free = array_values(array_filter($matches, static fn (array $m): bool => !$m['enrolled']));
+$suggested = ($free !== [] && ($free[0]['reason'] === 'Same LRN' || in_array($a['enrollment_type'], ['Continuing', 'Returning'], true)))
+    ? $free[0]['student_id'] : null;
+?>
+<?php if ($matches !== []) : ?>
+    <div class="notice notice-upcoming">
+        <p><strong>This learner may already be in the system.</strong> Check before enrolling, so they don't get a second record.</p>
+        <ul class="plain-list">
+            <?php foreach ($matches as $match) : ?>
+                <li>
+                    <a href="<?= View::e(TeacherPages::url('students', ['id' => $match['student_id']])) ?>"><?= View::e($match['name']) ?></a>
+                    <span class="muted small"><?= View::e(implode(', ', array_filter([
+                        $match['reason'],
+                        $match['lrn'] !== '' ? 'LRN ' . $match['lrn'] : '',
+                        $match['grade'] !== '' ? 'last in ' . $match['grade'] : '',
+                        $match['enrolled'] ? 'already enrolled this school year' : '',
+                    ]))) ?></span>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+<?php endif; ?>
+
 <div class="panel">
     <?php if ($status === 'submitted' || $status === 'under_review') : ?>
-        <p>Check the details below, then approve or reject. The guardian gets a text message either way.</p>
+        <p>Check the details and documents below, then approve or reject. The guardian gets a text message either way.</p>
         <div class="actions">
+            <?php if ($status === 'submitted') : ?>
+                <form method="post" action="<?= View::e($here) ?>">
+                    <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+                    <input type="hidden" name="action" value="review">
+                    <button type="submit" class="button button-quiet">Mark under review</button>
+                </form>
+            <?php endif; ?>
             <form method="post" action="<?= View::e($here) ?>">
                 <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
                 <input type="hidden" name="action" value="approve">
                 <button type="submit" class="button">Approve</button>
             </form>
-            <form method="post" action="<?= View::e($here) ?>">
+        </div>
+        <details class="reject">
+            <summary>Reject this application</summary>
+            <form method="post" action="<?= View::e($here) ?>" class="stack">
                 <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
                 <input type="hidden" name="action" value="reject">
-                <button type="submit" class="button button-quiet button-danger">Reject</button>
+                <label for="reason">Reason (optional)</label>
+                <input id="reason" name="reason" type="text" maxlength="<?= Enrollment::REASON_MAX ?>" aria-describedby="reason-hint">
+                <p class="muted small" id="reason-hint">Sent to the guardian by text, so keep it short and kind. For example: Grade 11 is full; please apply at another school.</p>
+                <button type="submit" class="button button-quiet button-danger">Reject application</button>
             </form>
-        </div>
+        </details>
     <?php elseif (($status === 'approved' || $status === 'enrolled') && empty($a['student_id'])) : ?>
-        <p>Enrolling creates the learner's record and sign-in for this school year, copies the guardian's contact details, and places the learner in the smallest section of the grade.</p>
-        <form method="post" action="<?= View::e($here) ?>">
+        <form method="post" action="<?= View::e($here) ?>" class="stack">
             <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
             <input type="hidden" name="action" value="enroll">
+
+            <?php if ($free !== []) : ?>
+                <fieldset class="checklist">
+                    <legend>Enroll as</legend>
+                    <?php foreach ($free as $match) : ?>
+                        <label class="check">
+                            <input type="radio" name="learner" value="<?= $match['student_id'] ?>" <?= $suggested === $match['student_id'] ? 'checked' : '' ?>>
+                            <?= View::e($match['name']) ?>'s existing record
+                            <span class="muted small">Keeps their sign-in, guardians and past grades.</span>
+                        </label>
+                    <?php endforeach; ?>
+                    <label class="check">
+                        <input type="radio" name="learner" value="" <?= $suggested === null ? 'checked' : '' ?>>
+                        A new learner
+                        <span class="muted small">Creates a new record and sign-in, and copies the guardian's details.</span>
+                    </label>
+                </fieldset>
+            <?php else : ?>
+                <p>Enrolling creates the learner's record and sign-in for this school year and copies the guardian's contact details.</p>
+            <?php endif; ?>
+
+            <?php if ($sections !== []) : ?>
+                <label for="section">Section</label>
+                <select id="section" name="section">
+                    <option value="">Smallest section (<?= View::e($sections[0]['name']) ?>)</option>
+                    <?php foreach ($sections as $section) : ?>
+                        <option value="<?= View::e($section['name']) ?>"><?= View::e($section['name'] . ': ' . $section['learners'] . ' learner' . ($section['learners'] === 1 ? '' : 's') . ($section['adviser'] !== '' ? ', adviser ' . $section['adviser'] : '')) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            <?php else : ?>
+                <p class="muted small">No sections are set up for <?= View::e((string) $a['grade_level']) ?> yet. You can place the learner after adding sections.</p>
+            <?php endif; ?>
+
             <button type="submit" class="button">Enroll this learner</button>
         </form>
     <?php elseif (!empty($a['student_id'])) : ?>
-        <p>Enrolled. <a href="<?= View::e(TeacherPages::url('students', ['id' => $a['student_id']])) ?>">Open the learner record →</a></p>
+        <p>Enrolled. <a href="<?= View::e(TeacherPages::url('students', ['id' => $a['student_id']])) ?>">Open the learner record</a></p>
     <?php elseif ($status === 'rejected') : ?>
-        <p class="muted">This application was rejected.</p>
+        <p class="muted">This application was rejected<?= !empty($a['decision_note']) ? ': ' . View::e((string) $a['decision_note']) : '.' ?></p>
     <?php else : ?>
         <p class="muted">This application's status ("<?= View::e($status) ?>") isn't one the app can act on. Ask your administrator to check it.</p>
     <?php endif; ?>
@@ -100,10 +172,10 @@ $received = Enrollment::documentKeys($a['documents_received'] ?? '');
     <button type="submit" class="button button-quiet">Save documents</button>
 </form>
 
-<?php foreach ($sections as $heading => $facts) : ?>
+<?php foreach ($facts as $heading => $list) : ?>
     <h2><?= View::e($heading) ?></h2>
     <dl class="facts">
-        <?php foreach ($facts as $label => $value) : ?>
+        <?php foreach ($list as $label => $value) : ?>
             <dt><?= View::e($label) ?></dt>
             <dd><?= trim((string) $value) !== '' ? View::e((string) $value) : '<span class="muted">—</span>' ?></dd>
         <?php endforeach; ?>

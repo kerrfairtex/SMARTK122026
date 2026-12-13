@@ -123,13 +123,14 @@ final class SetupPages
                     );
                     $placed = $student['section'] ? ' in section ' . $student['section'] : ' (no section yet: set up sections, then place learners)';
                     $session['flash'] = ['type' => 'ok', 'text' => $student['password'] === null
-                        ? sprintf('%s is enrolled%s, using their existing record and sign-in.%s', $student['name'], $placed, self::smsNote($student['sms']))
+                        ? sprintf('%s is enrolled%s, using their existing record and sign-in.%s%s', $student['name'], $placed, $this->signInFrom($student), self::smsNote($student['sms']))
                         : sprintf(
-                            '%s is enrolled%s. Sign-in: username "%s", temporary password "%s". Write it down now: it is shown only once.%s',
+                            '%s is enrolled%s. Sign-in: username "%s", temporary password "%s". Write it down now: it is shown only once.%s%s',
                             $student['name'],
                             $placed,
                             $student['username'],
                             $student['password'],
+                            $this->signInFrom($student),
                             self::smsNote($student['sms'])
                         )];
                 }
@@ -422,6 +423,26 @@ final class SetupPages
             'graduates' => $next->graduates(),
             'csrf' => $csrf,
         ])];
+    }
+
+    /**
+     * " They can sign in from ..." for a learner enrolled ahead (later this
+     * year, or for a school year that isn't the current one); '' otherwise.
+     *
+     * @param array{syear?:int, starts?:string} $student
+     */
+    private function signInFrom(array $student): string
+    {
+        $starts = (string) ($student['starts'] ?? '');
+        $syear = (int) ($student['syear'] ?? $this->syear);
+
+        if ($starts !== '' && $starts > $this->today()) {
+            return ' They can sign in from ' . Format::date($starts) . '.';
+        }
+
+        return $syear > $this->syear
+            ? ' They can sign in once SY ' . $syear . '–' . ($syear + 1) . ' is the current school year.'
+            : '';
     }
 
     private static function smsNote(string $sms): string

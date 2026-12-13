@@ -112,6 +112,29 @@ final class AppAccountStoreTest extends TestCase
         $this->assertNull($store->findActiveStudent('learner', 2025));
     }
 
+    public function testFindsStudentsEnrolledAhead(): void
+    {
+        $store = new PdoAccountStore(self::$db);
+
+        $notYet = $store->findUpcomingStudent('NotYet', 2026);
+        $this->assertSame([3, 2026, true], [$notYet['id'], $notYet['syear'], $notYet['starts_later']]);
+        $this->assertSame((new \DateTimeImmutable('+7 days'))->format('Y-m-d'), $notYet['starts']);
+        $this->assertTrue(password_verify('pw', $notYet['password']));
+        $this->assertNull($store->findUpcomingStudent('learner', 2026), 'already enrolled today');
+        $this->assertNull($store->findUpcomingStudent('leftschool', 2026), 'left, nothing ahead');
+
+        // Next school year, its first day already passed but not switched to yet.
+        self::$db->exec('INSERT INTO student_enrollment (syear, student_id, start_date, end_date) VALUES (2027, 2, CURRENT_DATE - 1, NULL)');
+
+        try {
+            $next = $store->findUpcomingStudent('leftschool', 2026);
+            $this->assertSame([2, 2027, false], [$next['id'], $next['syear'], $next['starts_later']]);
+            $this->assertNull($store->findUpcomingStudent('leftschool', 2027), 'in its own year it is current, not ahead');
+        } finally {
+            self::$db->exec('DELETE FROM student_enrollment WHERE syear = 2027');
+        }
+    }
+
     public function testFailedLoginLimitDefaultsTo30(): void
     {
         $store = new PdoAccountStore(self::$db);

@@ -41,6 +41,17 @@ final class Auth
             return $this->succeed(Roles::STUDENT, $student, $ip, $userAgent);
         }
 
+        // Enrolled ahead (e.g. for next school year): the password is right,
+        // so say when they can sign in rather than "do not match". Not counted
+        // as a failure on the account.
+        $upcoming = $this->store->findUpcomingStudent($username, $this->syear);
+
+        if ($upcoming !== null && self::passwordMatches($upcoming['password'], $password)) {
+            $this->store->recordAttempt($this->syear, $username, Roles::STUDENT, $ip, $userAgent, null);
+
+            return LoginResult::notYet($upcoming['syear'], $upcoming['starts_later'] ? $upcoming['starts'] : null);
+        }
+
         $this->store->recordAttempt($this->syear, $username, '', $ip, $userAgent, null);
         $this->store->markFailed($username, $this->syear);
 

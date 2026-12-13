@@ -28,6 +28,16 @@ interface AccountStore
     public function findActiveStudent(string $username, int $syear): ?array;
 
     /**
+     * Student account whose enrollment hasn't started yet: later this school
+     * year, or in a later school year. The soonest one; 'starts_later' is
+     * false when its start date has passed but its school year isn't the
+     * current one yet.
+     *
+     * @return array{id:int, username:string, password:string, first_name:string, syear:int, starts:string, starts_later:bool}|null
+     */
+    public function findUpcomingStudent(string $username, int $syear): ?array;
+
+    /**
      * Login attempts in the last 10 minutes.
      *
      * @return array{banned:int, by_client:int, by_username:int}

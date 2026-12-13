@@ -122,6 +122,12 @@ Parent accounts cannot sign in.
   `decided_at`, enrolling records `enrolled_by` / `enrolled_at` (staff ids,
   migration 022); the application page shows "Approved by … on …".
 
+- Enrolled ahead (done): a learner enrolled for a later date or school year
+  who signs in with the right password is told when they can sign in
+  ("Your enrollment starts on ..."), not "do not match"
+  (`AccountStore::findUpcomingStudent`, `LoginResult::NOT_YET`). Staff see
+  "They can sign in from ..." when they enroll such a learner.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

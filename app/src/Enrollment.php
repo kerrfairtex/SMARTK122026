@@ -47,51 +47,10 @@ final class Enrollment
     private const LIMIT = 100;
 
     /**
-     * @param list<string>|null $grades Only applications whose grade_level is one of
-     *        these (a teacher's advised grades); null for all (admins).
-     * @param int|null $actorId The signed-in staff member, recorded on decisions.
+     * @param int|null $actorId The signed-in staff member (admin or teacher), recorded on decisions.
      */
-    public function __construct(
-        private readonly Connection $conn,
-        private readonly ?array $grades = null,
-        private readonly ?int $actorId = null
-    )
+    public function __construct(private readonly Connection $conn, private readonly ?int $actorId = null)
     {
-    }
-
-    /**
-     * For a teacher: only applications for the grades of the sections they
-     * advise this school year.
-     */
-    public static function forTeacher(Connection $conn, int $staffId): self
-    {
-        $context = SmartCampusSchoolContext($conn);
-        $advised = array_map('intval', array_column(self::fetch($conn,
-            "SELECT DISTINCT c.grade_level FROM course_periods cp
-            JOIN courses c ON c.course_id = cp.course_id
-            JOIN course_subjects cs ON cs.subject_id = c.subject_id
-            WHERE cs.title = $1 AND cp.teacher_id = $2 AND cp.syear = $3 AND cp.school_id = $4",
-            [SMARTCAMPUS_ADVISORY, $staffId, $context['syear'], $context['school_id']]
-        ), 'grade_level'));
-
-        // Applications name grades as typed ("Grade 7"); match them to grade levels.
-        $grades = [];
-
-        if ($advised !== []) {
-            foreach (array_column(self::fetch($conn, "SELECT DISTINCT grade_level FROM enrollment_applications WHERE grade_level IS NOT NULL", []), 'grade_level') as $text) {
-                if (in_array(SmartCampusResolveGradeId($conn, (string) $text, $context['school_id']), $advised, true)) {
-                    $grades[] = (string) $text;
-                }
-            }
-        }
-
-        return new self($conn, $grades, $staffId);
-    }
-
-    /** Whether this view is limited to some grades (a teacher's). */
-    public function isLimited(): bool
-    {
-        return $this->grades !== null;
     }
 
     /**
@@ -100,7 +59,7 @@ final class Enrollment
     public function applications(string $status, string $query): array
     {
         $params = [];
-        $where = [$this->scope($params)];
+        $where = ['TRUE'];
 
         if (isset(self::STATUSES[$status])) {
             $params[] = $status;
@@ -133,9 +92,7 @@ final class Enrollment
     {
         $counts = array_fill_keys(array_keys(self::STATUSES), 0);
 
-        $params = [];
-
-        foreach ($this->rows('SELECT status, count(*) AS n FROM enrollment_applications WHERE ' . $this->scope($params) . ' GROUP BY status', $params) as $row) {
+        foreach ($this->rows('SELECT status, count(*) AS n FROM enrollment_applications GROUP BY status', []) as $row) {
             if (isset($counts[$row['status']])) {
                 $counts[$row['status']] = (int) $row['n'];
             }
@@ -151,13 +108,12 @@ final class Enrollment
      */
     public function waiting(): array
     {
-        $params = [];
         $row = $this->rows(
             "SELECT count(*) FILTER (WHERE status = 'submitted') AS submitted,
                 count(*) FILTER (WHERE status = 'under_review') AS under_review,
                 count(*) FILTER (WHERE status IN ('approved', 'enrolled') AND student_id IS NULL) AS to_enroll
-            FROM enrollment_applications WHERE " . $this->scope($params),
-            $params
+            FROM enrollment_applications",
+            []
         )[0];
 
         return ['submitted' => (int) $row['submitted'], 'under_review' => (int) $row['under_review'], 'to_enroll' => (int) $row['to_enroll']];
@@ -176,8 +132,6 @@ final class Enrollment
             throw new RuntimeException('Invalid trend range.');
         }
 
-        $params = [$unit, $count];
-        $scope = $this->scope($params, 'e.grade_level');
         $rows = $this->rows(
             "SELECT to_char(b.start, 'YYYY-MM-DD') AS start, count(e.id) AS n
             FROM generate_series(
@@ -186,10 +140,10 @@ final class Enrollment
                 ('1 ' || $1)::interval
             ) AS b(start)
             LEFT JOIN enrollment_applications e
-                ON e.created_at >= b.start AND e.created_at < b.start + ('1 ' || $1)::interval AND {$scope}
+                ON e.created_at >= b.start AND e.created_at < b.start + ('1 ' || $1)::interval
             GROUP BY b.start
             ORDER BY b.start",
-            $params
+            [$unit, $count]
         );
 
         return array_map(static fn (array $row): array => ['start' => (string) $row['start'], 'n' => (int) $row['n']], $rows);
@@ -200,8 +154,6 @@ final class Enrollment
      */
     public function find(int $id): ?array
     {
-        $params = [$id];
-
         // With the names of the staff who decided and enrolled.
         return $this->rows(
             "SELECT a.*, TRIM(d.first_name || ' ' || d.last_name) AS decided_by_name,
@@ -209,8 +161,8 @@ final class Enrollment
             FROM enrollment_applications a
             LEFT JOIN staff d ON d.staff_id = a.decided_by
             LEFT JOIN staff e ON e.staff_id = a.enrolled_by
-            WHERE a.id = $1 AND " . $this->scope($params, 'a.grade_level'),
-            $params
+            WHERE a.id = $1",
+            [$id]
         )[0] ?? null;
     }
 
@@ -222,7 +174,6 @@ final class Enrollment
      */
     public function markUnderReview(int $id): void
     {
-        $this->mustSee($id);
         $updated = $this->rows(
             "UPDATE enrollment_applications SET status = 'under_review', updated_at = NOW()
             WHERE id = $1 AND status = 'submitted' RETURNING id",
@@ -242,7 +193,6 @@ final class Enrollment
      */
     public function decide(int $id, bool $approve, string $reason = ''): string
     {
-        $this->mustSee($id);
         $status = $approve ? 'approved' : 'rejected';
         $reason = $approve ? '' : self::cleanReason($reason);
         $updated = $this->rows(
@@ -328,7 +278,6 @@ final class Enrollment
      */
     public function saveReceived(int $id, array $keys): void
     {
-        $this->mustSee($id);
         $known = array_values(array_intersect(array_keys(self::DOCUMENTS), $keys));
         $updated = $this->rows(
             'UPDATE enrollment_applications SET documents_received = $1, updated_at = NOW() WHERE id = $2 RETURNING id',
@@ -349,7 +298,6 @@ final class Enrollment
      */
     public function enroll(int $id, ?string $section = null, ?int $studentId = null): array
     {
-        $this->mustSee($id);
         $student = SmartCampusEnrollApplication($this->conn, $id, $section, $studentId, $this->actorId);
         $student['sms'] = SmartCampusNotifyGuardian($this->conn, $id, 'enrolled', ['section' => $student['section'] ?? '']);
 
@@ -360,30 +308,6 @@ final class Enrollment
     public static function cleanReason(string $reason): string
     {
         return mb_substr(trim((string) preg_replace('/\s+/u', ' ', $reason)), 0, self::REASON_MAX);
-    }
-
-    /**
-     * "grade_level = ANY(...)" for a limited view (adding the parameter), else TRUE.
-     *
-     * @param list<mixed> $params
-     */
-    private function scope(array &$params, string $column = 'grade_level'): string
-    {
-        if ($this->grades === null) {
-            return 'TRUE';
-        }
-
-        $params[] = '{' . implode(',', array_map(static fn (string $g): string => '"' . addcslashes($g, '"\\') . '"', $this->grades)) . '}';
-
-        return $column . ' = ANY($' . count($params) . '::text[])';
-    }
-
-    /** Refuses an application this view may not see (another grade's). */
-    private function mustSee(int $id): void
-    {
-        if ($this->find($id) === null) {
-            throw new RuntimeException('Application not found.');
-        }
     }
 
     /**
@@ -404,19 +328,10 @@ final class Enrollment
      */
     private function rows(string $sql, array $params): array
     {
-        return self::fetch($this->conn, $sql, $params);
-    }
-
-    /**
-     * @param list<mixed> $params
-     * @return list<array<string,mixed>>
-     */
-    private static function fetch(Connection $conn, string $sql, array $params): array
-    {
-        $result = pg_query_params($conn, $sql, $params);
+        $result = pg_query_params($this->conn, $sql, $params);
 
         if ($result === false) {
-            throw new RuntimeException('Database query failed: ' . pg_last_error($conn));
+            throw new RuntimeException('Database query failed: ' . pg_last_error($this->conn));
         }
 
         return pg_fetch_all($result) ?: [];

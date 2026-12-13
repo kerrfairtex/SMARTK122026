@@ -7,7 +7,7 @@ over when their pages are ready; RosarioSIS is removed at the end.
 | Who | Menu |
 |---|---|
 | Students | Home, Grades & Report Card, Attendance, Class Schedule, Calendar & Announcements |
-| Teachers | Home, My Classes, Take Attendance, Enter Grades, Student List, Enrollment (advisers), My Section, DepEd Forms, Announcements |
+| Teachers | Home, My Classes, Take Attendance, Enter Grades, Student List, Enrollment, My Section, DepEd Forms, Announcements |
 | Registrar / Admin | Home, Enrollment, Students, Sections & Schedules, School Year & Quarters, Users & Passwords, DepEd Forms, Announcements |
 
 Parent accounts cannot sign in.
@@ -113,11 +113,10 @@ Parent accounts cannot sign in.
   waiting (new, under review, approved but not enrolled, learners without a
   section; each a link), and learners per grade and section.
 
-- Teachers and enrollment (done): advisers open Enrollment for the grade(s)
-  of the sections they advise (`Enrollment::forTeacher`): review, approve,
-  reject, check documents and enroll (their own section pre-selected).
-  Applications of other grades are hidden and refused. Enrollment dates and
-  the next school year stay with admins.
+- Teachers and enrollment (done): every teacher opens Enrollment and sees
+  every application: review, approve, reject, check documents and enroll
+  (an adviser's own section is pre-selected). Enrollment dates and the next
+  school year stay with admins.
 
 - Enrollment audit (done): approving or rejecting records `decided_by` /
   `decided_at`, enrolling records `enrolled_by` / `enrolled_at` (staff ids,

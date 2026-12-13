@@ -454,38 +454,26 @@ final class AppSetupTest extends TestCase
     /**
      * @depends testAdminHomeOverview
      */
-    public function testTeachersHandleApplicationsForTheGradeTheyAdvise(): void
+    public function testTeachersHandleEveryApplication(): void
     {
         self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, parent_contact, status)
             VALUES ('BB-0041', 'Kai', 'Lu', 'Grade 7', 'none', 'submitted'), ('BB-0042', 'Lou', 'Ma', 'Grade 9', 'none', 'submitted')");
-        [$mine, $other] = array_map('intval', self::$db->query("SELECT id FROM enrollment_applications WHERE ref IN ('BB-0041', 'BB-0042') ORDER BY ref")->fetchAll(PDO::FETCH_COLUMN));
+        [$grade7, $grade9] = array_map('intval', self::$db->query("SELECT id FROM enrollment_applications WHERE ref IN ('BB-0041', 'BB-0042') ORDER BY ref")->fetchAll(PDO::FETCH_COLUMN));
 
-        // Teacher 2 advises the Grade 7 sections Rosal and Sampaguita.
-        $teacher = Enrollment::forTeacher(self::$conn, self::TEACHER);
-        $this->assertTrue($teacher->isLimited());
+        // Any teacher sees and handles any grade's applications.
+        $teacher = new Enrollment(self::$conn, self::TEACHER);
         $refs = array_column($teacher->applications('', ''), 'ref');
         $this->assertContains('BB-0041', $refs);
-        $this->assertNotContains('BB-0042', $refs);
-        $this->assertSame(['Grade 7'], array_values(array_unique(array_column($teacher->applications('', ''), 'grade_level'))));
-        $this->assertSame(1, $teacher->counts()['submitted']);
-        $this->assertSame(1, $teacher->waiting()['submitted']);
-        $this->assertNull($teacher->find($other));
-        foreach ([
-            static fn () => $teacher->decide($other, true),
-            static fn () => $teacher->markUnderReview($other),
-            static fn () => $teacher->saveReceived($other, []),
-            static fn () => $teacher->enroll($other),
-        ] as $action) {
-            $this->expectExceptionOnce($action, 'Application not found');
-        }
-        $this->assertSame('submitted', (new Enrollment(self::$conn))->find($other)['status'], 'untouched');
+        $this->assertContains('BB-0042', $refs);
+        $this->assertSame(2, $teacher->counts()['submitted']);
 
-        $teacher->markUnderReview($mine);
-        $teacher->decide($mine, true);
-        $this->assertSame('Rosal', $teacher->enroll($mine, 'Rosal')['section']);
+        $teacher->markUnderReview($grade7);
+        $teacher->decide($grade7, true);
+        $this->assertSame('Rosal', $teacher->enroll($grade7, 'Rosal')['section']);
+        $teacher->decide($grade9, false, 'Grade 9 is full');
 
         // Who decided and who enrolled is recorded, with names to show.
-        $done = $teacher->find($mine);
+        $done = $teacher->find($grade7);
         $this->assertSame([self::TEACHER, self::TEACHER], [(int) $done['decided_by'], (int) $done['enrolled_by']]);
         $this->assertNotEmpty($done['decided_at']);
         $this->assertNotEmpty($done['enrolled_at']);
@@ -494,29 +482,32 @@ final class AppSetupTest extends TestCase
         $page = View::render('enrollment-application', ['application' => $done, 'sections' => [], 'matches' => [], 'csrf' => 'x', 'admin' => false, 'preferred' => []]);
         $this->assertStringContainsString('Approved by ' . $teacherName . ' on ', $page);
         $this->assertStringContainsString('Enrolled by ' . $teacherName . ' on ', $page);
+        $rejected = $teacher->find($grade9);
+        $this->assertSame([self::TEACHER, null], [(int) $rejected['decided_by'], $rejected['enrolled_by']]);
+        $this->assertStringContainsString('Rejected by ' . $teacherName, View::render('enrollment-application', ['application' => $rejected, 'sections' => [], 'matches' => [], 'csrf' => 'x', 'admin' => true, 'preferred' => []]));
 
-        $nobody = Enrollment::forTeacher(self::$conn, 999);
-        $this->assertSame([[], 0], [$nobody->applications('', ''), array_sum($nobody->counts())]);
-
+        // Teachers, advisers or not, get the list but not the admin-only parts.
         $session = [];
-        $pages = new SetupPages(self::$db, self::$conn, self::SYEAR, self::TEACHER);
-        $html = $pages->handle('enrollment', ['view' => 'dates'], [], false, $session)['html'];
-        $this->assertStringContainsString('Online applications for the grade you advise', $html, 'no dates page for teachers');
-        $this->assertStringNotContainsString('Change enrollment dates', $html);
-        $this->assertStringNotContainsString('BB-0042', $html);
+        foreach ([self::TEACHER, 999] as $teacherId) {
+            $pages = new SetupPages(self::$db, self::$conn, self::SYEAR, $teacherId);
+            $html = $pages->handle('enrollment', ['view' => 'dates'], [], false, $session)['html'];
+            $this->assertStringContainsString('BB-0042', $html, 'no dates page for teachers: the list instead');
+            $this->assertStringNotContainsString('Change enrollment dates', $html);
+        }
+
         try {
             $pages->handle('school-year', [], [], false, $session);
             $this->fail('Teachers must not open School Year & Quarters');
         } catch (\InvalidArgumentException $exception) {
             $this->assertStringContainsString('only open Enrollment', $exception->getMessage());
         }
-        $this->assertStringContainsString("you don't advise a section", (new SetupPages(self::$db, self::$conn, self::SYEAR, 999))->handle('enrollment', [], [], false, $session)['html']);
 
-        (new Enrollment(self::$conn, null, 1))->decide($other, false);
-        $rejected = (new Enrollment(self::$conn))->find($other);
-        $this->assertSame(1, (int) $rejected['decided_by'], 'the admin who rejected it');
-        $this->assertNull($rejected['enrolled_by']);
-        $this->assertStringContainsString('Rejected by ', View::render('enrollment-application', ['application' => $rejected, 'sections' => [], 'matches' => [], 'csrf' => 'x', 'admin' => true, 'preferred' => []]));
+        // An admin's decision records the admin.
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, parent_contact, status)
+            VALUES ('BB-0043', 'Mo', 'Ng', 'Grade 9', 'none', 'submitted')");
+        $byAdmin = (int) self::$db->query("SELECT id FROM enrollment_applications WHERE ref = 'BB-0043'")->fetchColumn();
+        (new Enrollment(self::$conn, 1))->decide($byAdmin, false);
+        $this->assertSame(1, (int) (new Enrollment(self::$conn))->find($byAdmin)['decided_by']);
     }
 
     /**

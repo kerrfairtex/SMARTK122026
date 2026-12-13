@@ -72,7 +72,7 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
         self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
 
-        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023', '025', '026'] as $number) {
+        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023', '025', '026', '027'] as $number) {
             $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
             self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
         }
@@ -603,6 +603,51 @@ final class AppSetupTest extends TestCase
         $this->assertSame(0, (new ApplicationRetention(self::$conn))->due(date('Y-m-d')), 'nothing left to clear');
 
         self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('BB-OLD1', 'BB-OLD2', 'BB-NEW1')");
+    }
+
+    public function testEnrolledLearnersToFollowUp(): void
+    {
+        self::$db->exec("INSERT INTO students (student_id, first_name, last_name, username) VALUES (9201, 'Tia', 'Go', 'tgo');
+            INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, school_year, enrollment_type, parent_contact, status, student_id, documents_received)
+            VALUES ('BB-FU1', 'Tia', 'Go', 'Grade 8', '2026-2027', 'Transferee', 'none', 'enrolled', 9201, 'birth_certificate'),
+                   ('BB-FU2', 'Uma', 'Go', 'Grade 8', '2026-2027', 'New', 'none', 'approved', NULL, '')");
+        [$tia, $uma] = array_map('intval', self::$db->query("SELECT id FROM enrollment_applications WHERE ref IN ('BB-FU1', 'BB-FU2') ORDER BY ref")->fetchAll(PDO::FETCH_COLUMN));
+        $session = [];
+        $csrf = Csrf::token($session);
+        $teacher = new SetupPages(self::$db, self::$conn, self::SYEAR, self::TEACHER);
+        $enrollment = new Enrollment(self::$conn);
+        $before = $enrollment->followUpCounts();
+
+        $this->assertContains('BB-FU1', array_column($enrollment->applications('', '', 'documents'), 'ref'));
+        $this->assertNotContains('BB-FU2', array_column($enrollment->applications('', '', 'documents'), 'ref'), 'not enrolled yet');
+        $this->assertContains('BB-FU1', array_column($enrollment->applications('', '', 'lis'), 'ref'));
+        $list = $teacher->handle('enrollment', ['follow' => 'documents'], [], false, $session)['html'];
+        $this->assertStringContainsString('Documents pending (' . $before['documents'] . ')', $list);
+        $this->assertStringContainsString('documents pending, not in LIS', $list);
+
+        $page = html_entity_decode($teacher->handle('enrollment', ['id' => (string) $tia], [], false, $session)['html'], ENT_QUOTES);
+        $this->assertStringContainsString('Temporarily enrolled: documents pending.', $page);
+        $this->assertStringContainsString('Still needs Report card (SF9), Transfer credentials.', $page);
+        $this->assertMatchesRegularExpression('/(Due by|It was due by) Sat, Oct 31, 2026\./', $page);
+
+        // Teachers mark the learner as encoded in LIS, and can undo it.
+        $teacher->handle('enrollment', ['id' => (string) $tia], ['csrf' => $csrf, 'action' => 'lis'], true, $session);
+        $this->assertSame('Marked as encoded in LIS.', $session['flash']['text']);
+        $this->assertSame(self::TEACHER, (int) self::$db->query("SELECT lis_encoded_by FROM enrollment_applications WHERE id = {$tia}")->fetchColumn());
+        $this->assertSame($before['lis'] - 1, $enrollment->followUpCounts()['lis']);
+        $this->assertStringContainsString('Encoded in LIS on ', $teacher->handle('enrollment', ['id' => (string) $tia], [], false, $session)['html']);
+        $teacher->handle('enrollment', ['id' => (string) $tia], ['csrf' => $csrf, 'action' => 'lis-undo'], true, $session);
+        $this->assertNull(self::$db->query("SELECT lis_encoded_at FROM enrollment_applications WHERE id = {$tia}")->fetchColumn());
+
+        // Not enrolled: refused.
+        $teacher->handle('enrollment', ['id' => (string) $uma], ['csrf' => $csrf, 'action' => 'lis'], true, $session);
+        $this->assertSame(['error', 'Only an enrolled learner can be marked as encoded in LIS.'], [$session['flash']['type'], $session['flash']['text']]);
+
+        // Every document in: off the documents list.
+        $enrollment->saveReceived($tia, ['birth_certificate', 'report_card', 'transfer_credentials']);
+        $this->assertSame($before['documents'] - 1, $enrollment->followUpCounts()['documents']);
+
+        self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('BB-FU1', 'BB-FU2'); DELETE FROM students WHERE student_id = 9201");
     }
 
     public function testTeachersHandleEveryApplication(): void

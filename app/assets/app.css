@@ -1231,3 +1231,8 @@ details[open] > summary {
     font-family: var(--font-body);
     font-size: 1rem;
 }
+
+/* Follow-up lists sit right under the status tabs. */
+.tabs-follow {
+    margin-top: calc(-1 * var(--space-2));
+}

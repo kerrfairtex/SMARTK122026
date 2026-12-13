@@ -63,7 +63,7 @@ final class EnrollmentLiveSchemaTest extends TestCase
             DROP COLUMN parent_address, DROP COLUMN prev_school_address, DROP COLUMN prev_sy');
 
         // Later additive migrations run on every deploy, like on the live site.
-        foreach (['020', '021', '022', '023', '025', '026'] as $number) {
+        foreach (['020', '021', '022', '023', '025', '026', '027'] as $number) {
             self::$db->exec(self::migration($number));
         }
 

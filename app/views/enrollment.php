@@ -10,6 +10,8 @@
  * @var array<string,mixed>|null $window
  * @var bool $admin
  * @var array{due:int, cutoff:string}|null $retention Admins: old applications to clear.
+ * @var string $followUp A FOLLOW_UPS key, or '' for none.
+ * @var array<string,int> $followUpCounts
  * @var string $csrf
  */
 use SmartCampus\App\Csrf;
@@ -31,9 +33,16 @@ use SmartCampus\App\View;
 
 <nav aria-label="Application status">
     <ul class="tabs">
-        <li><a href="<?= View::e(TeacherPages::url('enrollment', ['trend' => $trendParam])) ?>" <?= $status === '' ? 'aria-current="page"' : '' ?>>All (<?= array_sum($counts) ?>)</a></li>
+        <li><a href="<?= View::e(TeacherPages::url('enrollment', ['trend' => $trendParam])) ?>" <?= $status === '' && $followUp === '' ? 'aria-current="page"' : '' ?>>All (<?= array_sum($counts) ?>)</a></li>
         <?php foreach (Enrollment::STATUSES as $value => $label) : ?>
             <li><a href="<?= View::e(TeacherPages::url('enrollment', ['status' => $value, 'trend' => $trendParam])) ?>" <?= $status === $value ? 'aria-current="page"' : '' ?>><?= $label ?> (<?= $counts[$value] ?>)</a></li>
+        <?php endforeach; ?>
+    </ul>
+</nav>
+<nav aria-label="Enrolled learners to follow up">
+    <ul class="tabs tabs-follow">
+        <?php foreach (Enrollment::FOLLOW_UPS as $value => $label) : ?>
+            <li><a href="<?= View::e(TeacherPages::url('enrollment', ['follow' => $value, 'trend' => $trendParam])) ?>" <?= $followUp === $value ? 'aria-current="page"' : '' ?>><?= View::e($label) ?> (<?= (int) ($followUpCounts[$value] ?? 0) ?>)</a></li>
         <?php endforeach; ?>
     </ul>
 </nav>
@@ -41,6 +50,9 @@ use SmartCampus\App\View;
 <form method="get" action="./" class="filters">
     <input type="hidden" name="page" value="enrollment">
     <input type="hidden" name="status" value="<?= View::e($status) ?>">
+    <?php if ($followUp !== '') : ?>
+        <input type="hidden" name="follow" value="<?= View::e($followUp) ?>">
+    <?php endif; ?>
     <?php if ($trendParam !== '') : ?>
         <input type="hidden" name="trend" value="month">
     <?php endif; ?>
@@ -53,7 +65,7 @@ use SmartCampus\App\View;
 
 <?php if ($applications === []) : ?>
     <div class="panel empty">
-        <p><?= $query !== '' ? 'No applications match your search.' : 'No applications here.' ?></p>
+        <p><?= $query !== '' ? 'No applications match your search.' : ($followUp === 'documents' ? 'No enrolled learner is missing a required document.' : ($followUp === 'lis' ? 'Every enrolled learner is marked as encoded in LIS.' : 'No applications here.')) ?></p>
     </div>
 <?php else : ?>
     <div class="table-scroll" role="region" aria-label="Applications" tabindex="0">
@@ -69,7 +81,15 @@ use SmartCampus\App\View;
                         </th>
                         <td><?= View::e((string) $application['grade_level']) ?></td>
                         <td><?= View::e(Enrollment::typeLabel((string) $application['enrollment_type'])) ?></td>
-                        <td><span class="tag"><?= View::e(Enrollment::STATUSES[$application['status']] ?? (string) $application['status']) ?></span></td>
+                        <td>
+                            <span class="tag"><?= View::e(Enrollment::STATUSES[$application['status']] ?? (string) $application['status']) ?></span>
+                            <?php if (!empty($application['student_id']) && ($application['purged'] ?? 'f') !== 't') : ?>
+                                <span class="muted small"><?= View::e(implode(', ', array_filter([
+                                    Enrollment::missingDocuments($application) !== [] ? 'documents pending' : null,
+                                    ($application['in_lis'] ?? 'f') === 't' ? 'in LIS' : 'not in LIS',
+                                ]))) ?></span>
+                            <?php endif; ?>
+                        </td>
                         <td class="num"><?= count(Enrollment::documentKeys((string) $application['documents_received'])) ?> of <?= count(Enrollment::DOCUMENTS) ?></td>
                         <td><?= View::e(Format::date((string) $application['created_at'])) ?></td>
                         <td class="num"><?= View::e((string) $application['ref']) ?></td>

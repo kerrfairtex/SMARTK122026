@@ -122,6 +122,16 @@ Parent accounts cannot sign in.
   `decided_at`, enrolling records `enrolled_by` / `enrolled_at` (staff ids,
   migration 022); the application page shows "Approved by … on …".
 
+- Change password (done): every signed-in user (student, teacher, admin)
+  changes their own password from the top bar (`?page=password`,
+  `UserAccounts::changeOwnPassword`): current password, then the new one
+  twice. A staff account's rows for later school years change too.
+
+- Student home (done): a signed-in student's home page starts with this
+  year's enrollment: grade, section and adviser (`StudentPages::enrolledIn`,
+  `StudentRecords::section`, read from the advisory class they're scheduled
+  in). With no section yet it says so.
+
 - Enrolled ahead (done): a learner enrolled for a later date or school year
   who signs in with the right password is told when they can sign in
   ("Your enrollment starts on ..."), not "do not match"

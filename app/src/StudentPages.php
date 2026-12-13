@@ -34,6 +34,30 @@ final class StudentPages
     }
 
     /**
+     * What the student home page says about this year's enrollment: grade,
+     * section and adviser. Null when there is no current enrollment.
+     *
+     * @return array{school_year:string, grade:string, section:string, adviser:string}|null
+     */
+    public static function enrolledIn(StudentRecords $records, int $syear): ?array
+    {
+        $enrollment = $records->enrollment();
+
+        if ($enrollment === null) {
+            return null;
+        }
+
+        $section = $records->section();
+
+        return [
+            'school_year' => $syear . '–' . ($syear + 1),
+            'grade' => $enrollment['grade_level'],
+            'section' => $section['section'] ?? '',
+            'adviser' => $section['adviser'] ?? '',
+        ];
+    }
+
+    /**
      * @param list<array<string,mixed>> $rows
      * @return list<array{date:string, code:string, state_code:string, subject:string, period:string, comment:string}>
      */

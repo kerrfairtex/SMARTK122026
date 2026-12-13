@@ -125,9 +125,46 @@ if (in_array($user['role'], Roles::STAFF, true)) {
     }
 }
 
-$item = Menu::find($user['role'], $page);
+// Every signed-in user may change their own password.
+if ($page === 'password') {
+    $errors = [];
 
-if ($item === null) {
+    if ($isPost) {
+        if (!Csrf::isValid($_SESSION, $_POST)) {
+            $errors[] = 'Your session expired. Please try again.';
+        } else {
+            $field = static fn (string $name): string => is_string($_POST[$name] ?? null) ? $_POST[$name] : '';
+
+            try {
+                $errors = (new UserAccounts(Db::connectFromEnv(getenv()), Http::schoolYear()))->changeOwnPassword(
+                    $user['role'] === Roles::STUDENT ? 'student' : 'staff',
+                    $user['id'],
+                    $field('current'),
+                    $field('password'),
+                    $field('confirm')
+                );
+            } catch (Throwable $exception) {
+                error_log('[SmartCampus app] password change failed: ' . $exception->getMessage());
+                $errors[] = 'We can\'t reach the school records right now. Please try again in a few minutes.';
+            }
+
+            if ($errors === []) {
+                session_regenerate_id(true);
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'Your password is changed. Use the new one next time you sign in.'];
+                Http::redirect('./?page=home');
+            }
+        }
+    }
+
+    $item = ['page' => 'password', 'label' => 'Change password', 'summary' => '', 'ready' => true];
+    $content = View::render('password', ['errors' => $errors, 'csrf' => Csrf::token($_SESSION)]);
+} else {
+    $item = Menu::find($user['role'], $page);
+}
+
+if ($page === 'password') {
+    // $content was rendered above.
+} elseif ($item === null) {
     http_response_code(404);
     $content = View::render('not-found');
 } elseif ($item['page'] === 'home') {
@@ -142,7 +179,18 @@ if ($item === null) {
         }
     }
 
-    $content = View::render('home', ['user' => $user, 'menu' => Menu::forRole($user['role']), 'overview' => $overview]);
+    $enrolled = null;
+
+    if ($user['role'] === Roles::STUDENT) {
+        try {
+            $enrolled = StudentPages::enrolledIn(new StudentRecords(Db::connectFromEnv(getenv()), $user['id'], Http::schoolYear()), Http::schoolYear());
+        } catch (Throwable $exception) {
+            // The menu below still works without the summary.
+            error_log('[SmartCampus app] student enrollment summary failed: ' . $exception->getMessage());
+        }
+    }
+
+    $content = View::render('home', ['user' => $user, 'menu' => Menu::forRole($user['role']), 'overview' => $overview, 'enrolled' => $enrolled]);
 } elseif (!$item['ready']) {
     $content = View::render('coming-soon', ['item' => $item]);
 } else {

@@ -108,6 +108,11 @@ Parent accounts cannot sign in.
   into it once it is started (`SmartCampusApplicationContext`). Users switch
   over when `DEFAULT_SYEAR` is changed on the server.
 
+- Enrollment focus 5 (done): the admin home page starts with an enrollment
+  overview (`AdminOverview`): whether the online form is open, what is
+  waiting (new, under review, approved but not enrolled, learners without a
+  section; each a link), and learners per grade and section.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/bootstrap.php';
 
+use SmartCampus\App\AdminOverview;
 use SmartCampus\App\AdminPages;
 use SmartCampus\App\AdviserPages;
 use SmartCampus\App\Auth;
@@ -130,7 +131,18 @@ if ($item === null) {
     http_response_code(404);
     $content = View::render('not-found');
 } elseif ($item['page'] === 'home') {
-    $content = View::render('home', ['user' => $user, 'menu' => Menu::forRole($user['role'])]);
+    $overview = null;
+
+    if ($user['role'] === Roles::ADMIN) {
+        try {
+            $overview = AdminOverview::build(Db::pgConnectFromEnv(getenv()), date('Y-m-d'));
+        } catch (Throwable $exception) {
+            // The menu below still works without the overview.
+            error_log('[SmartCampus app] admin overview failed: ' . $exception->getMessage());
+        }
+    }
+
+    $content = View::render('home', ['user' => $user, 'menu' => Menu::forRole($user['role']), 'overview' => $overview]);
 } elseif (!$item['ready']) {
     $content = View::render('coming-soon', ['item' => $item]);
 } else {

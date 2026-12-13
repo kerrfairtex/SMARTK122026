@@ -151,6 +151,36 @@ final class AppAdminTest extends TestCase
         $this->assertNull($accounts->find('staff', 3), 'parent accounts are not found');
     }
 
+    /**
+     * @depends testStaffListAndPasswordsWorkInBothSystems
+     */
+    public function testUsersChangeTheirOwnPassword(): void
+    {
+        $accounts = new UserAccounts(self::$db, self::SYEAR);
+
+        // setUp() recreates the students, so give Bea a known password first.
+        $accounts->setPassword('student', 2, 'bea-pass-12');
+        $this->assertSame(['Your current password is not right.'], $accounts->changeOwnPassword('student', 2, 'wrong', 'new-pass-123', 'new-pass-123'));
+        $this->assertSame(['The password must be 8 to 72 characters.', 'The two passwords do not match.'], $accounts->changeOwnPassword('student', 2, 'bea-pass-12', 'short', 'other'));
+        $this->assertSame(['Choose a password different from your current one.'], $accounts->changeOwnPassword('student', 2, 'bea-pass-12', 'bea-pass-12', 'bea-pass-12'));
+        $this->assertSame([], $accounts->changeOwnPassword('student', 2, 'bea-pass-12', 'bea-own-pass', 'bea-own-pass'));
+        $this->assertTrue(password_verify('bea-own-pass', (string) self::$db->query('SELECT password FROM students WHERE student_id = 2')->fetchColumn()));
+
+        // A staff account's row for a later, already started school year changes too.
+        $teacherId = (int) $accounts->staff('teacher')[0]['id'];
+        self::$db->exec("INSERT INTO staff (syear, first_name, last_name, username, password, profile)
+            SELECT syear + 1, first_name, last_name, username, password, profile FROM staff WHERE staff_id = {$teacherId}");
+        $this->assertSame([], $accounts->changeOwnPassword('staff', $teacherId, 'new-secret-1', 'teacher-own-1', 'teacher-own-1'));
+        $hashes = self::$db->query("SELECT syear, password FROM staff WHERE username = 'teacher' ORDER BY syear")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $this->assertCount(2, $hashes);
+        foreach ($hashes as $hash) {
+            $this->assertTrue(password_verify('teacher-own-1', (string) $hash));
+        }
+        $this->assertFalse(password_verify('teacher-own-1', (string) self::$db->query("SELECT password FROM staff WHERE username = 'admin'")->fetchColumn()), 'other accounts untouched');
+
+        self::$db->exec("DELETE FROM staff WHERE username = 'teacher' AND syear = " . (self::SYEAR + 1));
+    }
+
     public function testCreateStaffAndUniqueUsernames(): void
     {
         $accounts = new UserAccounts(self::$db, self::SYEAR);

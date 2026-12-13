@@ -679,6 +679,16 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                                 <input type="text" id="laddress" name="laddress" required placeholder="e.g. Batu-Batu, Poblacion">
                             </div>
                             <div class="form-field">
+                                <label for="etype">The learner is *</label>
+                                <select id="etype" name="etype" required>
+                                    <option value="">Select&hellip;</option>
+                                    <option value="New">New to this school (for example, entering Grade 7)</option>
+                                    <option value="Transferee">Transferring from another school</option>
+                                    <option value="Returning">Returning after a break (balik-aral)</option>
+                                    <option value="Continuing">Already studying here, moving up a grade</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
                                 <label for="grade_level">Grade level to enroll *</label>
                                 <select id="grade_level" name="grade_level" required>
                                     <option value="">Select&hellip;</option>
@@ -695,7 +705,6 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                                 </select>
                             </div>
                             <input type="hidden" name="school_year" value="<?= htmlspecialchars($schoolYear, ENT_QUOTES) ?>">
-                            <input type="hidden" name="etype" value="New">
                         </div>
                         <div data-wizard-step="1" hidden>
                             <h3 class="h4">Step 2 of 5: Parent or guardian</h3>
@@ -716,7 +725,8 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                             <h3 class="h4">Step 3 of 5: Previous school</h3>
                             <div class="form-field">
                                 <label for="pschool">Previous school (if any)</label>
-                                <input type="text" id="pschool" name="pschool" placeholder="Leave blank for new students">
+                                <input type="text" id="pschool" name="pschool" aria-describedby="pschool-hint">
+                                <p class="form-note" id="pschool-hint">Needed for a transferee or a returning learner. Leave blank if the learner has never been to school.</p>
                             </div>
                             <div class="form-field">
                                 <label for="plastgrade">Last grade completed *</label>
@@ -725,7 +735,7 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                         </div>
                         <div data-wizard-step="3" hidden>
                             <h3 class="h4">Step 4 of 5: Documents</h3>
-                            <p class="form-note">Tick the documents you have. You can hand them in at the school.</p>
+                            <p class="form-note">Tick the documents you already have. Bring them to the school; staff will check them when you enroll.</p>
                             <div class="form-field"><label><input type="checkbox" id="doc_bc" name="doc_bc"> PSA birth certificate</label></div>
                             <div class="form-field"><label><input type="checkbox" id="doc_rc" name="doc_rc"> Report card (SF9)</label></div>
                             <div class="form-field"><label><input type="checkbox" id="doc_tc" name="doc_tc"> Transfer credentials</label></div>

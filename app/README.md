@@ -84,6 +84,13 @@ Parent accounts cannot sign in.
   form unless enrollment is open, and the API takes the school year from the
   open window rather than the form.
 
+- Enrollment focus 2 (done): the public form asks who the learner is
+  (`Enrollment::TYPES`: New, Transferee, Returning, Continuing; old
+  "Transfer" rows read as Transferee) and saves the documents the family
+  has; staff tick the documents they've checked (`documents`,
+  `documents_received`, migration 020). Transferees and returning learners
+  must name their previous school.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

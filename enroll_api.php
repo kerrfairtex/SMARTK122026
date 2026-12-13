@@ -23,6 +23,9 @@ require_once __DIR__ . '/ProgramFunctions/SmartCampusSms.fnc.php';
 require_once __DIR__ . '/ProgramFunctions/SmartCampusEnrollmentPeriod.fnc.php';
 require_once __DIR__ . '/app/src/Http.php';
 require_once __DIR__ . '/app/src/Session.php';
+require_once __DIR__ . '/app/src/Enrollment.php';
+
+use SmartCampus\App\Enrollment;
 
 // Error handling — never display errors to applicants
 error_reporting(E_ALL);
@@ -192,11 +195,12 @@ function sanitizeInput($data, $type = 'string') {
             return $sanitized;
 
         case 'enrollment_type':
-            $valid_types = ['New', 'Transfer'];
-            if (!in_array($data, $valid_types)) {
-                throw new Exception("Invalid enrollment type. Must be 'New' or 'Transfer'.");
+            // Older pages sent "Transfer".
+            $type = $data === 'Transfer' ? 'Transferee' : (string)$data;
+            if (!isset(Enrollment::TYPES[$type])) {
+                throw new Exception("Choose who the learner is: " . implode(', ', array_keys(Enrollment::TYPES)) . ".", 400);
             }
-            return $data;
+            return $type;
 
         default:
             return $data;
@@ -278,6 +282,21 @@ function handleEnrollmentSubmission($data) {
     // Optional fields
     $sanitized['pemail'] = !empty($data['pemail']) ? sanitizeInput($data['pemail'], 'email') : null;
 
+    // A transferee or returning learner comes from another school.
+    if (in_array($sanitized['etype'], ['Transferee', 'Returning'], true) && $sanitized['pschool'] === '') {
+        throw new Exception('Please go back to step 3 and enter the previous school. It is needed for a transferee or a returning learner.', 400);
+    }
+
+    // Documents the family says they have (checkbox name => stored key).
+    $documentFields = ['doc_bc' => 'birth_certificate', 'doc_rc' => 'report_card', 'doc_tc' => 'transfer_credentials', 'doc_other' => 'other'];
+    $documents = [];
+    foreach ($documentFields as $field => $key) {
+        if (!empty($data[$field])) {
+            $documents[] = $key;
+        }
+    }
+    $sanitized['documents'] = implode(',', $documents);
+
     // LRN (DepEd Learner Reference Number): optional, because first-time
     // learners may not have one yet; when given it must be 12 digits.
     $lrn = preg_replace('/[\s-]/', '', (string)($data['lrn'] ?? ''));
@@ -333,9 +352,9 @@ function handleEnrollmentSubmission($data) {
         birth_date, sex, birthplace, address,
         grade_level, school_year, enrollment_type,
         parent_name, parent_contact, parent_email,
-        prev_school, last_grade, learner_ref_no,
+        prev_school, last_grade, learner_ref_no, documents,
         status, created_at
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, 'submitted', NOW())
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, 'submitted', NOW())
     RETURNING id";
 
     $params = [
@@ -358,6 +377,7 @@ function handleEnrollmentSubmission($data) {
         $sanitized['pschool'],
         $sanitized['plastgrade'],
         $sanitized['lrn'],
+        $sanitized['documents'],
     ];
 
     $result = pg_query_params($conn, $sql, $params);

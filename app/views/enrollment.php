@@ -52,7 +52,7 @@ use SmartCampus\App\View;
     <div class="table-scroll" role="region" aria-label="Applications" tabindex="0">
         <table class="table">
             <thead>
-                <tr><th scope="col">Learner</th><th scope="col">Grade</th><th scope="col">Status</th><th scope="col">Applied</th><th scope="col">Reference</th></tr>
+                <tr><th scope="col">Learner</th><th scope="col">Grade</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Documents checked</th><th scope="col">Applied</th><th scope="col">Reference</th></tr>
             </thead>
             <tbody>
                 <?php foreach ($applications as $application) : ?>
@@ -61,7 +61,9 @@ use SmartCampus\App\View;
                             <a href="<?= View::e(TeacherPages::url('enrollment', ['id' => $application['id']])) ?>"><?= View::e((string) $application['name'] ?: 'No name') ?></a>
                         </th>
                         <td><?= View::e((string) $application['grade_level']) ?></td>
+                        <td><?= View::e(Enrollment::typeLabel((string) $application['enrollment_type'])) ?></td>
                         <td><span class="tag"><?= View::e(Enrollment::STATUSES[$application['status']] ?? (string) $application['status']) ?></span></td>
+                        <td class="num"><?= count(Enrollment::documentKeys((string) $application['documents_received'])) ?> of <?= count(Enrollment::DOCUMENTS) ?></td>
                         <td><?= View::e(Format::date((string) $application['created_at'])) ?></td>
                         <td class="num"><?= View::e((string) $application['ref']) ?></td>
                     </tr>

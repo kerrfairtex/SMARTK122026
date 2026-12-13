@@ -27,6 +27,23 @@ final class Enrollment
         'enrolled' => 'Enrolled',
         'rejected' => 'Rejected',
     ];
+
+    /** Documents the school asks for, by the key stored in documents / documents_received. */
+    public const DOCUMENTS = [
+        'birth_certificate' => 'PSA birth certificate',
+        'report_card' => 'Report card (SF9)',
+        'transfer_credentials' => 'Transfer credentials',
+        'other' => 'Other required documents',
+    ];
+
+    /** Enrollment types the public form offers, by stored value. */
+    public const TYPES = [
+        'New' => 'New to this school',
+        'Transferee' => 'Transferring from another school',
+        'Returning' => 'Returning after a break (balik-aral)',
+        'Continuing' => 'Already studying here',
+    ];
+
     private const LIMIT = 100;
 
     public function __construct(private readonly Connection $conn)
@@ -55,7 +72,8 @@ final class Enrollment
 
         return $this->rows(
             "SELECT id, ref, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', first_name, last_name)), ''), learner_name, '') AS name,
-                COALESCE(grade_level, '') AS grade_level, COALESCE(status, '') AS status, student_id, created_at
+                COALESCE(grade_level, '') AS grade_level, COALESCE(status, '') AS status, COALESCE(enrollment_type, '') AS enrollment_type,
+                COALESCE(documents_received, '') AS documents_received, student_id, created_at
             FROM enrollment_applications"
             . ($where === [] ? '' : ' WHERE ' . implode(' AND ', $where)) . '
             ORDER BY created_at DESC, id DESC LIMIT ' . self::LIMIT,
@@ -142,6 +160,46 @@ final class Enrollment
         }
 
         return SmartCampusNotifyGuardian($this->conn, $id, $status);
+    }
+
+    /**
+     * Known document keys in a stored list ("birth_certificate,report_card").
+     *
+     * @return list<string>
+     */
+    public static function documentKeys(?string $stored): array
+    {
+        $keys = array_map('trim', explode(',', (string) $stored));
+
+        return array_values(array_filter(array_keys(self::DOCUMENTS), static fn (string $key): bool => in_array($key, $keys, true)));
+    }
+
+    /**
+     * The label for a stored enrollment type; old "Transfer" rows read as Transferee.
+     */
+    public static function typeLabel(?string $type): string
+    {
+        $type = $type === 'Transfer' ? 'Transferee' : (string) $type;
+
+        return self::TYPES[$type] ?? $type;
+    }
+
+    /**
+     * Records which documents staff have received at the school.
+     *
+     * @param list<string> $keys Unknown keys are ignored.
+     */
+    public function saveReceived(int $id, array $keys): void
+    {
+        $known = array_values(array_intersect(array_keys(self::DOCUMENTS), $keys));
+        $updated = $this->rows(
+            'UPDATE enrollment_applications SET documents_received = $1, updated_at = NOW() WHERE id = $2 RETURNING id',
+            [implode(',', $known), $id]
+        );
+
+        if ($updated === []) {
+            throw new RuntimeException('Application not found.');
+        }
     }
 
     /**

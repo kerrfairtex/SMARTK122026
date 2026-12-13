@@ -24,7 +24,7 @@ $sections = [
         'Address' => $a['address'],
         'Grade applying for' => $a['grade_level'],
         'School year' => $a['school_year'],
-        'Type' => $a['enrollment_type'],
+        'Type' => Enrollment::typeLabel($a['enrollment_type'] ?? ''),
     ],
     'Parent / guardian' => [
         'Name' => $a['parent_name'],
@@ -78,6 +78,27 @@ $sections = [
         <p class="muted">This application's status ("<?= View::e($status) ?>") isn't one the app can act on. Ask your administrator to check it.</p>
     <?php endif; ?>
 </div>
+
+<?php
+$has = Enrollment::documentKeys($a['documents'] ?? '');
+$received = Enrollment::documentKeys($a['documents_received'] ?? '');
+?>
+<h2>Documents</h2>
+<form method="post" action="<?= View::e($here) ?>" class="panel stack">
+    <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+    <input type="hidden" name="action" value="documents">
+    <fieldset class="checklist">
+        <legend>Tick each document you have checked at the school.</legend>
+        <?php foreach (Enrollment::DOCUMENTS as $key => $label) : ?>
+            <label class="check">
+                <input type="checkbox" name="documents[]" value="<?= View::e($key) ?>" <?= in_array($key, $received, true) ? 'checked' : '' ?>>
+                <?= View::e($label) ?>
+                <span class="muted small"><?= in_array($key, $has, true) ? 'Family has it' : 'Family didn\'t tick it' ?></span>
+            </label>
+        <?php endforeach; ?>
+    </fieldset>
+    <button type="submit" class="button button-quiet">Save documents</button>
+</form>
 
 <?php foreach ($sections as $heading => $facts) : ?>
     <h2><?= View::e($heading) ?></h2>

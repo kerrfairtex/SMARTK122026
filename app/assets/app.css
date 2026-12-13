@@ -1101,3 +1101,35 @@ details[open] > summary {
     flex-basis: 100%;
     padding-left: calc(1.25rem + var(--space-2));
 }
+
+/* Enrollment application: possible matches, reject form */
+
+.plain-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.plain-list li {
+    padding: var(--space-1) 0;
+}
+
+.plain-list .muted {
+    display: block;
+}
+
+.reject {
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
+}
+
+.reject form {
+    margin-top: var(--space-3);
+}
+
+.reject > summary {
+    align-items: center;
+    color: var(--reef-coral);
+    text-decoration: underline;
+}

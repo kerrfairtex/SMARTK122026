@@ -137,29 +137,81 @@ final class Enrollment
         return $this->rows('SELECT * FROM enrollment_applications WHERE id = $1', [$id])[0] ?? null;
     }
 
+    /** Longest reason staff can give for a rejection (it goes into one SMS). */
+    public const REASON_MAX = 80;
+
     /**
-     * Approve or reject a submitted / under-review application.
-     *
-     * @return string SMS result (sent, dry_run, skipped, failed).
+     * Mark a submitted application as being reviewed (no text message).
      */
-    public function decide(int $id, bool $approve): string
+    public function markUnderReview(int $id): void
     {
-        $status = $approve ? 'approved' : 'rejected';
         $updated = $this->rows(
-            "UPDATE enrollment_applications SET status = $1, updated_at = NOW()
-            WHERE id = $2 AND status IN ('submitted', 'under_review') RETURNING id",
-            [$status, $id]
+            "UPDATE enrollment_applications SET status = 'under_review', updated_at = NOW()
+            WHERE id = $1 AND status = 'submitted' RETURNING id",
+            [$id]
         );
 
         if ($updated === []) {
-            $current = $this->find($id);
+            $this->refuse($id);
+        }
+    }
 
-            throw new RuntimeException($current === null
-                ? 'Application not found.'
-                : 'This application is already ' . str_replace('_', ' ', (string) $current['status']) . '.');
+    /**
+     * Approve or reject a submitted / under-review application. A rejection
+     * may carry a short reason, saved and sent to the guardian.
+     *
+     * @return string SMS result (sent, dry_run, skipped, failed).
+     */
+    public function decide(int $id, bool $approve, string $reason = ''): string
+    {
+        $status = $approve ? 'approved' : 'rejected';
+        $reason = $approve ? '' : self::cleanReason($reason);
+        $updated = $this->rows(
+            "UPDATE enrollment_applications SET status = $1, decision_note = NULLIF($3, ''), updated_at = NOW()
+            WHERE id = $2 AND status IN ('submitted', 'under_review') RETURNING id",
+            [$status, $id, $reason]
+        );
+
+        if ($updated === []) {
+            $this->refuse($id);
         }
 
-        return SmartCampusNotifyGuardian($this->conn, $id, $status);
+        return SmartCampusNotifyGuardian($this->conn, $id, $status, $reason === '' ? [] : ['reason' => $reason]);
+    }
+
+    /**
+     * Sections of the application's grade, smallest first.
+     *
+     * @param array<string,mixed> $application
+     * @return list<array{name:string, adviser:string, learners:int}>
+     */
+    public function sectionsFor(array $application): array
+    {
+        $context = SmartCampusSchoolContext($this->conn);
+        $gradeId = SmartCampusResolveGradeId($this->conn, (string) $application['grade_level'], $context['school_id']);
+
+        if ($gradeId === null) {
+            return [];
+        }
+
+        $sections = array_values(array_map(
+            static fn (array $s): array => ['name' => (string) $s['name'], 'adviser' => $s['adviser'], 'learners' => $s['learners']],
+            SmartCampusGradeSections($this->conn, $context, $gradeId)
+        ));
+        usort($sections, static fn (array $a, array $b): int => [$a['learners'], $a['name']] <=> [$b['learners'], $b['name']]);
+
+        return $sections;
+    }
+
+    /**
+     * Learners already in the system who may be this applicant.
+     *
+     * @param array<string,mixed> $application
+     * @return list<array{student_id:int, name:string, lrn:string, grade:string, enrolled:bool, reason:string}>
+     */
+    public function matches(array $application): array
+    {
+        return SmartCampusMatchingStudents($this->conn, $application);
     }
 
     /**
@@ -203,16 +255,36 @@ final class Enrollment
     }
 
     /**
-     * Enroll an approved application.
+     * Enroll an approved application: as a new learner, or as the existing
+     * learner $studentId. $section is a section of the grade, or null for
+     * the smallest.
      *
-     * @return array{student_id:int, username:string, password:string, name:string, section:?string, sms:string}
+     * @return array{student_id:int, username:?string, password:?string, name:string, section:?string, sms:string}
      */
-    public function enroll(int $id): array
+    public function enroll(int $id, ?string $section = null, ?int $studentId = null): array
     {
-        $student = SmartCampusEnrollApplication($this->conn, $id);
+        $student = SmartCampusEnrollApplication($this->conn, $id, $section, $studentId);
         $student['sms'] = SmartCampusNotifyGuardian($this->conn, $id, 'enrolled', ['section' => $student['section'] ?? '']);
 
         return $student;
+    }
+
+    /** One line of plain text, at most REASON_MAX characters. */
+    public static function cleanReason(string $reason): string
+    {
+        return mb_substr(trim((string) preg_replace('/\s+/u', ' ', $reason)), 0, self::REASON_MAX);
+    }
+
+    /**
+     * Explains why a status change didn't apply.
+     */
+    private function refuse(int $id): never
+    {
+        $current = $this->find($id);
+
+        throw new RuntimeException($current === null
+            ? 'Application not found.'
+            : 'This application is already ' . str_replace('_', ' ', (string) $current['status']) . '.');
     }
 
     /**

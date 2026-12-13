@@ -376,10 +376,15 @@ function SmartCampusCopyContacts( $conn, int $student_id, array $app ): void
  * Enroll an approved application as a RosarioSIS student, atomically.
  * Also repairs applications marked 'enrolled' that have no student yet.
  *
- * @return array{student_id:int, username:string, password:string, name:string}
- *         The plain temporary password is returned once so staff can hand it over.
+ * @return array{student_id:int, username:?string, password:?string, name:string, section:?string}
+ *         The plain temporary password is returned once so staff can hand it over;
+ *         username and password are null for an existing learner.
+ *
+ * @param string|null $section_name A section of the grade; null for the smallest.
+ * @param int|null $existing_student_id Enroll this existing learner (continuing or
+ *        returning) instead of creating a new record and sign-in.
  */
-function SmartCampusEnrollApplication( $conn, int $application_id ): array
+function SmartCampusEnrollApplication( $conn, int $application_id, ?string $section_name = null, ?int $existing_student_id = null ): array
 {
 	$context = SmartCampusSchoolContext( $conn );
 
@@ -432,31 +437,47 @@ function SmartCampusEnrollApplication( $conn, int $application_id ): array
 			);
 		}
 
-		$username = SmartCampusUniqueUsername( $conn, $names['first_name'], $names['last_name'] );
-		$password = substr( str_replace( [ '+', '/', '=' ], '', base64_encode( random_bytes( 12 ) ) ), 0, 10 );
-		$hash = function_exists( 'encrypt_password' ) ?
-			encrypt_password( $password ) :
-			password_hash( $password, PASSWORD_DEFAULT );
-
-		$result = pg_query_params(
-			$conn,
-			'INSERT INTO students (first_name, last_name, middle_name, name_suffix, username, password)
-			VALUES ($1, $2, NULLIF($3, \'\'), NULLIF($4, \'\'), $5, $6)
-			RETURNING student_id',
-			[
-				$names['first_name'],
-				$names['last_name'],
-				$names['middle_name'],
-				$names['name_suffix'],
-				$username,
-				$hash,
-			]
-		);
-		$student_id = $result ? (int) pg_fetch_result( $result, 0, 0 ) : 0;
-
-		if ( ! $student_id )
+		if ( $section_name !== null
+			&& ! in_array( $section_name, array_column( SmartCampusGradeSections( $conn, $context, $grade_id ), 'name' ), true ) )
 		{
-			throw new RuntimeException( 'Could not create the student record.', 500 );
+			throw new RuntimeException( 'Section "' . $section_name . '" is not a section of ' . $app['grade_level'] . '.', 400 );
+		}
+
+		$username = null;
+		$password = null;
+
+		if ( $existing_student_id !== null )
+		{
+			$student_id = SmartCampusCheckExistingLearner( $conn, $context, $existing_student_id );
+		}
+		else
+		{
+			$username = SmartCampusUniqueUsername( $conn, $names['first_name'], $names['last_name'] );
+			$password = substr( str_replace( [ '+', '/', '=' ], '', base64_encode( random_bytes( 12 ) ) ), 0, 10 );
+			$hash = function_exists( 'encrypt_password' ) ?
+				encrypt_password( $password ) :
+				password_hash( $password, PASSWORD_DEFAULT );
+
+			$result = pg_query_params(
+				$conn,
+				'INSERT INTO students (first_name, last_name, middle_name, name_suffix, username, password)
+				VALUES ($1, $2, NULLIF($3, \'\'), NULLIF($4, \'\'), $5, $6)
+				RETURNING student_id',
+				[
+					$names['first_name'],
+					$names['last_name'],
+					$names['middle_name'],
+					$names['name_suffix'],
+					$username,
+					$hash,
+				]
+			);
+			$student_id = $result ? (int) pg_fetch_result( $result, 0, 0 ) : 0;
+
+			if ( ! $student_id )
+			{
+				throw new RuntimeException( 'Could not create the student record.', 500 );
+			}
 		}
 
 		// Default "Add" enrollment code and attendance calendar keep the student
@@ -480,11 +501,15 @@ function SmartCampusEnrollApplication( $conn, int $application_id ): array
 			throw new RuntimeException( 'Could not create the enrollment record.', 500 );
 		}
 
-		SmartCampusCopyContacts( $conn, $student_id, $app );
-		SmartCampusCopyStudentFields( $conn, $student_id, $app );
+		// An existing learner keeps their guardians and record details.
+		if ( $existing_student_id === null )
+		{
+			SmartCampusCopyContacts( $conn, $student_id, $app );
+			SmartCampusCopyStudentFields( $conn, $student_id, $app );
+		}
 
-		// Into the smallest section of the grade, if sections are set up.
-		$section = SmartCampusAssignToSection( $conn, $context, $student_id, $grade_id, date( 'Y-m-d' ) );
+		// Into the chosen section, or the smallest of the grade, if sections are set up.
+		$section = SmartCampusAssignToSection( $conn, $context, $student_id, $grade_id, date( 'Y-m-d' ), $section_name );
 
 		$result = pg_query_params(
 			$conn,
@@ -518,6 +543,115 @@ function SmartCampusEnrollApplication( $conn, int $application_id ): array
 		'name' => trim( $names['first_name'] . ' ' . $names['last_name'] ),
 		'section' => $section,
 	];
+}
+
+/**
+ * An existing learner who may be enrolled for this school year: returns
+ * their id, or throws when they don't exist or are already enrolled.
+ */
+function SmartCampusCheckExistingLearner( $conn, array $context, int $student_id ): int
+{
+	$result = pg_query_params(
+		$conn,
+		'SELECT s.student_id,
+			EXISTS (SELECT 1 FROM student_enrollment se WHERE se.student_id = s.student_id
+				AND se.syear = $2 AND se.school_id = $3
+				AND (se.end_date IS NULL OR se.end_date >= CURRENT_DATE)) AS enrolled
+		FROM students s WHERE s.student_id = $1',
+		[ $student_id, $context['syear'], $context['school_id'] ]
+	);
+	$row = $result ? pg_fetch_assoc( $result ) : false;
+
+	if ( ! $row )
+	{
+		throw new RuntimeException( 'That learner record was not found.', 404 );
+	}
+
+	if ( $row['enrolled'] === 't' )
+	{
+		throw new RuntimeException( 'That learner is already enrolled for this school year.', 409 );
+	}
+
+	return $student_id;
+}
+
+/**
+ * Learners already in the system who may be the applicant: same LRN, or
+ * same first name, last name and birth date. At most 5.
+ *
+ * @param array $app learner_ref_no, first_name, last_name, learner_name, birth_date
+ * @return list<array{student_id:int, name:string, lrn:string, grade:string, enrolled:bool, reason:string}>
+ */
+function SmartCampusMatchingStudents( $conn, array $app ): array
+{
+	$context = SmartCampusSchoolContext( $conn );
+	$columns = SmartCampusStudentFieldColumns( $conn );
+	$names = SmartCampusApplicationNames( $app );
+	$lrn = preg_match( '/^\d{12}$/', (string) ( $app['learner_ref_no'] ?? '' ) ) ? $app['learner_ref_no'] : '';
+	$birth = (string) ( $app['birth_date'] ?? '' );
+
+	$conditions = [];
+	$params = [ $context['syear'], $context['school_id'] ];
+	$lrn_column = $columns['lrn'] ? 's.' . pg_escape_identifier( $conn, $columns['lrn'] ) : null;
+
+	if ( $lrn !== '' && $lrn_column )
+	{
+		$params[] = $lrn;
+		$conditions[] = $lrn_column . ' = $' . count( $params );
+		$lrn_param = count( $params );
+	}
+
+	if ( $names['first_name'] !== '' && $names['last_name'] !== '' && $birth !== '' && $columns['birthdate'] )
+	{
+		$params[] = mb_strtolower( $names['first_name'] );
+		$params[] = mb_strtolower( $names['last_name'] );
+		$params[] = $birth;
+		$n = count( $params );
+		$conditions[] = '(LOWER(TRIM(s.first_name)) = $' . ( $n - 2 ) . ' AND LOWER(TRIM(s.last_name)) = $' . ( $n - 1 )
+			. ' AND s.' . pg_escape_identifier( $conn, $columns['birthdate'] ) . '::text = $' . $n . ')';
+	}
+
+	if ( ! $conditions )
+	{
+		return [];
+	}
+
+	$result = pg_query_params(
+		$conn,
+		'SELECT s.student_id, TRIM(s.first_name || \' \' || s.last_name) AS name,
+			' . ( $lrn_column ? 'COALESCE(' . $lrn_column . '::text, \'\')' : "''" ) . ' AS lrn,
+			' . ( isset( $lrn_param ) ? '(' . $lrn_column . ' = $' . $lrn_param . ')' : 'false' ) . ' AS same_lrn,
+			COALESCE((SELECT g.title FROM student_enrollment se JOIN school_gradelevels g ON g.id = se.grade_id
+				WHERE se.student_id = s.student_id ORDER BY se.syear DESC, se.start_date DESC LIMIT 1), \'\') AS grade,
+			EXISTS (SELECT 1 FROM student_enrollment se WHERE se.student_id = s.student_id
+				AND se.syear = $1 AND se.school_id = $2
+				AND (se.end_date IS NULL OR se.end_date >= CURRENT_DATE)) AS enrolled
+		FROM students s
+		WHERE ' . implode( ' OR ', $conditions ) . '
+		ORDER BY s.student_id DESC LIMIT 5',
+		$params
+	);
+
+	if ( ! $result )
+	{
+		throw new RuntimeException( 'Could not look for existing learners.', 500 );
+	}
+
+	$matches = [];
+
+	while ( $row = pg_fetch_assoc( $result ) )
+	{
+		$matches[] = [
+			'student_id' => (int) $row['student_id'],
+			'name' => (string) $row['name'],
+			'lrn' => (string) $row['lrn'],
+			'grade' => (string) $row['grade'],
+			'enrolled' => $row['enrolled'] === 't',
+			'reason' => $row['same_lrn'] === 't' ? 'Same LRN' : 'Same name and birth date',
+		];
+	}
+
+	return $matches;
 }
 
 /**

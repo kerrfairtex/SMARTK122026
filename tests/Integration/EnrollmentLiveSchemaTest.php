@@ -61,6 +61,9 @@ final class EnrollmentLiveSchemaTest extends TestCase
         self::$db->exec('ALTER TABLE enrollment_applications DROP COLUMN updated_at, DROP COLUMN parent_relationship,
             DROP COLUMN parent_address, DROP COLUMN prev_school_address, DROP COLUMN prev_sy');
 
+        // Later additive migrations run on every deploy, like on the live site.
+        self::$db->exec(self::migration('021'));
+
         self::$conn = Db::pgConnect(...$settings);
     }
 
@@ -177,7 +180,7 @@ final class EnrollmentLiveSchemaTest extends TestCase
 
     private function page(Enrollment $enrollment, int $id): string
     {
-        return View::render('enrollment-application', ['application' => $enrollment->find($id), 'csrf' => 'x']);
+        return View::render('enrollment-application', ['application' => $enrollment->find($id), 'sections' => [], 'matches' => [], 'csrf' => 'x']);
     }
 
     private static function migration(string $number): string

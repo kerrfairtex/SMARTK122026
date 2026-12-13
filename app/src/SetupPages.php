@@ -95,23 +95,35 @@ final class SetupPages
             $action = TeacherPages::stringParam($post, 'action');
 
             try {
-                if ($action === 'approve' || $action === 'reject') {
-                    $sms = $enrollment->decide($id, $action === 'approve');
+                if ($action === 'review') {
+                    $enrollment->markUnderReview($id);
+                    $session['flash'] = ['type' => 'ok', 'text' => 'Marked as under review. The family sees this when they check their status.'];
+                } elseif ($action === 'approve' || $action === 'reject') {
+                    $sms = $enrollment->decide($id, $action === 'approve', TeacherPages::stringParam($post, 'reason'));
                     $session['flash'] = ['type' => 'ok', 'text' => ($action === 'approve' ? 'Application approved.' : 'Application rejected.') . self::smsNote($sms)];
                 } elseif ($action === 'documents') {
                     $keys = is_array($post['documents'] ?? null) ? array_filter($post['documents'], 'is_string') : [];
                     $enrollment->saveReceived($id, array_values($keys));
                     $session['flash'] = ['type' => 'ok', 'text' => 'Documents saved.'];
                 } elseif ($action === 'enroll') {
-                    $student = $enrollment->enroll($id);
-                    $session['flash'] = ['type' => 'ok', 'text' => sprintf(
-                        '%s is enrolled%s. Sign-in: username "%s", temporary password "%s". Write it down now: it is shown only once.%s',
-                        $student['name'],
-                        $student['section'] ? ' in section ' . $student['section'] : ' (no section yet: set up sections, then place learners)',
-                        $student['username'],
-                        $student['password'],
-                        self::smsNote($student['sms'])
-                    )];
+                    $section = TeacherPages::stringParam($post, 'section');
+                    $existing = TeacherPages::stringParam($post, 'learner');
+                    $student = $enrollment->enroll(
+                        $id,
+                        $section === '' ? null : $section,
+                        ctype_digit($existing) ? (int) $existing : null
+                    );
+                    $placed = $student['section'] ? ' in section ' . $student['section'] : ' (no section yet: set up sections, then place learners)';
+                    $session['flash'] = ['type' => 'ok', 'text' => $student['password'] === null
+                        ? sprintf('%s is enrolled%s, using their existing record and sign-in.%s', $student['name'], $placed, self::smsNote($student['sms']))
+                        : sprintf(
+                            '%s is enrolled%s. Sign-in: username "%s", temporary password "%s". Write it down now: it is shown only once.%s',
+                            $student['name'],
+                            $placed,
+                            $student['username'],
+                            $student['password'],
+                            self::smsNote($student['sms'])
+                        )];
                 }
             } catch (RuntimeException $exception) {
                 $session['flash'] = ['type' => 'error', 'text' => $exception->getMessage()];
@@ -128,7 +140,14 @@ final class SetupPages
             return ['redirect' => TeacherPages::url('enrollment')];
         }
 
-        return ['html' => View::render('enrollment-application', ['application' => $application, 'csrf' => $csrf])];
+        $canEnroll = in_array($application['status'], ['approved', 'enrolled'], true) && empty($application['student_id']);
+
+        return ['html' => View::render('enrollment-application', [
+            'application' => $application,
+            'sections' => $canEnroll ? $enrollment->sectionsFor($application) : [],
+            'matches' => empty($application['student_id']) ? $enrollment->matches($application) : [],
+            'csrf' => $csrf,
+        ])];
     }
 
     /**

@@ -151,6 +151,13 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   and any next-year enrollment are removed. After the last day the learner
   leaves class lists and can't sign in.
 
+- Remove staff access (done): on a teacher's or admin's account, admins
+  remove access for someone who left (`UserAccounts::removeAccess`): the
+  profile becomes RosarioSIS's `none`, also for later school years already
+  started. They are signed out on their next page and can't sign in;
+  their classes, grades and decisions stay. Listed as "No access";
+  choosing a role gives access back. Not on your own account.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

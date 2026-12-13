@@ -18,6 +18,9 @@ final class UserAccounts
 {
     public const KINDS = ['staff', 'student'];
     public const PROFILES = ['teacher' => 'Teacher', 'admin' => 'Administrator'];
+
+    /** RosarioSIS's profile for an account that may not sign in. */
+    public const NO_ACCESS = 'none';
     public const PASSWORD_MIN = 8;
     /** bcrypt only uses the first 72 bytes. */
     public const PASSWORD_MAX = 72;
@@ -36,7 +39,7 @@ final class UserAccounts
         return $this->rows(
             "SELECT staff_id AS id, last_name, first_name, COALESCE(username, '') AS username, profile, last_login
             FROM staff
-            WHERE syear = :syear AND profile IN ('admin', 'teacher')" . $this->nameFilter($query) . '
+            WHERE syear = :syear AND profile IN ('admin', 'teacher', 'none')" . $this->nameFilter($query) . '
             ORDER BY last_name, first_name LIMIT ' . self::LIMIT,
             [':syear' => $this->syear] + $this->nameParams($query)
         );
@@ -68,7 +71,7 @@ final class UserAccounts
         $rows = $kind === 'staff'
             ? $this->rows(
                 "SELECT staff_id AS id, last_name, first_name, COALESCE(username, '') AS username, profile, last_login
-                FROM staff WHERE staff_id = :id AND syear = :syear AND profile IN ('admin', 'teacher')",
+                FROM staff WHERE staff_id = :id AND syear = :syear AND profile IN ('admin', 'teacher', 'none')",
                 [':id' => $id, ':syear' => $this->syear]
             )
             : $this->rows(
@@ -191,6 +194,44 @@ final class UserAccounts
         )[0]['profile'] ?? null;
 
         return $role === null ? null : (string) $role;
+    }
+
+    /** "Teacher", "Administrator" or "No access" (or "Student"). */
+    public static function roleLabel(string $profile): string
+    {
+        return self::PROFILES[$profile] ?? ($profile === self::NO_ACCESS ? 'No access' : 'Student');
+    }
+
+    /**
+     * Take away a staff account's sign-in (a teacher who left). Nothing is
+     * deleted: their classes, grades and decisions stay, and choosing a role
+     * again gives access back. Their rows for later school years already
+     * started change too. Returns the sections they still advise.
+     *
+     * @return list<string>
+     */
+    public function removeAccess(int $id): array
+    {
+        $account = $this->find('staff', $id);
+
+        if ($account === null) {
+            throw new RuntimeException('Account not found.');
+        }
+
+        $this->db->prepare(
+            "UPDATE staff SET profile = 'none', profile_id = NULL, updated_at = CURRENT_TIMESTAMP
+            WHERE staff_id = :id OR (username = :username AND :username2 <> '' AND syear > :syear)"
+        )->execute([':id' => $id, ':username' => $account['username'], ':username2' => $account['username'], ':syear' => $this->syear]);
+
+        return array_map(static fn (array $row): string => (string) $row['section'], $this->rows(
+            "SELECT DISTINCT cp.short_name AS section
+            FROM course_periods cp
+            JOIN courses c ON c.course_id = cp.course_id
+            JOIN course_subjects cs ON cs.subject_id = c.subject_id
+            WHERE cp.teacher_id = :id AND cp.syear = :syear AND cs.title = 'Advisory'
+            ORDER BY 1",
+            [':id' => $id, ':syear' => $this->syear]
+        ));
     }
 
     /**

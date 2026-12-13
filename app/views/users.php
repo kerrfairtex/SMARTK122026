@@ -52,7 +52,7 @@ use SmartCampus\App\View;
                             </a>
                         </th>
                         <td><?= $account['username'] !== '' ? View::e((string) $account['username']) : '<span class="muted">No sign-in yet</span>' ?></td>
-                        <td><?= View::e(UserAccounts::PROFILES[$account['profile']] ?? 'Student') ?></td>
+                        <td><?= View::e(UserAccounts::roleLabel((string) $account['profile'])) ?></td>
                         <td><?= $account['last_login'] ? View::e(Format::date((string) $account['last_login'])) : '<span class="muted">Never</span>' ?></td>
                     </tr>
                 <?php endforeach; ?>

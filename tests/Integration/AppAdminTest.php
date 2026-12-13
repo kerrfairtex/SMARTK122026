@@ -21,6 +21,8 @@ use PHPUnit\Framework\TestCase;
 use SmartCampus\App\AdminPages;
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Db;
+use SmartCampus\App\LoginResult;
+use SmartCampus\App\Auth;
 use SmartCampus\App\SchoolAnnouncements;
 use SmartCampus\App\StudentDirectory;
 use SmartCampus\App\UserAccounts;
@@ -296,6 +298,60 @@ final class AppAdminTest extends TestCase
         $this->assertSame('teacher', $accounts->staffRole($teacherId));
         $this->assertNull($accounts->staffRole((int) self::$db->query("SELECT staff_id FROM staff WHERE username = 'parent'")->fetchColumn()), 'parents may not sign in');
         $this->assertNull($accounts->staffRole(999999));
+    }
+
+    public function testAdminRemovesStaffAccess(): void
+    {
+        $accounts = new UserAccounts(self::$db, self::SYEAR);
+        $adminId = (int) $accounts->staff('admin')[0]['id'];
+        $teacherId = (int) $accounts->staff('teacher')[0]['id'];
+        $pages = new AdminPages(self::$db, $adminId, self::SYEAR, new DateTimeImmutable('2026-09-01'));
+        $session = [];
+        $csrf = Csrf::token($session);
+        $remove = static function (int $id, array $fields) use ($pages, $csrf, &$session): array {
+            return $pages->handle('users', ['kind' => 'staff', 'id' => (string) $id], ['csrf' => $csrf, 'action' => 'remove'] + $fields, true, $session);
+        };
+
+        // The teacher advises a section, and is in a next school year already started.
+        self::$db->exec("INSERT INTO course_subjects (syear, school_id, subject_id, title) VALUES (2026, 1, 800, 'Advisory');
+            INSERT INTO courses (syear, course_id, subject_id, school_id, title) VALUES (2026, 800, 800, 1, 'Advisory');
+            INSERT INTO course_periods (syear, school_id, course_period_id, course_id, title, short_name, marking_period_id, teacher_id)
+                VALUES (2026, 1, 800, 800, 'Rosal', 'Rosal', 1, {$teacherId});
+            INSERT INTO staff (syear, first_name, last_name, username, profile) SELECT syear + 1, first_name, last_name, username, profile FROM staff WHERE staff_id = {$teacherId}");
+
+        try {
+            $this->assertStringContainsString('Remove access', $pages->handle('users', ['kind' => 'staff', 'id' => (string) $teacherId], [], false, $session)['html']);
+            $this->assertStringNotContainsString('name="action" value="remove"', $pages->handle('users', ['kind' => 'staff', 'id' => (string) $adminId], [], false, $session)['html'], 'not on your own account');
+
+            $remove($adminId, ['confirm' => '1']);
+            $this->assertSame(['admin', "You can't remove your own access. Ask another administrator."], [$accounts->staffRole($adminId), $session['flash']['text']]);
+
+            $remove($teacherId, []);
+            $this->assertSame('teacher', $accounts->staffRole($teacherId), 'not confirmed: nothing changes');
+            $this->assertStringContainsString('Tick the box', $session['flash']['text']);
+
+            $remove($teacherId, ['confirm' => '1']);
+            $this->assertNull($accounts->staffRole($teacherId), 'signed out on their next page, and can\'t sign in');
+            $this->assertStringContainsString('can no longer sign in', $session['flash']['text']);
+            $this->assertStringContainsString('They still advise Rosal', $session['flash']['text']);
+            $this->assertSame(['none'], array_values(array_unique(self::$db->query("SELECT profile FROM staff WHERE username = 'teacher'")->fetchAll(PDO::FETCH_COLUMN))), 'later year too');
+            self::$db->exec("UPDATE staff SET password = '" . password_hash('teacher-pass-9', PASSWORD_DEFAULT) . "' WHERE username = 'teacher'");
+            $this->assertSame(LoginResult::INACTIVE, (new Auth(new PdoAccountStore(self::$db), self::SYEAR))->attempt('teacher', 'teacher-pass-9', '1.2.3.4', 'UA')->status, 'right password, no access');
+
+            // Still listed, as "No access"; choosing a role gives access back.
+            $list = $pages->handle('users', ['kind' => 'staff'], [], false, $session)['html'];
+            $this->assertStringContainsString('No access', $list);
+            $page = $pages->handle('users', ['kind' => 'staff', 'id' => (string) $teacherId], [], false, $session)['html'];
+            $this->assertStringContainsString('This account has no access', $page);
+            $this->assertStringNotContainsString('name="action" value="remove"', $page);
+            $pages->handle('users', ['kind' => 'staff', 'id' => (string) $teacherId], ['csrf' => $csrf, 'action' => 'role', 'profile' => 'teacher'], true, $session);
+            $this->assertSame('teacher', $accounts->staffRole($teacherId));
+            $this->assertSame((int) self::$db->query("SELECT count(*) FROM course_periods WHERE teacher_id = {$teacherId}")->fetchColumn(), 1, 'their section is kept');
+        } finally {
+            self::$db->exec("DELETE FROM course_periods WHERE course_period_id = 800; DELETE FROM courses WHERE course_id = 800; DELETE FROM course_subjects WHERE subject_id = 800;
+                DELETE FROM staff WHERE username = 'teacher' AND syear = 2027;
+                UPDATE staff SET profile = 'teacher', profile_id = (SELECT min(id) FROM user_profiles WHERE profile = 'teacher') WHERE username = 'teacher'");
+        }
     }
 
     public function testSchoolAnnouncements(): void

@@ -6,8 +6,12 @@
  * @var list<string> $errors
  * @var string $csrf
  * @var string $today
+ * @var array{id:int, start_date:string, grade_level:string}|null $current This year's enrollment, if it hasn't ended.
+ * @var array{reason:string, date:string} $endForm
+ * @var list<string> $endErrors
  */
 use SmartCampus\App\Csrf;
+use SmartCampus\App\EnrollmentEnd;
 use SmartCampus\App\Format;
 use SmartCampus\App\StudentDirectory;
 use SmartCampus\App\TeacherPages;
@@ -68,10 +72,45 @@ use SmartCampus\App\View;
                     (string) $row['school'],
                     $row['start_date'] ? 'from ' . Format::date((string) $row['start_date']) : '',
                     $row['end_date'] ? 'until ' . Format::date((string) $row['end_date']) : '',
+                    (string) ($row['end_reason'] ?? ''),
                 ]))) ?></span>
             </li>
         <?php endforeach; ?>
     </ul>
+<?php endif; ?>
+
+<?php if ($current !== null) : ?>
+    <details class="panel end-enrollment" <?= $endErrors !== [] ? 'open' : '' ?>>
+        <summary>End enrollment</summary>
+        <p class="muted small">For a learner who transferred to another school, dropped out, or was enrolled by mistake. Their grades and attendance are kept. After the last day they leave class lists and can't sign in.</p>
+        <?php if ($endErrors !== []) : ?>
+            <div class="alert" role="alert">
+                <?php foreach ($endErrors as $error) : ?>
+                    <p><?= View::e($error) ?></p>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+        <form method="post" action="<?= View::e(TeacherPages::url('students', ['id' => $student['student_id']])) ?>" class="stack">
+            <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+            <input type="hidden" name="action" value="end">
+
+            <label for="end-reason">Reason</label>
+            <select id="end-reason" name="reason" required>
+                <option value="">Choose…</option>
+                <?php foreach (EnrollmentEnd::REASONS as $value => [, $label]) : ?>
+                    <option value="<?= View::e($value) ?>" <?= $endForm['reason'] === $value ? 'selected' : '' ?>><?= View::e($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+
+            <label for="end-date">Last day attended</label>
+            <input id="end-date" name="date" type="date" value="<?= View::e($endForm['date']) ?>" min="<?= View::e($current['start_date']) ?>" max="<?= View::e($today) ?>" aria-describedby="end-date-hint">
+            <p class="muted small" id="end-date-hint">Not used for "Enrolled by mistake": that ends the enrollment on its first day, <?= View::e(Format::date($current['start_date'])) ?>.</p>
+
+            <label class="check"><input type="checkbox" name="confirm" value="1"> End <?= View::e(trim((string) $student['first_name'] . ' ' . (string) $student['last_name'])) ?>'s <?= View::e($current['grade_level']) ?> enrollment</label>
+
+            <button type="submit" class="button button-danger">End enrollment</button>
+        </form>
+    </details>
 <?php endif; ?>
 
 <h2>Classes this school year</h2>

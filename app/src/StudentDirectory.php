@@ -108,10 +108,12 @@ final class StudentDirectory
     {
         return [
             'enrollment' => $this->rows(
-                "SELECT se.syear, sch.title AS school, COALESCE(g.title, '') AS grade_level, se.start_date, se.end_date
+                "SELECT se.syear, sch.title AS school, COALESCE(g.title, '') AS grade_level, se.start_date, se.end_date,
+                    COALESCE(dc.title, '') AS end_reason
                 FROM student_enrollment se
                 JOIN schools sch ON sch.id = se.school_id AND sch.syear = se.syear
                 LEFT JOIN school_gradelevels g ON g.id = se.grade_id
+                LEFT JOIN student_enrollment_codes dc ON dc.id = se.drop_code
                 WHERE se.student_id = :id
                 ORDER BY se.syear DESC, se.start_date DESC NULLS LAST",
                 [':id' => $studentId]

@@ -138,6 +138,13 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   (`AccountStore::findUpcomingStudent`, `LoginResult::NOT_YET`). Staff see
   "They can sign in from ..." when they enroll such a learner.
 
+- End enrollment (done): on a learner's record, admins end this year's
+  enrollment as Transferred out, Dropped out or Enrolled by mistake
+  (`EnrollmentEnd`; drop codes from migration 024). Enrollment and class
+  rows get an end date, so grades and attendance stay; classes not begun
+  and any next-year enrollment are removed. After the last day the learner
+  leaves class lists and can't sign in.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

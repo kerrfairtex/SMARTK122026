@@ -1194,3 +1194,9 @@ details[open] > summary {
 .facts > div {
     display: contents;
 }
+
+/* Learner record: end enrollment (destructive, so coral and folded away) */
+
+.end-enrollment {
+    border-left: 4px solid var(--reef-coral);
+}

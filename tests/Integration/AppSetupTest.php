@@ -70,7 +70,7 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
         self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
 
-        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022'] as $number) {
+        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023'] as $number) {
             $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
             self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
         }
@@ -454,6 +454,58 @@ final class AppSetupTest extends TestCase
     /**
      * @depends testAdminHomeOverview
      */
+    public function testAdminsEnterWalkInApplications(): void
+    {
+        $session = [];
+        $csrf = Csrf::token($session);
+        $admin = new SetupPages(self::$db, self::$conn, self::SYEAR, null, 1);
+        self::$db->exec("DELETE FROM enrollment_periods; INSERT INTO enrollment_periods (school_year, enrollment_opens, enrollment_closes)
+            VALUES ('2026-2027', CURRENT_DATE - 60, CURRENT_DATE - 1)");
+        $valid = [
+            'csrf' => $csrf, 'first_name' => 'Rhea', 'middle_name' => '', 'last_name' => "O'Neil", 'name_suffix' => '',
+            'lrn' => '1234 5678 9012', 'birth_date' => '2013-04-02', 'sex' => 'Female', 'birthplace' => 'Batu-Batu',
+            'address' => 'Purok 2', 'grade_level' => 'Grade 7', 'enrollment_type' => 'New', 'prev_school' => '',
+            'last_grade' => 'Grade 6', 'parent_name' => "Lita O'Neil", 'parent_relationship' => 'Mother',
+            'parent_contact' => '0917 123 4567', 'parent_email' => '', 'documents' => ['birth_certificate', 'report_card', 'bogus'],
+        ];
+
+        // Closed online, but walk-ins can still be entered.
+        $page = $admin->handle('enrollment', ['view' => 'new'], [], false, $session)['html'];
+        $this->assertStringContainsString('online enrollment is closed', $page);
+        $this->assertStringContainsString('Add walk-in application', $admin->handle('enrollment', [], [], false, $session)['html']);
+
+        $bad = $admin->handle('enrollment', ['view' => 'new'], ['enrollment_type' => 'Transferee', 'lrn' => '123', 'parent_contact' => 'abc', 'birth_date' => '2099-01-01'] + $valid, true, $session)['html'];
+        foreach (['Enter the previous school', 'The LRN is 12 digits', 'Enter a mobile number', 'Check the birthdate'] as $message) {
+            $this->assertStringContainsString($message, $bad);
+        }
+        $this->assertStringContainsString('aria-invalid="true"', $bad);
+        $this->assertSame(0, (int) self::$db->query("SELECT count(*) FROM enrollment_applications WHERE last_name = 'O''Neil'")->fetchColumn());
+
+        $done = $admin->handle('enrollment', ['view' => 'new'], $valid, true, $session);
+        $this->assertArrayHasKey('redirect', $done);
+        $this->assertStringContainsString('Walk-in application saved. Reference BATU-', $session['flash']['text']);
+        $row = self::$db->query("SELECT * FROM enrollment_applications WHERE last_name = 'O''Neil'")->fetch(PDO::FETCH_ASSOC);
+        $this->assertSame(
+            ['walk_in', 1, 'submitted', '2026-2027', '123456789012', 'Rhea O\'Neil', 'birth_certificate,report_card', 'birth_certificate,report_card', 'Mother'],
+            [$row['source'], (int) $row['created_by'], $row['status'], $row['school_year'], $row['learner_ref_no'], $row['learner_name'], $row['documents'], $row['documents_received'], $row['parent_relationship']]
+        );
+        $this->assertStringContainsString('Walk-in application entered by ', $admin->handle('enrollment', ['id' => (string) $row['id']], [], false, $session)['html']);
+
+        // The same LRN again is refused, like on the online form.
+        $again = $admin->handle('enrollment', ['view' => 'new'], $valid, true, $session)['html'];
+        $this->assertStringContainsString('An application with this LRN already exists', $again);
+
+        // Admin-only: a teacher gets the list instead.
+        $teacherPage = (new SetupPages(self::$db, self::$conn, self::SYEAR, self::TEACHER))->handle('enrollment', ['view' => 'new'], $valid, true, $session)['html'];
+        $this->assertStringNotContainsString('Add a walk-in application', $teacherPage);
+        $this->assertStringNotContainsString('Add walk-in application', $teacherPage);
+        $this->assertSame(1, (int) self::$db->query("SELECT count(*) FROM enrollment_applications WHERE last_name = 'O''Neil'")->fetchColumn());
+
+        // Online applications are marked as such.
+        $this->assertSame(0, (int) self::$db->query("SELECT count(*) FROM enrollment_applications WHERE source IS NULL")->fetchColumn());
+        self::$db->exec("DELETE FROM enrollment_applications WHERE last_name = 'O''Neil'");
+    }
+
     public function testTeachersHandleEveryApplication(): void
     {
         self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, parent_contact, status)

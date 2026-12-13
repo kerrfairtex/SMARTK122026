@@ -138,6 +138,12 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   (`AccountStore::findUpcomingStudent`, `LoginResult::NOT_YET`). Staff see
   "They can sign in from ..." when they enroll such a learner.
 
+- Walk-in applications (done): admins enter an application for a family at
+  the office (Enrollment → Add walk-in application, `WalkInApplication`),
+  with the same rules as the online form, even while online enrollment is
+  closed. It is marked `source = 'walk_in'` with `created_by` (migration
+  023), and the documents brought are recorded as received.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

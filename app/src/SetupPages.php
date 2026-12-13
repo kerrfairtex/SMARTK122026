@@ -70,6 +70,10 @@ final class SetupPages
             return $this->enrollmentDates($get, $post, $isPost, $session, $csrf);
         }
 
+        if (TeacherPages::stringParam($get, 'view') === 'new' && $this->teacherId === null) {
+            return $this->walkIn($post, $isPost, $session, $csrf);
+        }
+
         $enrollment = new Enrollment($this->conn, $this->staffId ?? $this->teacherId);
         $id = TeacherPages::intParam($get, 'id');
 
@@ -233,6 +237,44 @@ final class SetupPages
     }
 
     /** The school's day, Y-m-d (the app sets the school's time zone). */
+    /**
+     * Admins enter an application for a family who came to the office. It
+     * goes to the school year of the current enrollment dates, open or not.
+     *
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $session
+     * @return array{html?:string, redirect?:string}
+     */
+    private function walkIn(array $post, bool $isPost, array &$session, string $csrf): array
+    {
+        $window = (new EnrollmentPeriods($this->conn))->current($this->today());
+        $form = WalkInApplication::form($isPost ? $post : []);
+        $errors = [];
+
+        if ($isPost && $window !== null) {
+            $errors = WalkInApplication::validate($form, $this->today());
+
+            if ($errors === []) {
+                try {
+                    $saved = (new WalkInApplication($this->conn, (int) $this->staffId))->save($form, (string) $window['school_year']);
+                    $sms = \SmartCampusNotifyGuardian($this->conn, $saved['id'], 'submitted');
+                    $session['flash'] = ['type' => 'ok', 'text' => 'Walk-in application saved. Reference ' . $saved['ref'] . ': give it to the family so they can check the status.' . self::smsNote($sms)];
+
+                    return ['redirect' => TeacherPages::url('enrollment', ['id' => $saved['id']])];
+                } catch (RuntimeException $exception) {
+                    $errors['form'] = $exception->getMessage();
+                }
+            }
+        }
+
+        return ['html' => View::render('enrollment-new', [
+            'form' => $form,
+            'errors' => $errors,
+            'window' => $window,
+            'csrf' => $csrf,
+        ])];
+    }
+
     private function today(): string
     {
         return date('Y-m-d');

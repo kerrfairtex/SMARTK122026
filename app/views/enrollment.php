@@ -8,6 +8,8 @@
  * @var 'week'|'month' $unit
  * @var int $periods
  * @var array<string,mixed>|null $window
+ * @var bool $admin
+ * @var bool $limited Only the grades this teacher advises.
  */
 use SmartCampus\App\Enrollment;
 use SmartCampus\App\Format;
@@ -15,9 +17,9 @@ use SmartCampus\App\TeacherPages;
 use SmartCampus\App\View;
 ?>
 <h1>Enrollment</h1>
-<p class="muted">Online enrollment applications. Approve or reject new ones, then enroll the approved learners.</p>
+<p class="muted"><?= $limited ? 'Online applications for the grade you advise.' : 'Online enrollment applications.' ?> Approve or reject new ones, then enroll the approved learners.</p>
 
-<?= View::render('enrollment-window', ['window' => $window, 'link' => true]) ?>
+<?= View::render('enrollment-window', ['window' => $window, 'link' => $admin]) ?>
 
 <?php $trendParam = $unit === 'month' ? 'month' : ''; ?>
 <?= View::render('trend-chart', ['trend' => $trend, 'unit' => $unit, 'periods' => $periods, 'keep' => ['status' => $status, 'q' => $query]]) ?>

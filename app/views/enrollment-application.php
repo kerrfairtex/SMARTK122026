@@ -4,6 +4,8 @@
  * @var list<array{name:string, adviser:string, learners:int}> $sections Of the grade, when the learner can be enrolled.
  * @var list<array{student_id:int, name:string, lrn:string, grade:string, enrolled:bool, reason:string}> $matches
  * @var string $csrf
+ * @var bool $admin Admins get links to learner records.
+ * @var list<string> $preferred Sections to pre-select (the teacher's own).
  */
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Enrollment;
@@ -62,7 +64,11 @@ $suggested = ($free !== [] && ($free[0]['reason'] === 'Same LRN' || in_array($a[
         <ul class="plain-list">
             <?php foreach ($matches as $match) : ?>
                 <li>
-                    <a href="<?= View::e(TeacherPages::url('students', ['id' => $match['student_id']])) ?>"><?= View::e($match['name']) ?></a>
+                    <?php if ($admin) : ?>
+                        <a href="<?= View::e(TeacherPages::url('students', ['id' => $match['student_id']])) ?>"><?= View::e($match['name']) ?></a>
+                    <?php else : ?>
+                        <strong><?= View::e($match['name']) ?></strong>
+                    <?php endif; ?>
                     <span class="muted small"><?= View::e(implode(', ', array_filter([
                         $match['reason'],
                         $match['lrn'] !== '' ? 'LRN ' . $match['lrn'] : '',
@@ -132,8 +138,9 @@ $suggested = ($free !== [] && ($free[0]['reason'] === 'Same LRN' || in_array($a[
                 <label for="section">Section</label>
                 <select id="section" name="section">
                     <option value="">Smallest section (<?= View::e($sections[0]['name']) ?>)</option>
+                    <?php $mine = array_values(array_intersect(array_column($sections, 'name'), $preferred))[0] ?? null; ?>
                     <?php foreach ($sections as $section) : ?>
-                        <option value="<?= View::e($section['name']) ?>"><?= View::e($section['name'] . ': ' . $section['learners'] . ' learner' . ($section['learners'] === 1 ? '' : 's') . ($section['adviser'] !== '' ? ', adviser ' . $section['adviser'] : '')) ?></option>
+                        <option value="<?= View::e($section['name']) ?>" <?= $section['name'] === $mine ? 'selected' : '' ?>><?= View::e($section['name'] . ': ' . $section['learners'] . ' learner' . ($section['learners'] === 1 ? '' : 's') . ($section['adviser'] !== '' ? ', adviser ' . $section['adviser'] : '')) ?></option>
                     <?php endforeach; ?>
                 </select>
             <?php else : ?>
@@ -143,7 +150,7 @@ $suggested = ($free !== [] && ($free[0]['reason'] === 'Same LRN' || in_array($a[
             <button type="submit" class="button">Enroll this learner</button>
         </form>
     <?php elseif (!empty($a['student_id'])) : ?>
-        <p>Enrolled. <a href="<?= View::e(TeacherPages::url('students', ['id' => $a['student_id']])) ?>">Open the learner record</a></p>
+        <p>Enrolled.<?php if ($admin) : ?> <a href="<?= View::e(TeacherPages::url('students', ['id' => $a['student_id']])) ?>">Open the learner record</a><?php endif; ?></p>
     <?php elseif ($status === 'rejected') : ?>
         <p class="muted">This application was rejected<?= !empty($a['decision_note']) ? ': ' . View::e((string) $a['decision_note']) : '.' ?></p>
     <?php else : ?>

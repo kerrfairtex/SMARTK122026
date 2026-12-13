@@ -207,6 +207,12 @@ function renderReadyPage(string $page, array $user, array $get, array $post, boo
         return $pages->handle($get, $session);
     }
 
+    if ($user['role'] === Roles::TEACHER && $page === 'enrollment') {
+        $pages = new SetupPages(Db::connectFromEnv(getenv()), Db::pgConnectFromEnv(getenv()), Http::schoolYear(), $user['id']);
+
+        return $pages->handle($page, $get, $post, $isPost, $session);
+    }
+
     if ($user['role'] === Roles::TEACHER && $page === AdviserPages::PAGE) {
         return (new AdviserPages(Db::pgConnectFromEnv(getenv()), $user['id']))->handle($get, $post, $isPost, $session);
     }

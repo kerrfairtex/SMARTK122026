@@ -21,7 +21,7 @@ final class AppMenuTest extends TestCase
     public function testTeacherMenu(): void
     {
         $this->assertSame(
-            ['Home', 'My Classes', 'Take Attendance', 'Enter Grades', 'Student List', 'My Section', 'DepEd Forms', 'Announcements'],
+            ['Home', 'My Classes', 'Take Attendance', 'Enter Grades', 'Student List', 'Enrollment', 'My Section', 'DepEd Forms', 'Announcements'],
             array_column(Menu::forRole(Roles::TEACHER), 'label')
         );
     }
@@ -57,9 +57,15 @@ final class AppMenuTest extends TestCase
 
     public function testTeacherCannotOpenAdminPages(): void
     {
-        foreach (['enrollment', 'users', 'school-year', 'sections'] as $page) {
+        foreach (['users', 'school-year', 'sections'] as $page) {
             $this->assertNull(Menu::find(Roles::TEACHER, $page), $page);
         }
+    }
+
+    public function testAdvisersHandleEnrollment(): void
+    {
+        // Limited to the grades they advise: see Enrollment::forTeacher().
+        $this->assertTrue(Menu::find(Roles::TEACHER, 'enrollment')['ready']);
     }
 
     public function testAdvisersOpenDepEdForms(): void

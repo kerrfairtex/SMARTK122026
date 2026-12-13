@@ -29,6 +29,7 @@ use SmartCampus\App\Gradebook;
 use SmartCampus\App\NewSchoolYear;
 use SmartCampus\App\SchoolSetup;
 use SmartCampus\App\SchoolYear;
+use SmartCampus\App\SetupPages;
 use SmartCampus\App\View;
 
 final class AppSetupTest extends TestCase
@@ -448,6 +449,59 @@ final class AppSetupTest extends TestCase
 
         self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('BB-0031', 'BB-0032')");
         $this->assertStringContainsString('Nothing is waiting for you.', View::render('admin-overview', ['overview' => AdminOverview::build(self::$conn, '2026-07-01')]));
+    }
+
+    /**
+     * @depends testAdminHomeOverview
+     */
+    public function testTeachersHandleApplicationsForTheGradeTheyAdvise(): void
+    {
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, parent_contact, status)
+            VALUES ('BB-0041', 'Kai', 'Lu', 'Grade 7', 'none', 'submitted'), ('BB-0042', 'Lou', 'Ma', 'Grade 9', 'none', 'submitted')");
+        [$mine, $other] = array_map('intval', self::$db->query("SELECT id FROM enrollment_applications WHERE ref IN ('BB-0041', 'BB-0042') ORDER BY ref")->fetchAll(PDO::FETCH_COLUMN));
+
+        // Teacher 2 advises the Grade 7 sections Rosal and Sampaguita.
+        $teacher = Enrollment::forTeacher(self::$conn, self::TEACHER);
+        $this->assertTrue($teacher->isLimited());
+        $refs = array_column($teacher->applications('', ''), 'ref');
+        $this->assertContains('BB-0041', $refs);
+        $this->assertNotContains('BB-0042', $refs);
+        $this->assertSame(['Grade 7'], array_values(array_unique(array_column($teacher->applications('', ''), 'grade_level'))));
+        $this->assertSame(1, $teacher->counts()['submitted']);
+        $this->assertSame(1, $teacher->waiting()['submitted']);
+        $this->assertNull($teacher->find($other));
+        foreach ([
+            static fn () => $teacher->decide($other, true),
+            static fn () => $teacher->markUnderReview($other),
+            static fn () => $teacher->saveReceived($other, []),
+            static fn () => $teacher->enroll($other),
+        ] as $action) {
+            $this->expectExceptionOnce($action, 'Application not found');
+        }
+        $this->assertSame('submitted', (new Enrollment(self::$conn))->find($other)['status'], 'untouched');
+
+        $teacher->markUnderReview($mine);
+        $teacher->decide($mine, true);
+        $this->assertSame('Rosal', $teacher->enroll($mine, 'Rosal')['section']);
+
+        $nobody = Enrollment::forTeacher(self::$conn, 999);
+        $this->assertSame([[], 0], [$nobody->applications('', ''), array_sum($nobody->counts())]);
+
+        $session = [];
+        $pages = new SetupPages(self::$db, self::$conn, self::SYEAR, self::TEACHER);
+        $html = $pages->handle('enrollment', ['view' => 'dates'], [], false, $session)['html'];
+        $this->assertStringContainsString('Online applications for the grade you advise', $html, 'no dates page for teachers');
+        $this->assertStringNotContainsString('Change enrollment dates', $html);
+        $this->assertStringNotContainsString('BB-0042', $html);
+        try {
+            $pages->handle('school-year', [], [], false, $session);
+            $this->fail('Teachers must not open School Year & Quarters');
+        } catch (\InvalidArgumentException $exception) {
+            $this->assertStringContainsString('only open Enrollment', $exception->getMessage());
+        }
+        $this->assertStringContainsString("you don't advise a section", (new SetupPages(self::$db, self::$conn, self::SYEAR, 999))->handle('enrollment', [], [], false, $session)['html']);
+
+        (new Enrollment(self::$conn))->decide($other, false);
     }
 
     /**

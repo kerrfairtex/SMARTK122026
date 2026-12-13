@@ -180,7 +180,7 @@ final class EnrollmentLiveSchemaTest extends TestCase
 
     private function page(Enrollment $enrollment, int $id): string
     {
-        return View::render('enrollment-application', ['application' => $enrollment->find($id), 'sections' => [], 'matches' => [], 'csrf' => 'x']);
+        return View::render('enrollment-application', ['application' => $enrollment->find($id), 'sections' => [], 'matches' => [], 'csrf' => 'x', 'admin' => true, 'preferred' => []]);
     }
 
     private static function migration(string $number): string

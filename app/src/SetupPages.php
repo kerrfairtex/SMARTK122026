@@ -11,7 +11,8 @@ use RuntimeException;
 
 /**
  * Registrar / admin pages: Enrollment, Sections & Schedules, School Year &
- * Quarters. Same return shape as AdminPages::handle().
+ * Quarters. With a teacher id, only Enrollment, limited to the grades of the
+ * sections that teacher advises (no enrollment dates). Same return shape as AdminPages::handle().
  */
 final class SetupPages
 {
@@ -23,7 +24,8 @@ final class SetupPages
     public function __construct(
         private readonly PDO $db,
         private readonly Connection $conn,
-        private readonly int $syear
+        private readonly int $syear,
+        private readonly ?int $teacherId = null
     ) {
     }
 
@@ -39,6 +41,10 @@ final class SetupPages
             $session['flash'] = ['type' => 'error', 'text' => 'Your session expired. Please try again.'];
 
             return ['redirect' => TeacherPages::url($page)];
+        }
+
+        if ($this->teacherId !== null && $page !== 'enrollment') {
+            throw new InvalidArgumentException('Teachers may only open Enrollment.');
         }
 
         $csrf = Csrf::token($session);
@@ -59,11 +65,15 @@ final class SetupPages
      */
     private function enrollment(array $get, array $post, bool $isPost, array &$session, string $csrf): array
     {
-        if (TeacherPages::stringParam($get, 'view') === 'dates') {
+        if (TeacherPages::stringParam($get, 'view') === 'dates' && $this->teacherId === null) {
             return $this->enrollmentDates($get, $post, $isPost, $session, $csrf);
         }
 
-        $enrollment = new Enrollment($this->conn);
+        $enrollment = $this->teacherId === null ? new Enrollment($this->conn) : Enrollment::forTeacher($this->conn, $this->teacherId);
+
+        if ($this->teacherId !== null && $this->advisedSectionNames() === []) {
+            return ['html' => View::render('enrollment-no-section')];
+        }
         $id = TeacherPages::intParam($get, 'id');
 
         if ($id === null) {
@@ -88,6 +98,8 @@ final class SetupPages
                 'unit' => $unit,
                 'periods' => self::TREND_PERIODS,
                 'window' => (new EnrollmentPeriods($this->conn))->current($this->today()),
+                'admin' => $this->teacherId === null,
+                'limited' => $enrollment->isLimited(),
             ])];
         }
 
@@ -147,6 +159,8 @@ final class SetupPages
             'sections' => $canEnroll ? $enrollment->sectionsFor($application) : [],
             'matches' => empty($application['student_id']) ? $enrollment->matches($application) : [],
             'csrf' => $csrf,
+            'admin' => $this->teacherId === null,
+            'preferred' => $this->teacherId === null ? [] : $this->advisedSectionNames(),
         ])];
     }
 
@@ -206,6 +220,19 @@ final class SetupPages
             'errors' => $errors,
             'csrf' => $csrf,
         ])];
+    }
+
+    /**
+     * Names of the sections this teacher advises (to pre-select when enrolling).
+     *
+     * @return list<string>
+     */
+    private function advisedSectionNames(): array
+    {
+        return array_values(array_map(
+            static fn (string $label): string => (string) preg_replace('/^.* — /u', '', $label),
+            (new SchoolSetup($this->conn))->advisedSections((int) $this->teacherId)
+        ));
     }
 
     /** The school's day, Y-m-d (the app sets the school's time zone). */

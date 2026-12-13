@@ -580,7 +580,7 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                         <?php if ($window === null) : ?>
                             <p><strong>Enroll online</strong> or at the school. Contact the school for this year's enrollment dates.</p>
                         <?php elseif ($window['state'] === 'open') : ?>
-                            <p><strong>Enrollment for <?= $yearLabel ?> is open</strong> until <?= $longDate($window['closes']) ?>.<?= $window['classes_begin'] ? ' Classes begin on ' . $longDate($window['classes_begin']) . '.' : '' ?></p>
+                            <p><strong>Enrollment for <?= $yearLabel ?> is open</strong> until <?= $longDate($window['closes']) ?>.<?= $window['classes_begin'] && $window['classes_begin'] > date('Y-m-d') ? ' Classes begin on ' . $longDate($window['classes_begin']) . '.' : '' ?></p>
                         <?php elseif ($window['state'] === 'upcoming') : ?>
                             <p><strong>Enrollment for <?= $yearLabel ?> opens on <?= $longDate($window['opens']) ?></strong> and closes on <?= $longDate($window['closes']) ?>.</p>
                         <?php else : ?>

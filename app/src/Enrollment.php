@@ -100,6 +100,24 @@ final class Enrollment
     }
 
     /**
+     * Applications waiting for staff: new, being reviewed, and approved but not enrolled yet.
+     *
+     * @return array{submitted:int, under_review:int, to_enroll:int}
+     */
+    public function waiting(): array
+    {
+        $row = $this->rows(
+            "SELECT count(*) FILTER (WHERE status = 'submitted') AS submitted,
+                count(*) FILTER (WHERE status = 'under_review') AS under_review,
+                count(*) FILTER (WHERE status IN ('approved', 'enrolled') AND student_id IS NULL) AS to_enroll
+            FROM enrollment_applications",
+            []
+        )[0];
+
+        return ['submitted' => (int) $row['submitted'], 'under_review' => (int) $row['under_review'], 'to_enroll' => (int) $row['to_enroll']];
+    }
+
+    /**
      * Applications received per week or month, oldest first, the last
      * $count periods including the current one (zero-filled).
      *

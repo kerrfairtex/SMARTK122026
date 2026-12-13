@@ -2,10 +2,15 @@
 /**
  * @var array{first_name:string} $user
  * @var list<array{page:string, label:string, summary:string, ready:bool}> $menu
+ * @var array<string,mixed>|null $overview Admin enrollment overview.
  */
 use SmartCampus\App\View;
 ?>
 <h1>Hello, <?= View::e($user['first_name']) ?></h1>
+<?php if (!empty($overview)) : ?>
+    <?= View::render('admin-overview', ['overview' => $overview]) ?>
+<?php endif; ?>
+
 <p class="muted">What would you like to do?</p>
 
 <ul class="cards">

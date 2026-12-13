@@ -19,6 +19,7 @@ use PDO;
 use PgSql\Connection;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use SmartCampus\App\AdminOverview;
 use SmartCampus\App\AdviserPages;
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Db;
@@ -28,6 +29,7 @@ use SmartCampus\App\Gradebook;
 use SmartCampus\App\NewSchoolYear;
 use SmartCampus\App\SchoolSetup;
 use SmartCampus\App\SchoolYear;
+use SmartCampus\App\View;
 
 final class AppSetupTest extends TestCase
 {
@@ -418,6 +420,34 @@ final class AppSetupTest extends TestCase
         $this->assertSame(['open', '2027-2028', '2027-08-16'], [$now['state'], $now['school_year'], $now['classes_begin']]);
         $this->assertSame(['2027-2028', '2026-2027'], array_column($periods->all(), 'school_year'));
         $this->expectExceptionOnce(static fn () => $periods->save(999999, $form('2030-2031', '2030-06-01', '2030-08-15')), 'not found');
+    }
+
+    /**
+     * @depends testEnrollmentReviewSectionsAndExistingLearners
+     */
+    public function testAdminHomeOverview(): void
+    {
+        $this->assertSame(['submitted' => 0, 'under_review' => 0, 'to_enroll' => 0], (new Enrollment(self::$conn))->waiting());
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, parent_contact, status)
+            VALUES ('BB-0031', 'Ian', 'Go', 'Grade 7', 'none', 'submitted'), ('BB-0032', 'Jo', 'Ko', 'Grade 7', 'none', 'approved')");
+
+        $overview = AdminOverview::build(self::$conn, '2026-07-01');
+        $this->assertSame(['open', '2026-2027'], [$overview['window']['state'], $overview['window']['school_year']], 'dates saved by the enrollment dates test');
+        $this->assertSame(['submitted' => 1, 'under_review' => 0, 'to_enroll' => 1], $overview['waiting']);
+        $grades = array_column($overview['grades'], null, 'id');
+        $this->assertArrayHasKey(self::$grade7, $grades);
+        $this->assertSame(['Rosal', 'Sampaguita'], array_values(array_column($grades[self::$grade7]['sections'], 'name')));
+        $this->assertSame(0, $grades[self::$grade7]['unplaced']);
+        $this->assertFalse(in_array('Kindergarten', array_column($overview['grades'], 'title'), true), 'empty grades are left out');
+
+        $html = View::render('admin-overview', ['overview' => $overview]);
+        $this->assertStringContainsString('1 new application to review', $html);
+        $this->assertStringContainsString('1 approved learner to enroll', $html);
+        $this->assertStringNotContainsString('under review', $html);
+        $this->assertStringContainsString('The online form is open', $html);
+
+        self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('BB-0031', 'BB-0032')");
+        $this->assertStringContainsString('Nothing is waiting for you.', View::render('admin-overview', ['overview' => AdminOverview::build(self::$conn, '2026-07-01')]));
     }
 
     /**

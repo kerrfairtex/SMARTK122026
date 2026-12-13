@@ -92,8 +92,31 @@ final class AdminPages
             'birthdate' => (string) $student['birthdate'],
         ];
         $errors = [];
+        $ending = new EnrollmentEnd($this->db, $this->syear, $this->today->format('Y-m-d'));
+        $current = $ending->current($id);
+        $endForm = ['reason' => '', 'date' => $this->today->format('Y-m-d')];
+        $endErrors = [];
 
-        if ($isPost) {
+        if ($isPost && TeacherPages::stringParam($post, 'action') === 'end') {
+            $endForm = ['reason' => TeacherPages::stringParam($post, 'reason'), 'date' => TeacherPages::stringParam($post, 'date')];
+
+            if ($current === null) {
+                $endErrors[] = 'This learner has no current enrollment to end.';
+            } else {
+                $endErrors = EnrollmentEnd::validate($current, $endForm['reason'], $endForm['date'], TeacherPages::stringParam($post, 'confirm') === '1', $this->today->format('Y-m-d'));
+            }
+
+            if ($endErrors === []) {
+                $ended = $ending->end($id, $endForm['reason'], $endForm['date']);
+                $session['flash'] = ['type' => 'ok', 'text' => sprintf(
+                    'Enrollment ended (%s) on %s. Their grades and attendance are kept; they can no longer sign in after that day.',
+                    EnrollmentEnd::REASONS[$endForm['reason']][1],
+                    Format::date($ended)
+                )];
+
+                return ['redirect' => TeacherPages::url('students', ['id' => $id])];
+            }
+        } elseif ($isPost) {
             $form = StudentDirectory::form($post);
             $errors = $directory->validate($id, $form, $this->today);
 
@@ -112,6 +135,9 @@ final class AdminPages
             'errors' => $errors,
             'csrf' => $csrf,
             'today' => $this->today->format('Y-m-d'),
+            'current' => $current,
+            'endForm' => $endForm,
+            'endErrors' => $endErrors,
         ])];
     }
 

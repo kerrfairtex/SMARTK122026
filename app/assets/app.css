@@ -1209,3 +1209,9 @@ details[open] > summary {
     font-family: var(--font-display);
     font-size: 1.125rem;
 }
+
+/* Learner record: end enrollment (destructive, so coral and folded away) */
+
+.end-enrollment {
+    border-left: 4px solid var(--reef-coral);
+}

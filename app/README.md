@@ -144,6 +144,13 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   closed. It is marked `source = 'walk_in'` with `created_by` (migration
   023), and the documents brought are recorded as received.
 
+- End enrollment (done): on a learner's record, admins end this year's
+  enrollment as Transferred out, Dropped out or Enrolled by mistake
+  (`EnrollmentEnd`; drop codes from migration 024). Enrollment and class
+  rows get an end date, so grades and attendance stay; classes not begun
+  and any next-year enrollment are removed. After the last day the learner
+  leaves class lists and can't sign in.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

@@ -122,6 +122,11 @@ Parent accounts cannot sign in.
   `decided_at`, enrolling records `enrolled_by` / `enrolled_at` (staff ids,
   migration 022); the application page shows "Approved by … on …".
 
+- Student home (done): a signed-in student's home page starts with this
+  year's enrollment: grade, section and adviser (`StudentPages::enrolledIn`,
+  `StudentRecords::section`, read from the advisory class they're scheduled
+  in). With no section yet it says so.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

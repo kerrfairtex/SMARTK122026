@@ -17,7 +17,9 @@ require_once __DIR__ . '/bootstrap.php';
 use PDO;
 use PHPUnit\Framework\TestCase;
 use SmartCampus\App\Db;
+use SmartCampus\App\StudentPages;
 use SmartCampus\App\StudentRecords;
+use SmartCampus\App\View;
 
 final class AppStudentRecordsTest extends TestCase
 {
@@ -75,6 +77,41 @@ final class AppStudentRecordsTest extends TestCase
             ['school_id' => 1, 'school' => 'BATU-BATU National High School', 'grade_level' => '6th'],
             $this->records()->enrollment()
         );
+    }
+
+    public function testHomeShowsGradeSectionAndAdviser(): void
+    {
+        // No advisory class yet: enrolled, but no section.
+        $this->assertNull($this->records()->section());
+        $this->assertSame(
+            ['school_year' => '2026–2027', 'grade' => '6th', 'section' => '', 'adviser' => ''],
+            StudentPages::enrolledIn($this->records(), self::SYEAR)
+        );
+
+        self::$db->exec("
+            INSERT INTO course_subjects (syear, school_id, subject_id, title) VALUES (2026, 1, 900, 'Advisory');
+            INSERT INTO courses (syear, course_id, subject_id, school_id, title) VALUES (2026, 900, 900, 1, 'Advisory 6th');
+            INSERT INTO course_periods (syear, school_id, course_period_id, course_id, title, short_name, marking_period_id, teacher_id) VALUES
+                (2026, 1, 900, 900, 'Rosal', 'Rosal', 1, 2);
+            INSERT INTO schedule (syear, school_id, student_id, start_date, end_date, course_id, course_period_id, marking_period_id) VALUES
+                (2026, 1, 1, CURRENT_DATE - 10, NULL, 900, 900, 1)");
+
+        try {
+            $adviser = (string) self::$db->query("SELECT TRIM(first_name || ' ' || last_name) FROM staff WHERE staff_id = 2")->fetchColumn();
+            $summary = StudentPages::enrolledIn($this->records(), self::SYEAR);
+            $this->assertSame('Rosal', $summary['section']);
+            $this->assertStringContainsString($adviser, $summary['adviser']);
+            $this->assertNull((new StudentRecords(self::$db, self::OTHER_STUDENT, self::SYEAR))->section(), 'only their own section');
+
+            $html = View::render('home', ['user' => ['first_name' => 'Kai'], 'menu' => [], 'overview' => null, 'enrolled' => $summary]);
+            $this->assertStringContainsString("You're enrolled for SY 2026–2027", html_entity_decode($html, ENT_QUOTES));
+            $this->assertStringContainsString('Rosal', $html);
+        } finally {
+            self::$db->exec('DELETE FROM schedule WHERE course_period_id = 900; DELETE FROM course_periods WHERE course_period_id = 900;
+                DELETE FROM courses WHERE course_id = 900; DELETE FROM course_subjects WHERE subject_id = 900');
+        }
+
+        $this->assertNull(StudentPages::enrolledIn(new StudentRecords(self::$db, 999, self::SYEAR), self::SYEAR), 'not enrolled: no summary');
     }
 
     public function testReportCardHasOnlyThisStudentsGradesForThisYear(): void

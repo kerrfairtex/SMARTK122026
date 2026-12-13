@@ -13,6 +13,9 @@ use PDO;
  */
 final class StudentRecords
 {
+    /** The subject of a section's advisory class (SMARTCAMPUS_ADVISORY). */
+    private const ADVISORY = 'Advisory';
+
     public function __construct(
         private readonly PDO $db,
         private readonly int $studentId,
@@ -52,6 +55,40 @@ final class StudentRecords
             'school_id' => (int) $rows[0]['school_id'],
             'school' => (string) $rows[0]['school'],
             'grade_level' => (string) $rows[0]['grade_level'],
+        ];
+    }
+
+    /**
+     * Today's section and its adviser, from the advisory class the student is
+     * scheduled in. Null when the student has no section yet.
+     *
+     * @return array{section:string, adviser:string}|null
+     */
+    public function section(): ?array
+    {
+        $rows = $this->rows(
+            "SELECT COALESCE(cp.short_name, '') AS section, COALESCE(t.title, '') AS adviser_title,
+                COALESCE(t.first_name, '') AS adviser_first, COALESCE(t.last_name, '') AS adviser_last
+            FROM schedule s
+            JOIN course_periods cp ON cp.course_period_id = s.course_period_id
+            JOIN courses c ON c.course_id = cp.course_id
+            JOIN course_subjects cs ON cs.subject_id = c.subject_id
+            LEFT JOIN staff t ON t.staff_id = cp.teacher_id
+            WHERE s.student_id = :student AND s.syear = :syear AND cs.title = :advisory
+            AND s.start_date <= CURRENT_DATE
+            AND (s.end_date IS NULL OR s.end_date >= CURRENT_DATE)
+            ORDER BY s.start_date DESC
+            LIMIT 1",
+            [':advisory' => self::ADVISORY]
+        );
+
+        if ($rows === []) {
+            return null;
+        }
+
+        return [
+            'section' => (string) $rows[0]['section'],
+            'adviser' => Format::personName((string) $rows[0]['adviser_title'], (string) $rows[0]['adviser_first'], (string) $rows[0]['adviser_last']),
         ];
     }
 

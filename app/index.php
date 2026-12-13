@@ -142,7 +142,18 @@ if ($item === null) {
         }
     }
 
-    $content = View::render('home', ['user' => $user, 'menu' => Menu::forRole($user['role']), 'overview' => $overview]);
+    $enrolled = null;
+
+    if ($user['role'] === Roles::STUDENT) {
+        try {
+            $enrolled = StudentPages::enrolledIn(new StudentRecords(Db::connectFromEnv(getenv()), $user['id'], Http::schoolYear()), Http::schoolYear());
+        } catch (Throwable $exception) {
+            // The menu below still works without the summary.
+            error_log('[SmartCampus app] student enrollment summary failed: ' . $exception->getMessage());
+        }
+    }
+
+    $content = View::render('home', ['user' => $user, 'menu' => Menu::forRole($user['role']), 'overview' => $overview, 'enrolled' => $enrolled]);
 } elseif (!$item['ready']) {
     $content = View::render('coming-soon', ['item' => $item]);
 } else {

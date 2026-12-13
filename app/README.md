@@ -138,6 +138,19 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   (`AccountStore::findUpcomingStudent`, `LoginResult::NOT_YET`). Staff see
   "They can sign in from ..." when they enroll such a learner.
 
+- Walk-in applications (done): admins enter an application for a family at
+  the office (Enrollment → Add walk-in application, `WalkInApplication`),
+  with the same rules as the online form, even while online enrollment is
+  closed. It is marked `source = 'walk_in'` with `created_by` (migration
+  023), and the documents brought are recorded as received.
+
+- End enrollment (done): on a learner's record, admins end this year's
+  enrollment as Transferred out, Dropped out or Enrolled by mistake
+  (`EnrollmentEnd`; drop codes from migration 024). Enrollment and class
+  rows get an end date, so grades and attendance stay; classes not begun
+  and any next-year enrollment are removed. After the last day the learner
+  leaves class lists and can't sign in.
+
 - Remove staff access (done): on a teacher's or admin's account, admins
   remove access for someone who left (`UserAccounts::removeAccess`): the
   profile becomes RosarioSIS's `none`, also for later school years already

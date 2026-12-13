@@ -1195,6 +1195,26 @@ details[open] > summary {
     display: contents;
 }
 
+/* Walk-in application form: one group per part of the paper form */
+
+.walk-in fieldset.stack {
+    margin: 0 0 var(--space-4);
+    padding: 0 0 var(--space-4);
+    border: 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.walk-in legend {
+    padding: 0;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+}
+
+/* Learner record: end enrollment (destructive, so coral and folded away) */
+
+.end-enrollment {
+}
+
 /* Users: remove access (destructive, so coral and folded away) */
 
 .danger-zone {

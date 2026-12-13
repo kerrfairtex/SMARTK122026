@@ -16,11 +16,11 @@ require_once __DIR__ . '/bootstrap.php';
 
 use DateTimeImmutable;
 use PDO;
+use SmartCampus\App\PdoAccountStore;
 use PHPUnit\Framework\TestCase;
 use SmartCampus\App\AdminPages;
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Db;
-use SmartCampus\App\PdoAccountStore;
 use SmartCampus\App\LoginResult;
 use SmartCampus\App\Auth;
 use SmartCampus\App\SchoolAnnouncements;
@@ -62,6 +62,11 @@ final class AppAdminTest extends TestCase
             $schema . '.',
             (string) file_get_contents($root . '/migrations/009_announcements.sql')
         ));
+        self::$db->exec(str_replace(
+            'kerrfairtex.',
+            $schema . '.',
+            (string) file_get_contents($root . '/migrations/024_enrollment_end_reasons.sql')
+        ));
         // The LRN field as migration 007 creates it (its backfill needs the enrollment tables).
         self::$db->exec("INSERT INTO custom_fields (id, type, title, sort_order, category_id) VALUES (900, 'text', 'LRN', 0, 1);
             ALTER TABLE students ADD COLUMN custom_900 text;");
@@ -81,7 +86,7 @@ final class AppAdminTest extends TestCase
     {
         self::$db->exec('TRUNCATE announcements');
         self::$db->exec("DELETE FROM staff WHERE username NOT IN ('admin', 'teacher', 'parent')");
-        self::$db->exec("DELETE FROM student_enrollment WHERE student_id <> 1; DELETE FROM students WHERE student_id <> 1");
+        self::$db->exec("DELETE FROM schedule WHERE student_id <> 1; DELETE FROM student_enrollment WHERE student_id <> 1; DELETE FROM students WHERE student_id <> 1");
         self::$db->exec("INSERT INTO students (student_id, last_name, first_name, username) VALUES
             (2, 'Dela Cruz', 'Bea', 'bea'), (3, 'Reyes', 'Carl', NULL), (4, 'Old', 'Dan', 'dan')");
         self::$db->exec("INSERT INTO student_enrollment (syear, school_id, student_id, grade_id, start_date, calendar_id) VALUES
@@ -182,6 +187,59 @@ final class AppAdminTest extends TestCase
         $this->assertFalse(password_verify('teacher-own-1', (string) self::$db->query("SELECT password FROM staff WHERE username = 'admin'")->fetchColumn()), 'other accounts untouched');
 
         self::$db->exec("DELETE FROM staff WHERE username = 'teacher' AND syear = " . (self::SYEAR + 1));
+    }
+
+    public function testAdminEndsAnEnrollment(): void
+    {
+        $adminId = (int) self::$db->query("SELECT staff_id FROM staff WHERE username = 'admin' AND syear = 2026")->fetchColumn();
+        $today = new DateTimeImmutable('today');
+        $pages = new AdminPages(self::$db, $adminId, self::SYEAR, $today);
+        $session = [];
+        $csrf = Csrf::token($session);
+        $post = static function (int $id, array $fields) use ($pages, $csrf, &$session): array {
+            return $pages->handle('students', ['id' => (string) $id], ['csrf' => $csrf, 'action' => 'end'] + $fields, true, $session);
+        };
+
+        // Bea (2) has a class this year, and is already moved up into next year.
+        self::$db->exec("INSERT INTO courses (syear, course_id, subject_id, school_id, title) VALUES (2026, 700, 1, 1, 'Math');
+            INSERT INTO course_periods (syear, school_id, course_period_id, course_id, title, short_name, marking_period_id, teacher_id)
+                SELECT 2026, 1, 700, 700, 'Math', 'MATH', 1, staff_id FROM staff WHERE username = 'teacher' AND syear = 2026;
+            INSERT INTO schedule (syear, school_id, student_id, start_date, course_id, course_period_id) VALUES
+                (2026, 1, 2, '2026-06-15', 700, 700), (2026, 1, 2, '" . $today->modify('+30 days')->format('Y-m-d') . "', 700, 700);
+            INSERT INTO schools (syear, id, title) SELECT 2027, id, title FROM schools WHERE syear = 2026 AND id = 1 ON CONFLICT DO NOTHING;
+            INSERT INTO student_enrollment (syear, school_id, student_id, grade_id, start_date) VALUES (2027, 1, 2, 9, '2027-06-14')");
+
+        $page = $pages->handle('students', ['id' => '2'], [], false, $session)['html'];
+        $this->assertStringContainsString('End enrollment', $page);
+        $this->assertStringContainsString('Transferred out', $page);
+
+        $this->assertStringContainsString('Choose why the enrollment ends.', $post(2, ['reason' => '', 'date' => $today->format('Y-m-d'), 'confirm' => '1'])['html']);
+        $this->assertStringContainsString('can\'t be in the future', html_entity_decode($post(2, ['reason' => 'dropped', 'date' => $today->modify('+1 day')->format('Y-m-d'), 'confirm' => '1'])['html'], ENT_QUOTES));
+        $this->assertStringContainsString('before the enrollment started', $post(2, ['reason' => 'dropped', 'date' => '2026-06-01', 'confirm' => '1'])['html']);
+        $this->assertStringContainsString('Tick the box to confirm.', $post(2, ['reason' => 'transferred', 'date' => $today->format('Y-m-d')])['html']);
+        $this->assertNull(self::$db->query('SELECT end_date FROM student_enrollment WHERE student_id = 2 AND syear = 2026')->fetchColumn(), 'nothing changed yet');
+
+        $lastDay = $today->modify('-1 day')->format('Y-m-d');
+        $this->assertArrayHasKey('redirect', $post(2, ['reason' => 'transferred', 'date' => $lastDay, 'confirm' => '1']));
+        $this->assertStringContainsString('Enrollment ended (Transferred out)', $session['flash']['text']);
+        $row = self::$db->query("SELECT se.end_date::text AS end_date, c.title FROM student_enrollment se JOIN student_enrollment_codes c ON c.id = se.drop_code WHERE se.student_id = 2 AND se.syear = 2026")->fetch(PDO::FETCH_ASSOC);
+        $this->assertSame([$lastDay, 'Transferred out'], [$row['end_date'], $row['title']]);
+        $this->assertSame([$lastDay], self::$db->query('SELECT end_date::text FROM schedule WHERE student_id = 2')->fetchAll(PDO::FETCH_COLUMN), 'class under way ended, class not begun removed');
+        $this->assertSame(0, (int) self::$db->query('SELECT count(*) FROM student_enrollment WHERE student_id = 2 AND syear = 2027')->fetchColumn(), 'not carried into next year');
+
+        // Ended: no more form, the reason shows in the history, and she can't sign in.
+        $page = $pages->handle('students', ['id' => '2'], [], false, $session)['html'];
+        $this->assertStringNotContainsString('name="action" value="end"', $page);
+        $this->assertStringContainsString('Transferred out', $page);
+        $this->assertNull((new PdoAccountStore(self::$db))->findActiveStudent('bea', self::SYEAR));
+
+        // Enrolled by mistake ends on the first day, whatever date is sent.
+        $post(3, ['reason' => 'mistake', 'date' => '', 'confirm' => '1']);
+        $this->assertSame('2026-06-15', self::$db->query('SELECT end_date::text FROM student_enrollment WHERE student_id = 3 AND syear = 2026')->fetchColumn());
+        $this->assertSame(1, (int) self::$db->query('SELECT count(*) FROM student_enrollment WHERE student_id = 1 AND syear = 2026 AND end_date IS NULL')->fetchColumn(), 'other learners untouched');
+
+        self::$db->exec('DELETE FROM schedule WHERE course_id = 700; DELETE FROM course_periods WHERE course_period_id = 700; DELETE FROM courses WHERE course_id = 700;
+            DELETE FROM schools WHERE syear = 2027');
     }
 
     public function testCreateStaffAndUniqueUsernames(): void

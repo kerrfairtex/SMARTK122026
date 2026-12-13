@@ -1220,3 +1220,14 @@ details[open] > summary {
 .danger-zone {
     border-left: 4px solid var(--reef-coral);
 }
+
+.walk-in .yes-no {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.walk-in .yes-no legend {
+    font-family: var(--font-body);
+    font-size: 1rem;
+}

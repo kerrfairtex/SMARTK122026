@@ -60,7 +60,7 @@ final class AppFormsTest extends TestCase
         self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
         self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
 
-        foreach (['004', '005', '006', '007', '008', '009'] as $number) {
+        foreach (['004', '005', '006', '007', '008', '009', '025'] as $number) {
             $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
             self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
         }
@@ -110,6 +110,15 @@ final class AppFormsTest extends TestCase
         $this->assertCount(1, $register);
         $this->assertSame(['400000000009', 'F', '06/05/2013', '13'],
             [$register[0]['lrn'], $register[0]['sex'], $register[0]['birth_date'], $register[0]['age']]);
+        $this->assertSame(['', '', '', '', ''], [$register[0]['mother_tongue'], $register[0]['ip'], $register[0]['religion'], $register[0]['father'], $register[0]['mother']], 'no application yet');
+
+        // DepEd enrollment form answers on the learner's application fill the SF1 columns.
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, parent_contact, status, student_id, mother_tongue, religion, is_ip, ip_group, father_name, mother_name)
+            VALUES ('BB-SF1', 'A', 'B', 'Grade 7', 'none', 'enrolled', " . self::STUDENT . ", 'Sinama', 'Islam', true, '', 'Ali B', 'Fatima C')");
+        $filled = $forms->register($sections[self::$section]['grade_id'], self::$section)[0];
+        $this->assertSame(['Sinama', 'Yes', 'Islam', 'Ali B', 'Fatima C'], [$filled['mother_tongue'], $filled['ip'], $filled['religion'], $filled['father'], $filled['mother']]);
+        self::$db->exec("DELETE FROM enrollment_applications WHERE ref = 'BB-SF1'");
+
         $this->assertSame($register, $forms->register($sections[self::$section]['grade_id'], null), 'whole grade');
         $this->assertSame([], $forms->register($sections[self::$section]['grade_id'] + 1000, null));
 

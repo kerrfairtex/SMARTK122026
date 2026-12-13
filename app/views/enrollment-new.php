@@ -5,6 +5,7 @@
  * @var array<string,mixed>|null $window The current enrollment dates.
  * @var string $csrf
  */
+use SmartCampus\App\BeefFields;
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Enrollment;
 use SmartCampus\App\TeacherPages;
@@ -25,13 +26,26 @@ $field = static function (string $name, string $label, string $input, string $hi
         . (isset($errors[$name]) ? '<p class="field-error" id="' . $name . '-error">' . View::e($errors[$name]) . '</p>' : '');
 };
 $text = static fn (string $name, string $extra = ''): string => '<input {attrs} type="text" value="' . View::e((string) $form[$name]) . '" maxlength="200" autocomplete="off"' . $extra . '>';
-$select = static function (string $name, array $options) use ($form): string {
-    $html = '<select {attrs} required><option value="">Choose…</option>';
+$select = static function (string $name, array $options, bool $required = true) use ($form): string {
+    $html = '<select {attrs}' . ($required ? ' required' : '') . '><option value="">Choose…</option>';
     foreach ($options as $value => $label) {
         $html .= '<option value="' . View::e((string) $value) . '"' . ((string) $form[$name] === (string) $value ? ' selected' : '') . '>' . View::e((string) $label) . '</option>';
     }
 
     return $html . '</select>';
+};
+// A yes/no question with an optional detail field, as on DepEd's form.
+$yesNo = static function (string $name, string $question, string $detail, string $detailLabel) use ($form, $errors, $text): string {
+    $html = '<fieldset class="stack yes-no"><legend>' . View::e($question) . ' (optional)</legend>';
+    foreach (['yes' => 'Yes', 'no' => 'No'] as $value => $label) {
+        $html .= '<label class="check"><input type="radio" name="' . $name . '" value="' . $value . '"' . ($form[$name] === $value ? ' checked' : '') . '> ' . $label . '</label>';
+    }
+    $html .= '<label for="' . $detail . '">' . View::e($detailLabel) . '</label>' . str_replace('{attrs}', 'id="' . $detail . '" name="' . $detail . '"', $text($detail));
+    if (isset($errors[$detail])) {
+        $html .= '<p class="field-error">' . View::e($errors[$detail]) . '</p>';
+    }
+
+    return $html . '</fieldset>';
 };
 ?>
 <h1>Add a walk-in application</h1>
@@ -68,6 +82,19 @@ $select = static function (string $name, array $options) use ($form): string {
                 <?= $field('sex', 'Sex', $select('sex', array_combine(WalkInApplication::SEXES, WalkInApplication::SEXES))) ?>
                 <?= $field('birthplace', 'Birthplace', $text('birthplace', ' required')) ?>
                 <?= $field('address', 'Home address', $text('address', ' required')) ?>
+                <label class="check"><input type="checkbox" name="same_address" value="1" <?= $form['same_address'] === 'yes' ? 'checked' : '' ?>> Permanent address is the same as the home address</label>
+                <?= $field('permanent_address', 'Permanent address (optional)', $text('permanent_address')) ?>
+            </fieldset>
+
+            <fieldset class="stack">
+                <legend>DepEd enrollment form (BEEF)</legend>
+                <p class="muted small">All optional. Copied into LIS by the adviser.</p>
+                <?= $field('psa_cert_no', 'PSA birth certificate no. (optional)', $text('psa_cert_no')) ?>
+                <?= $field('mother_tongue', 'Mother tongue (optional)', $text('mother_tongue')) ?>
+                <?= $field('religion', 'Religion (optional)', $text('religion')) ?>
+                <?= $yesNo('is_ip', 'Indigenous Peoples (IP) community?', 'ip_group', 'If yes, which community') ?>
+                <?= $yesNo('is_4ps', '4Ps beneficiary?', 'household_4ps_id', 'If yes, 4Ps household ID') ?>
+                <?= $yesNo('has_disability', 'Disability or special education needs?', 'disability_detail', 'If yes, briefly') ?>
             </fieldset>
 
             <fieldset class="stack">
@@ -76,14 +103,25 @@ $select = static function (string $name, array $options) use ($form): string {
                 <?= $field('enrollment_type', 'The learner is', $select('enrollment_type', Enrollment::TYPES)) ?>
                 <?= $field('last_grade', 'Last grade completed', $text('last_grade', ' required'), 'e.g. Grade 6') ?>
                 <?= $field('prev_school', 'Previous school', $text('prev_school'), 'Needed for a transferee or a returning learner.') ?>
+                <?= $field('prev_sy', 'Last school year completed (optional)', $text('prev_sy'), 'e.g. 2025-2026') ?>
+                <?= $field('prev_school_id', 'Last school ID (optional)', $text('prev_school_id'), '6 digits, on the report card.') ?>
+                <?= $field('shs_semester', 'Senior High semester', $select('shs_semester', BeefFields::SEMESTERS, false), 'Grades 11 and 12 only.') ?>
+                <?= $field('shs_track', 'Senior High track', $select('shs_track', BeefFields::TRACKS, false), 'Grades 11 and 12 only.') ?>
+                <?= $field('shs_strand', 'Strand or elective (optional)', $text('shs_strand')) ?>
             </fieldset>
 
             <fieldset class="stack">
-                <legend>Parent or guardian</legend>
+                <legend>Parent or guardian (gets the text messages)</legend>
                 <?= $field('parent_name', 'Name', $text('parent_name', ' required')) ?>
                 <?= $field('parent_relationship', 'Relationship (optional)', $text('parent_relationship'), 'Mother, father, grandparent…') ?>
                 <?= $field('parent_contact', 'Mobile number', '<input {attrs} type="tel" value="' . View::e((string) $form['parent_contact']) . '" maxlength="20" required autocomplete="off">', 'Status updates are sent here by text message.') ?>
                 <?= $field('parent_email', 'Email (optional)', '<input {attrs} type="email" value="' . View::e((string) $form['parent_email']) . '" maxlength="200" autocomplete="off">') ?>
+                <?= $field('father_name', "Father's name (optional)", $text('father_name')) ?>
+                <?= $field('father_contact', "Father's mobile number (optional)", $text('father_contact')) ?>
+                <?= $field('mother_name', "Mother's maiden name (optional)", $text('mother_name')) ?>
+                <?= $field('mother_contact', "Mother's mobile number (optional)", $text('mother_contact')) ?>
+                <?= $field('guardian_name', "Legal guardian's name, if not a parent (optional)", $text('guardian_name')) ?>
+                <?= $field('guardian_contact', "Guardian's mobile number (optional)", $text('guardian_contact')) ?>
             </fieldset>
 
             <fieldset class="checklist">

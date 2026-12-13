@@ -74,7 +74,7 @@ final class Enrollment
         }
 
         return $this->rows(
-            "SELECT id, ref, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', first_name, last_name)), ''), learner_name, '') AS name,
+            "SELECT id, ref, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', first_name, last_name)), ''), learner_name, '') AS name, purged_at IS NOT NULL AS purged,
                 COALESCE(grade_level, '') AS grade_level, COALESCE(status, '') AS status, COALESCE(enrollment_type, '') AS enrollment_type,
                 COALESCE(documents_received, '') AS documents_received, student_id, created_at
             FROM enrollment_applications WHERE " . implode(' AND ', $where) . '

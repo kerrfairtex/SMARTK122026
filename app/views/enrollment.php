@@ -9,7 +9,10 @@
  * @var int $periods
  * @var array<string,mixed>|null $window
  * @var bool $admin
+ * @var array{due:int, cutoff:string}|null $retention Admins: old applications to clear.
+ * @var string $csrf
  */
+use SmartCampus\App\Csrf;
 use SmartCampus\App\Enrollment;
 use SmartCampus\App\Format;
 use SmartCampus\App\TeacherPages;
@@ -62,7 +65,7 @@ use SmartCampus\App\View;
                 <?php foreach ($applications as $application) : ?>
                     <tr>
                         <th scope="row">
-                            <a href="<?= View::e(TeacherPages::url('enrollment', ['id' => $application['id']])) ?>"><?= View::e((string) $application['name'] ?: 'No name') ?></a>
+                            <a href="<?= View::e(TeacherPages::url('enrollment', ['id' => $application['id']])) ?>"><?= View::e((string) $application['name'] ?: (($application['purged'] ?? 'f') === 't' ? 'Details cleared' : 'No name')) ?></a>
                         </th>
                         <td><?= View::e((string) $application['grade_level']) ?></td>
                         <td><?= View::e(Enrollment::typeLabel((string) $application['enrollment_type'])) ?></td>
@@ -75,4 +78,19 @@ use SmartCampus\App\View;
             </tbody>
         </table>
     </div>
+<?php endif; ?>
+
+<?php if (($retention['due'] ?? 0) > 0) : ?>
+    <?php $due = (int) $retention['due']; ?>
+    <details class="panel danger-zone">
+        <summary>Clear <?= $due ?> old <?= $due === 1 ? 'application' : 'applications' ?></summary>
+        <p class="muted small"><?= $due ?> <?= $due === 1 ? 'application' : 'applications' ?> made before <?= View::e(Format::date($retention['cutoff'])) ?> did not lead to enrollment. The privacy notice tells families these are kept for one year. Clearing removes the learner's and family's personal details; the reference, grade, school year and status stay for counts. It can't be undone.</p>
+        <form method="post" action="<?= View::e(TeacherPages::url('enrollment')) ?>" class="stack">
+            <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+            <input type="hidden" name="action" value="clear-old">
+            <label for="confirm-clear">Type <?= $due ?> to confirm</label>
+            <input id="confirm-clear" name="confirm" inputmode="numeric" autocomplete="off" required>
+            <button type="submit" class="button button-danger">Clear <?= $due ?> <?= $due === 1 ? 'application' : 'applications' ?></button>
+        </form>
+    </details>
 <?php endif; ?>

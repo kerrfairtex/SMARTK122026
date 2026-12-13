@@ -316,6 +316,12 @@ function handleEnrollmentSubmission($data) {
     }
     $beefValues = BeefFields::values($beef, $sanitized['grade_level'], $sanitized['laddress']);
 
+    // RA 10173: the parent or guardian agrees to the privacy notice.
+    $consent = $data['privacy_consent'] ?? '';
+    if (!is_scalar($consent) || !in_array((string) $consent, ['1', 'on', 'yes', 'true'], true)) {
+        throw new Exception('Please tick the box to agree to the privacy notice. We cannot keep the application without it.', 400);
+    }
+
     // learner_name: construct from structured name components
     $nameParts = array_filter([
         $sanitized['first_name'],
@@ -365,10 +371,10 @@ function handleEnrollmentSubmission($data) {
         parent_name, parent_contact, parent_email,
         prev_school, last_grade, learner_ref_no, documents,
         " . implode(', ', BeefFields::COLUMNS) . ",
-        status, created_at
+        consent_at, status, created_at
     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, "
         . implode(', ', array_map(static fn (int $n): string => '$' . $n, range(21, 20 + count(BeefFields::COLUMNS))))
-        . ", 'submitted', NOW())
+        . ", NOW(), 'submitted', NOW())
     RETURNING id";
 
     $params = [

@@ -63,7 +63,7 @@ final class EnrollmentLiveSchemaTest extends TestCase
             DROP COLUMN parent_address, DROP COLUMN prev_school_address, DROP COLUMN prev_sy');
 
         // Later additive migrations run on every deploy, like on the live site.
-        foreach (['020', '021', '022', '023', '025'] as $number) {
+        foreach (['020', '021', '022', '023', '025', '026'] as $number) {
             self::$db->exec(self::migration($number));
         }
 
@@ -131,7 +131,7 @@ final class EnrollmentLiveSchemaTest extends TestCase
             'first_name' => 'Ana', 'last_name' => 'Cruz', 'birth_date' => '2013-01-05', 'sex' => 'Female',
             'birthplace' => 'Batu-Batu', 'address' => 'Purok 1', 'grade_level' => 'Grade 7', 'enrollment_type' => 'New',
             'last_grade' => 'Grade 6', 'parent_name' => 'Rosa Cruz', 'parent_relationship' => 'Mother',
-            'parent_contact' => '09171234567', 'documents' => ['report_card'],
+            'parent_contact' => '09171234567', 'documents' => ['report_card'], 'consent' => '1',
         ]);
         $this->assertSame([], WalkInApplication::validate($form, '2026-12-13'));
 

@@ -53,6 +53,7 @@ final class WalkInApplication
             'parent_contact' => $text('parent_contact'),
             'parent_email' => $text('parent_email'),
             'documents' => array_values(array_intersect(array_keys(Enrollment::DOCUMENTS), $documents)),
+            'consent' => !empty($post['consent']) ? 'yes' : '',
         ] + BeefFields::form($post);
     }
 
@@ -87,6 +88,10 @@ final class WalkInApplication
         }
 
         $errors += BeefFields::validate($form, $form['grade_level']);
+
+        if (($form['consent'] ?? '') !== 'yes') {
+            $errors['consent'] = 'Read the privacy notice to the parent or guardian and tick the box when they agree.';
+        }
 
         if ($form['lrn'] !== '' && !preg_match('/^\d{12}$/', $form['lrn'])) {
             $errors['lrn'] = 'The LRN is 12 digits. Leave it empty if the learner has none yet.';
@@ -161,9 +166,9 @@ final class WalkInApplication
                     birth_date, sex, birthplace, address, grade_level, school_year, enrollment_type,
                     parent_name, parent_relationship, parent_contact, parent_email,
                     prev_school, last_grade, learner_ref_no, documents, documents_received,
-                    status, source, created_by, created_at, " . implode(', ', BeefFields::COLUMNS) . "
+                    status, source, created_by, created_at, consent_at, " . implode(', ', BeefFields::COLUMNS) . "
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $21,
-                    'submitted', 'walk_in', $22, NOW(), {$beefPlaceholders})
+                    'submitted', 'walk_in', $22, NOW(), NOW(), {$beefPlaceholders})
                 RETURNING id",
                 [
                     $ref, $name, $form['first_name'], $nullable($form['middle_name']), $form['last_name'], $nullable($form['name_suffix']),

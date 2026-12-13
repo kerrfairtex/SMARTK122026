@@ -131,6 +131,15 @@ $yesNo = static function (string $name, string $question, string $detail, string
                 <?php endforeach; ?>
             </fieldset>
 
+            <fieldset class="stack">
+                <legend>Privacy</legend>
+                <p class="muted small">Tell the parent or guardian: the school uses this only to enroll the learner and keep their DepEd record; religion, IP, 4Ps and disability answers are seen only by administrators and the adviser; if the learner is not enrolled, the details are cleared after one year; they may ask to see, correct or erase it.</p>
+                <label class="check"><input type="checkbox" name="consent" value="1" required <?= $form['consent'] === 'yes' ? 'checked' : '' ?> <?= isset($errors['consent']) ? 'aria-invalid="true" aria-describedby="consent-error"' : '' ?>> The parent or guardian agreed (Data Privacy Act, RA 10173)</label>
+                <?php if (isset($errors['consent'])) : ?>
+                    <p class="field-error" id="consent-error"><?= View::e($errors['consent']) ?></p>
+                <?php endif; ?>
+            </fieldset>
+
             <button type="submit" class="button">Save application</button>
         </form>
     </div>

@@ -166,6 +166,14 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   Senior High semester and track for Grades 11-12. Shown on the application
   page; SF1 fills mother tongue, IP, religion and parents from them.
 
+- Enrollment privacy (done): families agree to the privacy notice on the
+  online form (staff record it on walk-ins; `consent_at`). Religion, IP,
+  4Ps, disability and PSA no. open only for admins and the learner's
+  adviser, each opening recorded (`SensitiveDetails`). Admins clear the
+  personal details of applications a year old that did not lead to
+  enrollment (`ApplicationRetention`, typed-number confirmation). Migration
+  026; the privacy page says the same.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

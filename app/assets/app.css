@@ -1168,3 +1168,15 @@ details[open] > summary {
     align-items: center;
     min-height: var(--touch);
 }
+
+/* Top bar: change password link */
+
+.account {
+    flex-wrap: wrap;
+}
+
+.account a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+}

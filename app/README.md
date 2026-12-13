@@ -122,6 +122,11 @@ Parent accounts cannot sign in.
   `decided_at`, enrolling records `enrolled_by` / `enrolled_at` (staff ids,
   migration 022); the application page shows "Approved by … on …".
 
+- Change password (done): every signed-in user (student, teacher, admin)
+  changes their own password from the top bar (`?page=password`,
+  `UserAccounts::changeOwnPassword`): current password, then the new one
+  twice. A staff account's rows for later school years change too.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

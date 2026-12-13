@@ -152,6 +152,38 @@ final class AppAuthTest extends TestCase
         $this->assertFalse(Auth::passwordMatches($hash, ''));
     }
 
+    public function testLearnerEnrolledAheadIsToldWhenTheyCanSignIn(): void
+    {
+        $this->store->upcoming['NEWBIE'] = [
+            'id' => 60,
+            'username' => 'newbie',
+            'password' => self::rosarioHash('new-pass-1'),
+            'first_name' => 'Fe',
+            'syear' => 2027,
+            'starts' => '2027-06-14',
+            'starts_later' => true,
+        ];
+
+        $result = $this->auth->attempt('newbie', 'new-pass-1', '1.2.3.4', 'UA');
+        $this->assertSame(LoginResult::NOT_YET, $result->status);
+        $this->assertNull($result->user);
+        $this->assertSame('Your enrollment starts on Mon, Jun 14, 2027. You can sign in from that day.', $result->message());
+        $this->assertSame([], $this->store->failedUsernames, 'right password: not counted against the account');
+        $this->assertSame([], $this->store->successes);
+
+        // The start date has passed, but the school year hasn't been switched yet.
+        $this->store->upcoming['NEWBIE']['starts_later'] = false;
+        $this->assertSame(
+            "Your enrollment for SY 2027–2028 isn't open for sign-in yet. Please contact the school office.",
+            $this->auth->attempt('newbie', 'new-pass-1', '1.2.3.4', 'UA')->message()
+        );
+
+        // A wrong password gets the usual message, so it reveals nothing.
+        $wrong = $this->auth->attempt('newbie', 'nope', '1.2.3.4', 'UA');
+        $this->assertSame(LoginResult::FAILED, $wrong->status);
+        $this->assertSame(['newbie'], $this->store->failedUsernames);
+    }
+
     public function testEveryRefusalHasAMessage(): void
     {
         foreach ([LoginResult::FAILED, LoginResult::BLOCKED, LoginResult::PARENT, LoginResult::INACTIVE] as $status) {

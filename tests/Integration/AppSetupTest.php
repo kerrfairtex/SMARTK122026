@@ -564,7 +564,13 @@ final class AppSetupTest extends TestCase
                    ('BB-0022', 'Hal', 'Po', 'Grade 7', '2028-2029', NULL, 'Bo Po', 'none', 'approved'),
                    ('BB-0023', 'Ana', 'Reyes', 'Grade 8', '2027-2028', '400000000001', 'Rosa Reyes', 'none', 'approved')");
         [$gia, $hal, $anaNext] = array_map('intval', self::$db->query("SELECT id FROM enrollment_applications WHERE ref IN ('BB-0021', 'BB-0022', 'BB-0023') ORDER BY ref")->fetchAll(PDO::FETCH_COLUMN));
-        $giaId = $enrollment->enroll($gia)['student_id'];
+        // Through the page, so staff see when Gia can sign in.
+        $session = [];
+        $csrf = Csrf::token($session);
+        (new SetupPages(self::$db, self::$conn, self::SYEAR, null, 1))->handle('enrollment', ['id' => (string) $gia], ['csrf' => $csrf, 'action' => 'enroll', 'section' => ''], true, $session);
+        $this->assertStringContainsString('Gia Ong is enrolled', $session['flash']['text']);
+        $this->assertStringContainsString('They can sign in from Sun, Jun 13, 2027.', $session['flash']['text']);
+        $giaId = (int) self::$db->query("SELECT student_id FROM enrollment_applications WHERE id = {$gia}")->fetchColumn();
         $this->assertSame([2027, '2027-06-13'], array_map(
             static fn ($v) => is_numeric($v) && strlen((string) $v) === 4 ? (int) $v : $v,
             array_values(self::$db->query("SELECT syear, start_date::text FROM student_enrollment WHERE student_id = {$giaId}")->fetch(PDO::FETCH_ASSOC))

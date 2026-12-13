@@ -38,6 +38,37 @@ final class PdoAccountStore implements AccountStore
         ];
     }
 
+    public function findUpcomingStudent(string $username, int $syear): ?array
+    {
+        $row = $this->one(
+            'SELECT s.student_id, s.username, s.password, s.first_name, se.syear, se.start_date,
+                se.start_date > CURRENT_DATE AS starts_later
+            FROM students s
+            JOIN student_enrollment se ON se.student_id = s.student_id
+            WHERE UPPER(s.username) = UPPER(:username)
+            AND se.start_date IS NOT NULL
+            AND (se.syear > :syear OR (se.syear = :syear2 AND se.start_date > CURRENT_DATE))
+            AND (se.end_date IS NULL OR se.end_date >= se.start_date)
+            ORDER BY se.syear, se.start_date
+            LIMIT 1',
+            [':username' => $username, ':syear' => $syear, ':syear2' => $syear]
+        );
+
+        if ($row === null) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $row['student_id'],
+            'username' => (string) $row['username'],
+            'password' => (string) ($row['password'] ?? ''),
+            'first_name' => (string) $row['first_name'],
+            'syear' => (int) $row['syear'],
+            'starts' => (string) $row['start_date'],
+            'starts_later' => $row['starts_later'] === true || $row['starts_later'] === 't',
+        ];
+    }
+
     public function findActiveStudent(string $username, int $syear): ?array
     {
         $row = $this->one(

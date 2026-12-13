@@ -525,7 +525,8 @@ function SmartCampusEnrollApplication( $conn, int $application_id, ?string $sect
 					ORDER BY (default_code = 'Y') DESC NULLS LAST, sort_order, id LIMIT 1),
 				(SELECT calendar_id FROM attendance_calendars
 					WHERE school_id = $2 AND syear = $1
-					ORDER BY (default_calendar = 'Y') DESC NULLS LAST, calendar_id LIMIT 1))",
+					ORDER BY (default_calendar = 'Y') DESC NULLS LAST, calendar_id LIMIT 1))
+			RETURNING start_date",
 			[ $context['syear'], $context['school_id'], $student_id, $grade_id ]
 		);
 
@@ -533,6 +534,8 @@ function SmartCampusEnrollApplication( $conn, int $application_id, ?string $sect
 		{
 			throw new RuntimeException( 'Could not create the enrollment record.', 500 );
 		}
+
+		$starts = (string) pg_fetch_result( $result, 0, 0 );
 
 		// An existing learner keeps their guardians and record details.
 		if ( $existing_student_id === null )
@@ -576,6 +579,8 @@ function SmartCampusEnrollApplication( $conn, int $application_id, ?string $sect
 		'password' => $password,
 		'name' => trim( $names['first_name'] . ' ' . $names['last_name'] ),
 		'section' => $section,
+		'syear' => (int) $context['syear'],
+		'starts' => $starts,
 	];
 }
 

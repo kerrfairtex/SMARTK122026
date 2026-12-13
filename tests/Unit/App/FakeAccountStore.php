@@ -17,6 +17,9 @@ final class FakeAccountStore implements AccountStore
     /** @var array<string, array{id:int, username:string, password:string, first_name:string}> */
     public array $students = [];
 
+    /** @var array<string, array{id:int, username:string, password:string, first_name:string, syear:int, starts:string, starts_later:bool}> */
+    public array $upcoming = [];
+
     /** @var list<array{username:string, profile:string, status:?string}> */
     public array $attempts = [];
 
@@ -39,6 +42,11 @@ final class FakeAccountStore implements AccountStore
     public function findActiveStudent(string $username, int $syear): ?array
     {
         return $this->students[strtoupper($username)] ?? null;
+    }
+
+    public function findUpcomingStudent(string $username, int $syear): ?array
+    {
+        return $this->upcoming[strtoupper($username)] ?? null;
     }
 
     public function recentFailures(string $ip, string $userAgent, string $username): array

@@ -126,6 +126,60 @@ final class UserAccounts
     }
 
     /**
+     * A signed-in user changes their own password. Returns problems, in form
+     * order; empty when the password was changed.
+     *
+     * A staff account has a row per school year: its rows for this year and
+     * any later year already started change together, so the new password
+     * still works after the school year is switched.
+     *
+     * @return list<string>
+     */
+    public function changeOwnPassword(string $kind, int $id, string $current, string $password, string $confirm): array
+    {
+        if (!in_array($kind, self::KINDS, true)) {
+            throw new RuntimeException('Unknown account kind.');
+        }
+
+        $account = $kind === 'staff'
+            ? $this->rows('SELECT COALESCE(username, \'\') AS username, COALESCE(password, \'\') AS hash FROM staff WHERE staff_id = :id', [':id' => $id])
+            : $this->rows('SELECT COALESCE(username, \'\') AS username, COALESCE(password, \'\') AS hash FROM students WHERE student_id = :id', [':id' => $id]);
+
+        if ($account === []) {
+            throw new RuntimeException('Account not found.');
+        }
+
+        if (!Auth::passwordMatches((string) $account[0]['hash'], $current)) {
+            return ['Your current password is not right.'];
+        }
+
+        $errors = self::validatePassword($password, $confirm);
+
+        if ($errors === [] && $password === $current) {
+            $errors[] = 'Choose a password different from your current one.';
+        }
+
+        if ($errors !== []) {
+            return $errors;
+        }
+
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+
+        if ($kind === 'staff') {
+            $this->db->prepare(
+                'UPDATE staff SET password = :hash, failed_login = NULL, updated_at = CURRENT_TIMESTAMP
+                WHERE staff_id = :id OR (username = :username AND :username2 <> \'\' AND syear > :syear)'
+            )->execute([':hash' => $hash, ':id' => $id, ':username' => $account[0]['username'], ':username2' => $account[0]['username'], ':syear' => $this->syear]);
+        } else {
+            $this->db->prepare(
+                'UPDATE students SET password = :hash, failed_login = NULL, updated_at = CURRENT_TIMESTAMP WHERE student_id = :id'
+            )->execute([':hash' => $hash, ':id' => $id]);
+        }
+
+        return [];
+    }
+
+    /**
      * This year's role of a staff account, or null when it may not sign in
      * to the app (removed, or not a teacher or admin any more).
      */

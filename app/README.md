@@ -98,6 +98,16 @@ Parent accounts cannot sign in.
   `SmartCampusMatchingStudents`) on their existing record instead of making
   a second one.
 
+- Enrollment focus 4 (done): School Year & Quarters → Next school year
+  (`NewSchoolYear`). Starting it copies the school, staff accounts (they
+  sign in per school year), terms a year later, calendar, time slots,
+  attendance and enrollment codes and settings into the next year, and
+  enrolls every learner not dropped in the next grade (`next_grade_id`, else
+  the next grade in order; the last grade graduates). Staff then set the
+  grade of anyone who repeats. Applications for a later school year enroll
+  into it once it is started (`SmartCampusApplicationContext`). Users switch
+  over when `DEFAULT_SYEAR` is changed on the server.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

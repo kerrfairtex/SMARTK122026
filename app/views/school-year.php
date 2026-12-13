@@ -7,6 +7,7 @@
  * @var list<string> $errors
  * @var string $csrf
  * @var int $syear
+ * @var bool $nextStarted
  */
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Format;
@@ -98,3 +99,14 @@ $range = static fn ($start, $end): string => $start ? Format::date((string) $sta
         </table>
     </div>
 <?php endif; ?>
+
+<h2>Next school year</h2>
+<div class="panel">
+    <?php if ($nextStarted) : ?>
+        <p>School year <?= $syear + 1 ?>–<?= $syear + 2 ?> is started and learners have moved up a grade.</p>
+        <p><a href="<?= View::e(TeacherPages::url('school-year', ['view' => 'next'])) ?>">Review who repeats</a></p>
+    <?php else : ?>
+        <p>At the end of this school year, start <?= $syear + 1 ?>–<?= $syear + 2 ?> to move every learner up a grade.</p>
+        <p><a href="<?= View::e(TeacherPages::url('school-year', ['view' => 'next'])) ?>">See what will happen</a></p>
+    <?php endif; ?>
+</div>

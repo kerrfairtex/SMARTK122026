@@ -25,6 +25,7 @@ use SmartCampus\App\Db;
 use SmartCampus\App\Enrollment;
 use SmartCampus\App\EnrollmentPeriods;
 use SmartCampus\App\Gradebook;
+use SmartCampus\App\NewSchoolYear;
 use SmartCampus\App\SchoolSetup;
 use SmartCampus\App\SchoolYear;
 
@@ -291,7 +292,7 @@ final class AppSetupTest extends TestCase
         $this->assertSame([9101, 'enrolled'], array_values(self::$db->query("SELECT student_id, status FROM enrollment_applications WHERE id = {$dan}")->fetch(PDO::FETCH_NUM)));
         $this->assertSame('duy', self::$db->query('SELECT username FROM students WHERE student_id = 9101')->fetchColumn(), 'sign-in unchanged');
 
-        $this->expectExceptionOnce(static fn () => $enrollment->enroll($eve, null, $ana), 'already enrolled for this school year');
+        $this->expectExceptionOnce(static fn () => $enrollment->enroll($eve, null, $ana), 'already enrolled for school year 2026–2027');
         $new = $enrollment->enroll($eve, 'Rosal');
         $this->assertSame(['Rosal', $before + 1], [$new['section'], $students()]);
         $this->assertNotNull($new['password']);
@@ -417,6 +418,69 @@ final class AppSetupTest extends TestCase
         $this->assertSame(['open', '2027-2028', '2027-08-16'], [$now['state'], $now['school_year'], $now['classes_begin']]);
         $this->assertSame(['2027-2028', '2026-2027'], array_column($periods->all(), 'school_year'));
         $this->expectExceptionOnce(static fn () => $periods->save(999999, $form('2030-2031', '2030-06-01', '2030-08-15')), 'not found');
+    }
+
+    /**
+     * @depends testEnrollmentReviewSectionsAndExistingLearners
+     */
+    public function testStartingNextSchoolYearMovesLearnersUp(): void
+    {
+        $grade = static fn (string $title): int => (int) self::$db->query('SELECT id FROM school_gradelevels WHERE title = ' . self::$db->quote($title))->fetchColumn();
+        [$g7, $g8, $g9, $g12] = [self::$grade7, $grade('8th'), $grade('Grade 9'), $grade('Grade 12')];
+        self::$db->exec("INSERT INTO students (student_id, first_name, last_name, username) VALUES (9201, 'Ola', 'Zed', 'ozed'), (9202, 'Pia', 'Ruiz', 'pruiz')");
+        self::$db->exec("INSERT INTO student_enrollment (syear, school_id, student_id, grade_id, start_date, end_date) VALUES
+            (2026, 1, 9201, {$g12}, '2026-06-13', NULL), (2026, 1, 9202, {$g7}, '2026-06-13', '2026-09-01')");
+        $grade7Now = (int) self::$db->query("SELECT count(*) FROM student_enrollment WHERE syear = 2026 AND grade_id = {$g7} AND end_date IS NULL")->fetchColumn();
+        $staffNow = (int) self::$db->query('SELECT count(*) FROM staff WHERE syear = 2026')->fetchColumn();
+
+        $next = new NewSchoolYear(self::$conn, self::SYEAR, 1);
+        $this->assertFalse($next->isStarted());
+        $grades = array_column($next->grades(), 'next_id', 'id');
+        $this->assertSame([$g8, $g9, null], [$grades[$g7], $grades[$g8], $grades[$g12]], 'next_grade_id, else the next in order; none after the last');
+        $this->assertSame($grade7Now, $next->currentCounts()[$g7]);
+        $this->assertSame(['Zed, Ola'], $next->graduates());
+
+        $done = $next->start();
+        $this->assertSame([$staffNow, 7, $grade7Now, 1], [$done['staff'], $done['terms'], $done['promoted'], $done['graduated']]);
+        $this->assertTrue($next->isStarted());
+        $this->expectExceptionOnce(static fn () => $next->start(), 'already been started');
+
+        $this->assertSame($staffNow, (int) self::$db->query('SELECT count(*) FROM staff WHERE syear = 2027')->fetchColumn(), 'staff can sign in next year');
+        $this->assertSame(
+            ['2027-06-13', '2028-06-12'],
+            array_values(self::$db->query("SELECT start_date::text, end_date::text FROM school_marking_periods WHERE syear = 2027 AND mp = 'FY'")->fetch(PDO::FETCH_ASSOC))
+        );
+        $this->assertSame('Semester 1', self::$db->query("SELECT p.title FROM school_marking_periods q JOIN school_marking_periods p ON p.marking_period_id = q.parent_id
+            WHERE q.syear = 2027 AND q.title = 'Quarter 2'")->fetchColumn(), 'quarters point at the new semesters');
+        $this->assertSame(1, (int) self::$db->query("SELECT count(*) FROM schools WHERE syear = 2027")->fetchColumn());
+
+        $moved = self::$db->query("SELECT se.student_id, se.grade_id, se.start_date::text AS start, c.syear AS calendar_year
+            FROM student_enrollment se JOIN attendance_calendars c ON c.calendar_id = se.calendar_id
+            WHERE se.syear = 2027 ORDER BY se.student_id")->fetchAll();
+        $this->assertCount($grade7Now, $moved, 'graduate and drop-out not carried over');
+        $this->assertSame([[$g8], ['2027-06-13'], ['2027']], [array_unique(array_map('intval', array_column($moved, 'grade_id'))), array_unique(array_column($moved, 'start')), array_unique(array_map('strval', array_column($moved, 'calendar_year')))]);
+
+        $this->assertSame([$grade7Now, false, '7th'], [count($next->learners($g8)), $next->learners($g8)[0]['repeats'], $next->learners($g8)[0]['previous']]);
+        $next->setGrade(9101, $g7);
+        $this->assertSame([[9101, true]], array_map(static fn (array $l): array => [$l['student_id'], $l['repeats']], $next->learners($g7)));
+        $this->assertSame([$g7 => 1, $g8 => $grade7Now - 1], array_intersect_key($next->counts(), [$g7 => 0, $g8 => 0]));
+        $this->expectExceptionOnce(static fn () => $next->setGrade(9101, 999999), 'Choose one of');
+        $this->expectExceptionOnce(static fn () => $next->setGrade(9201, $g8), 'not enrolled next school year');
+
+        // Applications for next year enroll into it once it is started.
+        $enrollment = new Enrollment(self::$conn);
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, school_year, learner_ref_no, parent_name, parent_contact, status)
+            VALUES ('BB-0021', 'Gia', 'Ong', 'Grade 7', '2027-2028', NULL, 'Al Ong', 'none', 'approved'),
+                   ('BB-0022', 'Hal', 'Po', 'Grade 7', '2028-2029', NULL, 'Bo Po', 'none', 'approved'),
+                   ('BB-0023', 'Ana', 'Reyes', 'Grade 8', '2027-2028', '400000000001', 'Rosa Reyes', 'none', 'approved')");
+        [$gia, $hal, $anaNext] = array_map('intval', self::$db->query("SELECT id FROM enrollment_applications WHERE ref IN ('BB-0021', 'BB-0022', 'BB-0023') ORDER BY ref")->fetchAll(PDO::FETCH_COLUMN));
+        $giaId = $enrollment->enroll($gia)['student_id'];
+        $this->assertSame([2027, '2027-06-13'], array_map(
+            static fn ($v) => is_numeric($v) && strlen((string) $v) === 4 ? (int) $v : $v,
+            array_values(self::$db->query("SELECT syear, start_date::text FROM student_enrollment WHERE student_id = {$giaId}")->fetch(PDO::FETCH_ASSOC))
+        ));
+        $this->expectExceptionOnce(static fn () => $enrollment->enroll($hal), 'has not been started yet');
+        $this->assertTrue($enrollment->matches($enrollment->find($anaNext))[0]['enrolled'], 'Ana was moved up, so she is enrolled next year');
     }
 
     private function expectExceptionOnce(callable $action, string $message): void

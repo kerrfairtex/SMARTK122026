@@ -21,6 +21,7 @@ use RuntimeException;
 use SmartCampus\App\Db;
 use SmartCampus\App\Enrollment;
 use SmartCampus\App\View;
+use SmartCampus\App\WalkInApplication;
 
 final class EnrollmentLiveSchemaTest extends TestCase
 {
@@ -62,8 +63,9 @@ final class EnrollmentLiveSchemaTest extends TestCase
             DROP COLUMN parent_address, DROP COLUMN prev_school_address, DROP COLUMN prev_sy');
 
         // Later additive migrations run on every deploy, like on the live site.
-        self::$db->exec(self::migration('021'));
-        self::$db->exec(self::migration('022'));
+        foreach (['020', '021', '022', '023'] as $number) {
+            self::$db->exec(self::migration($number));
+        }
 
         self::$conn = Db::pgConnect(...$settings);
     }
@@ -123,6 +125,24 @@ final class EnrollmentLiveSchemaTest extends TestCase
     /**
      * @depends testApproveWorksAndEscapedTextIsDecodedOnce
      */
+    public function testWalkInApplicationSavesOnTheLiveTable(): void
+    {
+        $form = WalkInApplication::form([
+            'first_name' => 'Ana', 'last_name' => 'Cruz', 'birth_date' => '2013-01-05', 'sex' => 'Female',
+            'birthplace' => 'Batu-Batu', 'address' => 'Purok 1', 'grade_level' => 'Grade 7', 'enrollment_type' => 'New',
+            'last_grade' => 'Grade 6', 'parent_name' => 'Rosa Cruz', 'parent_relationship' => 'Mother',
+            'parent_contact' => '09171234567', 'documents' => ['report_card'],
+        ]);
+        $this->assertSame([], WalkInApplication::validate($form, '2026-12-13'));
+
+        $saved = (new WalkInApplication(self::$conn, 1))->save($form, '2026-2027');
+        $row = self::$db->query('SELECT source, created_by, parent_relationship, documents_received FROM enrollment_applications WHERE id = ' . $saved['id'])->fetch(\PDO::FETCH_ASSOC);
+        $this->assertSame(['walk_in', 1, 'Mother', 'report_card'], [$row['source'], (int) $row['created_by'], $row['parent_relationship'], $row['documents_received']]);
+        $this->assertStringContainsString('Walk-in application entered by ', View::render('enrollment-application', [
+            'application' => (new Enrollment(self::$conn))->find($saved['id']), 'sections' => [], 'matches' => [], 'csrf' => 'x', 'admin' => true, 'preferred' => [],
+        ]));
+    }
+
     public function testOldStatusSpellingsGetTheirButtonsBack(): void
     {
         self::$db->exec("ALTER TABLE enrollment_applications ALTER COLUMN status SET DEFAULT 'Submitted'");

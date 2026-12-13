@@ -55,6 +55,7 @@ $facts = [
 // Who decided and who enrolled (recorded from migration 022 on).
 $who = static fn ($name): string => trim((string) $name) !== '' ? (string) $name : 'a staff member';
 $history = array_filter([
+    ($a['source'] ?? '') === 'walk_in' ? 'Walk-in application entered by ' . $who($a['created_by_name'] ?? '') . '.' : null,
     !empty($a['decided_at']) ? ($status === 'rejected' ? 'Rejected' : 'Approved') . ' by ' . $who($a['decided_by_name'] ?? '') . ' on ' . Format::date((string) $a['decided_at']) . '.' : null,
     !empty($a['enrolled_at']) ? 'Enrolled by ' . $who($a['enrolled_by_name'] ?? '') . ' on ' . Format::date((string) $a['enrolled_at']) . '.' : null,
 ]);

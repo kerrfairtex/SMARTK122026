@@ -51,6 +51,17 @@ $facts = [
     <span class="tag"><?= View::e(Enrollment::STATUSES[$status] ?? $status) ?></span>
     <span class="muted small">Reference <?= View::e((string) $a['ref']) ?> · applied <?= View::e(Format::date((string) $a['created_at'])) ?></span>
 </p>
+<?php
+// Who decided and who enrolled (recorded from migration 022 on).
+$who = static fn ($name): string => trim((string) $name) !== '' ? (string) $name : 'a staff member';
+$history = array_filter([
+    !empty($a['decided_at']) ? ($status === 'rejected' ? 'Rejected' : 'Approved') . ' by ' . $who($a['decided_by_name'] ?? '') . ' on ' . Format::date((string) $a['decided_at']) . '.' : null,
+    !empty($a['enrolled_at']) ? 'Enrolled by ' . $who($a['enrolled_by_name'] ?? '') . ' on ' . Format::date((string) $a['enrolled_at']) . '.' : null,
+]);
+?>
+<?php if ($history !== []) : ?>
+    <p class="muted small"><?= View::e(implode(' ', $history)) ?></p>
+<?php endif; ?>
 
 <?php
 // Suggest the existing record when the LRN matches and they aren't enrolled yet.

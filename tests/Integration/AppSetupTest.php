@@ -70,7 +70,7 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
         self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
 
-        foreach (['004', '005', '006', '007', '008', '009', '020', '021'] as $number) {
+        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022'] as $number) {
             $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
             self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
         }
@@ -484,6 +484,17 @@ final class AppSetupTest extends TestCase
         $teacher->decide($mine, true);
         $this->assertSame('Rosal', $teacher->enroll($mine, 'Rosal')['section']);
 
+        // Who decided and who enrolled is recorded, with names to show.
+        $done = $teacher->find($mine);
+        $this->assertSame([self::TEACHER, self::TEACHER], [(int) $done['decided_by'], (int) $done['enrolled_by']]);
+        $this->assertNotEmpty($done['decided_at']);
+        $this->assertNotEmpty($done['enrolled_at']);
+        $teacherName = (string) self::$db->query('SELECT TRIM(first_name || \' \' || last_name) FROM staff WHERE staff_id = ' . self::TEACHER)->fetchColumn();
+        $this->assertSame([$teacherName, $teacherName], [$done['decided_by_name'], $done['enrolled_by_name']]);
+        $page = View::render('enrollment-application', ['application' => $done, 'sections' => [], 'matches' => [], 'csrf' => 'x', 'admin' => false, 'preferred' => []]);
+        $this->assertStringContainsString('Approved by ' . $teacherName . ' on ', $page);
+        $this->assertStringContainsString('Enrolled by ' . $teacherName . ' on ', $page);
+
         $nobody = Enrollment::forTeacher(self::$conn, 999);
         $this->assertSame([[], 0], [$nobody->applications('', ''), array_sum($nobody->counts())]);
 
@@ -501,7 +512,11 @@ final class AppSetupTest extends TestCase
         }
         $this->assertStringContainsString("you don't advise a section", (new SetupPages(self::$db, self::$conn, self::SYEAR, 999))->handle('enrollment', [], [], false, $session)['html']);
 
-        (new Enrollment(self::$conn))->decide($other, false);
+        (new Enrollment(self::$conn, null, 1))->decide($other, false);
+        $rejected = (new Enrollment(self::$conn))->find($other);
+        $this->assertSame(1, (int) $rejected['decided_by'], 'the admin who rejected it');
+        $this->assertNull($rejected['enrolled_by']);
+        $this->assertStringContainsString('Rejected by ', View::render('enrollment-application', ['application' => $rejected, 'sections' => [], 'matches' => [], 'csrf' => 'x', 'admin' => true, 'preferred' => []]));
     }
 
     /**

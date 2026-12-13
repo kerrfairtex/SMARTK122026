@@ -25,7 +25,8 @@ final class SetupPages
         private readonly PDO $db,
         private readonly Connection $conn,
         private readonly int $syear,
-        private readonly ?int $teacherId = null
+        private readonly ?int $teacherId = null,
+        private readonly ?int $staffId = null
     ) {
     }
 
@@ -69,7 +70,9 @@ final class SetupPages
             return $this->enrollmentDates($get, $post, $isPost, $session, $csrf);
         }
 
-        $enrollment = $this->teacherId === null ? new Enrollment($this->conn) : Enrollment::forTeacher($this->conn, $this->teacherId);
+        $enrollment = $this->teacherId === null
+            ? new Enrollment($this->conn, null, $this->staffId)
+            : Enrollment::forTeacher($this->conn, $this->teacherId);
 
         if ($this->teacherId !== null && $this->advisedSectionNames() === []) {
             return ['html' => View::render('enrollment-no-section')];

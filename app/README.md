@@ -119,6 +119,10 @@ Parent accounts cannot sign in.
   Applications of other grades are hidden and refused. Enrollment dates and
   the next school year stay with admins.
 
+- Enrollment audit (done): approving or rejecting records `decided_by` /
+  `decided_at`, enrolling records `enrolled_by` / `enrolled_at` (staff ids,
+  migration 022); the application page shows "Approved by … on …".
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

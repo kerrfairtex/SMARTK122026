@@ -230,7 +230,7 @@ function renderReadyPage(string $page, array $user, array $get, array $post, boo
     }
 
     if ($user['role'] === Roles::ADMIN && in_array($page, SetupPages::PAGES, true)) {
-        $pages = new SetupPages(Db::connectFromEnv(getenv()), Db::pgConnectFromEnv(getenv()), Http::schoolYear());
+        $pages = new SetupPages(Db::connectFromEnv(getenv()), Db::pgConnectFromEnv(getenv()), Http::schoolYear(), null, $user['id']);
 
         return $pages->handle($page, $get, $post, $isPost, $session);
     }

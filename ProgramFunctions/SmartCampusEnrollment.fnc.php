@@ -413,8 +413,9 @@ function SmartCampusCopyContacts( $conn, int $student_id, array $app ): void
  * @param string|null $section_name A section of the grade; null for the smallest.
  * @param int|null $existing_student_id Enroll this existing learner (continuing or
  *        returning) instead of creating a new record and sign-in.
+ * @param int|null $enrolled_by Staff id recorded as having enrolled the learner.
  */
-function SmartCampusEnrollApplication( $conn, int $application_id, ?string $section_name = null, ?int $existing_student_id = null ): array
+function SmartCampusEnrollApplication( $conn, int $application_id, ?string $section_name = null, ?int $existing_student_id = null, ?int $enrolled_by = null ): array
 {
 	pg_query( $conn, 'BEGIN' );
 
@@ -545,8 +546,9 @@ function SmartCampusEnrollApplication( $conn, int $application_id, ?string $sect
 
 		$result = pg_query_params(
 			$conn,
-			"UPDATE enrollment_applications SET status = 'enrolled', student_id = $1 WHERE id = $2",
-			[ $student_id, $application_id ]
+			"UPDATE enrollment_applications SET status = 'enrolled', student_id = $1,
+				enrolled_by = $3, enrolled_at = NOW() WHERE id = $2",
+			[ $student_id, $application_id, $enrolled_by ]
 		);
 
 		if ( ! $result )

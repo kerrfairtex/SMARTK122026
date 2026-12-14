@@ -486,6 +486,13 @@ h2 {
     color: var(--sand);
 }
 
+/* A second, quieter tag beside the status (e.g. "Early registration"). */
+.tag-quiet {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+}
+
 @media (min-width: 640px) {
     .stats {
         grid-template-columns: repeat(4, 1fr);

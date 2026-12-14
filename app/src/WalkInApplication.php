@@ -136,9 +136,10 @@ final class WalkInApplication
      * application for the same LRN, like the online form.
      *
      * @param array<string,mixed> $form
+     * @param string|null $intake The window open today (early_registration or enrollment), or null outside both.
      * @return array{id:int, ref:string}
      */
-    public function save(array $form, string $schoolYear): array
+    public function save(array $form, string $schoolYear, ?string $intake = null): array
     {
         if ($form['lrn'] !== '' && $this->one(
             "SELECT ref FROM enrollment_applications WHERE learner_ref_no = $1 AND status <> 'rejected' LIMIT 1",
@@ -166,9 +167,9 @@ final class WalkInApplication
                     birth_date, sex, birthplace, address, grade_level, school_year, enrollment_type,
                     parent_name, parent_relationship, parent_contact, parent_email,
                     prev_school, last_grade, learner_ref_no, documents, documents_received,
-                    status, source, created_by, created_at, consent_at, " . implode(', ', BeefFields::COLUMNS) . "
+                    status, source, created_by, created_at, consent_at, intake, " . implode(', ', BeefFields::COLUMNS) . "
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $21,
-                    'submitted', 'walk_in', $22, NOW(), NOW(), {$beefPlaceholders})
+                    'submitted', 'walk_in', $22, NOW(), NOW(), \$" . (23 + count(BeefFields::COLUMNS)) . ", {$beefPlaceholders})
                 RETURNING id",
                 [
                     $ref, $name, $form['first_name'], $nullable($form['middle_name']), $form['last_name'], $nullable($form['name_suffix']),
@@ -177,6 +178,7 @@ final class WalkInApplication
                     $form['prev_school'], $form['last_grade'], $nullable($form['lrn']), $documents,
                     $this->staffId,
                     ...$beef,
+                    $intake,
                 ]
             );
 

@@ -1,9 +1,9 @@
 <?php
 /**
- * @var list<array{id:int, school_year:string, opens:?string, closes:?string, classes_begin:?string}> $periods
+ * @var list<array{id:int, school_year:string, opens:?string, closes:?string, classes_begin:?string, early_opens:?string, early_closes:?string}> $periods
  * @var array<string,mixed>|null $window
  * @var 'new'|int|null $editing
- * @var array{school_year:string, opens:string, closes:string, classes_begin:string}|null $form
+ * @var array{school_year:string, opens:string, closes:string, classes_begin:string, early_opens?:string, early_closes?:string}|null $form
  * @var list<string> $errors
  * @var string $csrf
  */
@@ -38,6 +38,15 @@ $date = static fn (?string $value): string => $value ? Format::date($value) : 'â
             <input id="school_year" name="school_year" type="text" inputmode="numeric" pattern="\d{4}-\d{4}" maxlength="9" value="<?= View::e($form['school_year']) ?>" aria-describedby="school_year-hint" required>
             <p class="muted small" id="school_year-hint">Like 2027-2028.</p>
 
+            <fieldset class="stack">
+                <legend>Early registration (optional)</legend>
+                <p class="muted small" id="early-hint">DepEd's early registration, usually from the last Saturday of January to the end of February, for learners entering Grade 7 or Grade 11 and transferees. The online form is open on these days too, and applications are marked "Early registration". It must end before enrollment opens.</p>
+                <label for="early_opens">Early registration opens</label>
+                <input id="early_opens" name="early_opens" type="date" value="<?= View::e($form['early_opens'] ?? '') ?>" aria-describedby="early-hint">
+                <label for="early_closes">Early registration closes</label>
+                <input id="early_closes" name="early_closes" type="date" value="<?= View::e($form['early_closes'] ?? '') ?>" aria-describedby="early-hint">
+            </fieldset>
+
             <label for="opens">Enrollment opens</label>
             <input id="opens" name="opens" type="date" value="<?= View::e($form['opens']) ?>" required>
 
@@ -64,12 +73,13 @@ $date = static fn (?string $value): string => $value ? Format::date($value) : 'â
     <div class="table-scroll" role="region" aria-label="Enrollment dates by school year" tabindex="0">
         <table class="table">
             <thead>
-                <tr><th scope="col">School year</th><th scope="col">Opens</th><th scope="col">Closes</th><th scope="col">Classes begin</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+                <tr><th scope="col">School year</th><th scope="col">Early registration</th><th scope="col">Opens</th><th scope="col">Closes</th><th scope="col">Classes begin</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
             </thead>
             <tbody>
                 <?php foreach ($periods as $row) : ?>
                     <tr>
                         <th scope="row"><?= View::e(SmartCampusSchoolYearLabel($row['school_year'])) ?></th>
+                        <td><?= $row['early_opens'] !== null ? View::e($date($row['early_opens']) . ' â€“ ' . $date($row['early_closes'])) : '<span class="muted">None</span>' ?></td>
                         <td><?= View::e($date($row['opens'])) ?></td>
                         <td><?= View::e($date($row['closes'])) ?></td>
                         <td><?= View::e($date($row['classes_begin'])) ?></td>

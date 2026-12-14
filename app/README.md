@@ -221,6 +221,14 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   first shows a preview (record, section size after, documents missing,
   the exact text to the guardian); "Confirm and enroll" saves it.
 
+- Early registration (done, migration 029): a school year can also have
+  early registration dates (DepEd, around February), ending before
+  enrollment opens. The online form is open in either window; the public
+  page says which, and who early registration is for. Each application
+  records the window it came in through (`intake`); staff see an "Early
+  registration" tag and an "Early registration only" filter. Walk-ins get
+  the window open that day.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

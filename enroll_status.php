@@ -1,17 +1,22 @@
 <?php
 /**
  * Public Enrollment Application Status
- * 
- * Allows applicants to check their application status using their reference number.
- * Only exposes status — never reveals learner name, birth date, parent info, etc.
- * 
- * Route: /enroll_status.php?ref=BATU-2026-XXXXXX
- * JSON API: /enroll_api.php?action=status&ref=BATU-2026-XXXXXX
+ *
+ * Families check their application with the reference number and the last
+ * 4 digits of the guardian's mobile number (see SmartCampusStatusCheck).
+ * Only exposes status (and a rejection's reason): never the learner's name,
+ * birth date or parent details.
+ *
+ * Route: /enroll_status.php (?ref=BATU-2026-XXXXXX fills in the reference)
+ * JSON API: POST /enroll_api.php?action=status with ref and phone_last4
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/public_bootstrap.php';
+require_once __DIR__ . '/ProgramFunctions/SmartCampusStatusCheck.fnc.php';
+require_once __DIR__ . '/app/src/Http.php';
+require_once __DIR__ . '/app/src/Session.php';
 
 // Security headers
 header('Content-Security-Policy: default-src \'self\'; script-src \'self\' \'unsafe-inline\' https://accounts.google.com https://apis.google.com https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://cdn.ampproject.org; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; img-src \'self\' data: https:; connect-src \'self\'; frame-ancestors \'none\'; form-action \'self\'; base-uri \'self\'; object-src \'none\';');
@@ -32,31 +37,45 @@ function db_conn() {
     return $c;
 }
 
-// HTML page for browser access
-$ref = trim((string)($_GET['ref'] ?? ''));
+// Same session and CSRF token as enroll_api.php.
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');
+    session_set_cookie_params([
+        'lifetime' => 7200,
+        'path' => '/',
+        'secure' => \SmartCampus\App\Session::isHttps($_SERVER),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
+
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+// The digits come by POST so they stay out of addresses and logs; the
+// reference may come in the link from the confirmation page.
+$isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+$ref = strtoupper(trim((string) ($isPost ? ($_POST['ref'] ?? '') : ($_GET['ref'] ?? ''))));
 $statusResult = null;
 $statusError = null;
 
-if ($ref !== '') {
-    if (!preg_match('/^BATU-\d{4}-\d{6}$/', $ref)) {
-        $statusError = 'Invalid reference format.';
+if ($isPost) {
+    if (!hash_equals($_SESSION['csrf_token'], (string) ($_POST['csrf_token'] ?? ''))) {
+        $statusError = 'This page expired. Please try again.';
     } else {
         try {
-            $conn = db_conn();
-            $sql = "SELECT ref, status, created_at FROM kerrfairtex.enrollment_applications WHERE ref = $1";
-            $result = pg_query_params($conn, $sql, [$ref]);
-            
-            if ($result !== false) {
-                $row = pg_fetch_assoc($result);
-                if ($row) {
-                    $statusResult = $row;
-                } else {
-                    $statusError = 'Application not found.';
-                }
-            } else {
-                $statusError = 'Unable to check status. Please try again.';
-            }
-        } catch (Exception $e) {
+            $check = SmartCampusStatusCheck(db_conn(), $ref, (string) ($_POST['phone_last4'] ?? ''), \SmartCampus\App\Http::clientIp($_SERVER));
+            $statusResult = $check['application'];
+            $statusError = match ($check['result']) {
+                'found' => null,
+                'invalid' => 'Enter the reference number, like BATU-2026-123456, and the last 4 digits of the guardian\'s mobile number.',
+                'locked' => 'Too many tries. Please wait an hour, or contact the school office.',
+                default => 'No application matches that reference number and mobile number. Check both and try again.',
+            };
+        } catch (Throwable $e) {
+            error_log('[SmartCampus] status check: ' . $e->getMessage());
             $statusError = 'Unable to check status. Please try again.';
         }
     }
@@ -113,7 +132,10 @@ if ($statusResult) {
     .status-badge--good { color: var(--sun-gold); }
     .status-badge--bad { color: var(--reef-coral); }
     .status-badge--pending { color: var(--sand); }
-    .error { color: var(--reef-coral); margin-top: var(--space-3); }
+    .error { color: var(--sand); margin-top: var(--space-3); padding-left: var(--space-2); border-left: 4px solid var(--reef-coral); font-weight: 600; }
+    .hint { margin: var(--space-1) 0 0; font-size: 0.875rem; color: var(--foam); }
+    .input-short { max-width: 8ch; }
+    .btn-primary { min-height: 44px; }
     .back-link { display: inline-block; margin-top: var(--space-4); color: var(--foam); text-decoration: none; }
     .back-link:hover { color: var(--sun-gold); }
   </style>
@@ -123,14 +145,23 @@ if ($statusResult) {
     <h1>Check Enrollment Status</h1>
     
     <div class="card">
-      <form method="get" class="form-field">
-        <label for="ref">Reference Number</label>
-        <input type="text" id="ref" name="ref" placeholder="BATU-2026-XXXXXX" value="<?= htmlspecialchars($ref) ?>" required>
-        <button type="submit" class="btn-primary" style="margin-top: var(--space-3);">Check Status</button>
+      <form method="post" action="/enroll_status.php" class="status-form">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
+        <div class="form-field">
+          <label for="ref">Reference number</label>
+          <input type="text" id="ref" name="ref" value="<?= htmlspecialchars($ref) ?>" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="ref-hint" required>
+          <p class="hint" id="ref-hint">From the confirmation page or text message, for example BATU-2026-123456.</p>
+        </div>
+        <div class="form-field">
+          <label for="phone_last4">Last 4 digits of the guardian's mobile number</label>
+          <input type="text" id="phone_last4" name="phone_last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="input-short" aria-describedby="phone-hint" required>
+          <p class="hint" id="phone-hint">The number given on the application. For 0917 123 4567, enter 4567.</p>
+        </div>
+        <button type="submit" class="btn-primary">Check status</button>
       </form>
-      
+
       <?php if ($statusError): ?>
-        <p class="error"><?= htmlspecialchars($statusError) ?></p>
+        <p class="error" role="alert"><?= htmlspecialchars($statusError) ?></p>
       <?php endif; ?>
       
       <?php if ($statusResult): ?>
@@ -142,6 +173,10 @@ if ($statusResult) {
             <span aria-hidden="true"><?= ['good' => '&#10003;', 'bad' => '&#10005;', 'pending' => '&#9719;'][$statusTone] ?></span>
             <?= htmlspecialchars($displayStatus) ?>
           </div>
+          <?php if (!empty($statusResult['reason'])): ?>
+            <div class="status-label" style="margin-top: var(--space-3);">Reason</div>
+            <div class="status-value"><?= htmlspecialchars($statusResult['reason']) ?></div>
+          <?php endif; ?>
           <div class="status-label" style="margin-top: var(--space-3);">Submitted</div>
           <div class="status-value"><?= htmlspecialchars(date('F j, Y', strtotime($statusResult['created_at']))) ?></div>
         </div>

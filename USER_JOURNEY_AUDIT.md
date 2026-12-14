@@ -26,7 +26,8 @@ Comprehensive audit of the 4 primary user journeys within the SmartCampus K-12 e
 
 **Step 3: Application Tracking**
 - **Action:** Monitor status via reference
-- **API Call:** `GET /enroll_api.php?action=status&ref=BATU-2026-XXXX`
+- **Page:** `/enroll_status.php`: reference number plus the last 4 digits of the guardian's mobile number (POST)
+- **API Call:** `POST /enroll_api.php?action=status` with `ref` and `phone_last4` (failed tries limited per hour)
 - **Evidence:** Found application status (Submitted, Under Review, etc.)
 - **Timeline:** Real-time updates via status endpoint
 

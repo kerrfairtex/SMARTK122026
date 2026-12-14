@@ -77,14 +77,33 @@ use SmartCampus\App\View;
         <p><?= $query !== '' ? 'No applications match your search.' : ($followUp === 'documents' ? 'No enrolled learner is missing a required document.' : ($followUp === 'lis' ? 'Every enrolled learner is marked as encoded in LIS.' : 'No applications here.')) ?></p>
     </div>
 <?php else : ?>
+    <?php
+    // On a follow-up list, staff can tick learners and mark them in one go.
+    $bulk = in_array($followUp, ['lis', 'documents'], true);
+    $bulkLabel = $followUp === 'lis' ? 'as encoded in LIS' : 'required documents received';
+    ?>
+    <?php if ($bulk) : ?>
+    <form method="post" action="<?= View::e(TeacherPages::url('enrollment', ['follow' => $followUp])) ?>" class="bulk">
+        <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+        <input type="hidden" name="action" value="<?= $followUp === 'lis' ? 'bulk-lis' : 'bulk-documents' ?>">
+    <?php endif; ?>
     <div class="table-scroll" role="region" aria-label="Applications" tabindex="0">
         <table class="table">
             <thead>
-                <tr><th scope="col">Learner</th><th scope="col">Grade</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Documents checked</th><th scope="col">Applied</th><th scope="col">Reference</th></tr>
+                <tr><?php if ($bulk) : ?><th scope="col"><span class="visually-hidden">Select</span></th><?php endif; ?><th scope="col">Learner</th><th scope="col">Grade</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Documents checked</th><th scope="col">Applied</th><th scope="col">Reference</th></tr>
             </thead>
             <tbody>
                 <?php foreach ($applications as $application) : ?>
                     <tr>
+                        <?php if ($bulk) : ?>
+                            <td class="pick">
+                                <label class="pick-box">
+                                    <input type="checkbox" name="ids[]" value="<?= (int) $application['id'] ?>">
+                                    <span class="visually-hidden">Select <?= View::e((string) $application['name'] ?: (string) $application['ref']) ?></span>
+                                </label>
+                                <input type="hidden" name="listed[]" value="<?= (int) $application['id'] ?>">
+                            </td>
+                        <?php endif; ?>
                         <th scope="row">
                             <a href="<?= View::e(TeacherPages::url('enrollment', ['id' => $application['id']])) ?>"><?= View::e((string) $application['name'] ?: (($application['purged'] ?? 'f') === 't' ? 'Details cleared' : 'No name')) ?></a>
                         </th>
@@ -110,6 +129,16 @@ use SmartCampus\App\View;
             </tbody>
         </table>
     </div>
+    <?php if ($bulk) : ?>
+        <div class="actions bulk-actions">
+            <button type="submit" name="scope" value="ticked" class="button">Mark ticked <?= View::e($bulkLabel) ?></button>
+            <button type="submit" name="scope" value="all" class="button button-quiet">Mark all <?= count($applications) ?> listed</button>
+        </div>
+        <p class="muted small"><?= $followUp === 'lis'
+            ? 'Only learners still not marked change. You can undo one on the learner\'s application.'
+            : 'Ticks the PSA birth certificate and report card (and transfer credentials for transferees). You can change one on the learner\'s application.' ?></p>
+    </form>
+    <?php endif; ?>
 <?php endif; ?>
 
 <?php if (($retention['due'] ?? 0) > 0) : ?>

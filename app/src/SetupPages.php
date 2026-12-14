@@ -86,6 +86,11 @@ final class SetupPages
             return $this->clearOld($retention, $post, $session);
         }
 
+        // Follow-up lists: mark many learners at once (both roles, like the per-learner buttons).
+        if ($id === null && $isPost && in_array(TeacherPages::stringParam($post, 'action'), ['bulk-lis', 'bulk-documents'], true)) {
+            return $this->bulkFollowUp($enrollment, $post, $session);
+        }
+
         if ($id === null) {
             $status = TeacherPages::stringParam($get, 'status');
             $status = isset(Enrollment::STATUSES[$status]) ? $status : '';
@@ -218,6 +223,41 @@ final class SetupPages
                 'views' => $this->teacherId === null ? $sensitive->views((int) $application['id']) : [],
             ],
         ]);
+    }
+
+    /**
+     * Marks the ticked learners (or every one listed) on a follow-up list.
+     *
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $session
+     * @return array{redirect:string}
+     */
+    private function bulkFollowUp(Enrollment $enrollment, array $post, array &$session): array
+    {
+        $lis = TeacherPages::stringParam($post, 'action') === 'bulk-lis';
+        $back = TeacherPages::url('enrollment', ['follow' => $lis ? 'lis' : 'documents']);
+        $field = TeacherPages::stringParam($post, 'scope') === 'all' ? 'listed' : 'ids';
+        $ids = [];
+
+        foreach (is_array($post[$field] ?? null) ? $post[$field] : [] as $value) {
+            if (is_string($value) && preg_match('/^[1-9][0-9]{0,8}$/', $value)) {
+                $ids[] = (int) $value;
+            }
+        }
+
+        if ($ids === []) {
+            $session['flash'] = ['type' => 'error', 'text' => 'Tick the learners to mark first.'];
+
+            return ['redirect' => $back];
+        }
+
+        $changed = $lis ? $enrollment->markEncodedMany($ids) : $enrollment->receiveRequiredMany($ids);
+        $learners = $changed . ' learner' . ($changed === 1 ? '' : 's');
+        $session['flash'] = ['type' => 'ok', 'text' => $lis
+            ? $learners . ' marked as encoded in LIS. To undo one, open the learner\'s application.'
+            : 'Required documents marked received for ' . $learners . '. To change one, open the learner\'s application.'];
+
+        return ['redirect' => $back];
     }
 
     /**

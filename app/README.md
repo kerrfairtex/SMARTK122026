@@ -229,6 +229,13 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   registration" tag and an "Early registration only" filter. Walk-ins get
   the window open that day.
 
+- Status check needs the phone too (done): /enroll_status.php asks for the
+  reference number and the last 4 digits of the guardian's mobile number
+  (sent by POST, CSRF-checked). A wrong reference and wrong digits get the
+  same answer. Failed tries are limited per hour: 20 per address, 10 per
+  reference. A rejection shows its reason. The JSON API
+  (POST enroll_api.php?action=status) uses the same check.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

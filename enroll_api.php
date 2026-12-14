@@ -21,6 +21,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/public_bootstrap.php';
 require_once __DIR__ . '/ProgramFunctions/SmartCampusSms.fnc.php';
 require_once __DIR__ . '/ProgramFunctions/SmartCampusEnrollmentPeriod.fnc.php';
+require_once __DIR__ . '/ProgramFunctions/SmartCampusStatusCheck.fnc.php';
 require_once __DIR__ . '/app/src/Http.php';
 require_once __DIR__ . '/app/src/Session.php';
 require_once __DIR__ . '/app/src/Enrollment.php';
@@ -465,64 +466,37 @@ function getEnrollmentConfiguration() {
 }
 
 /**
- * Get application status by reference number.
- * Uses the live schema: ref is a UNIQUE column on enrollment_applications.
+ * Application status for its family: the reference number and the last 4
+ * digits of the guardian's mobile number (SmartCampusStatusCheck).
  */
-function getApplicationStatus($ref) {
-    $conn = db_conn();
+function getApplicationStatus($ref, $last4, $ip) {
+    $check = SmartCampusStatusCheck(db_conn(), (string) $ref, (string) $last4, $ip);
 
-    // Validate reference format: BATU-YYYY-XXXXXX
-    if (!preg_match('/^BATU-\d{4}-\d{6}$/', $ref)) {
-        throw new Exception("Invalid reference format.");
+    if ($check['result'] === 'invalid') {
+        throw new Exception("Give the reference number (BATU-YYYY-XXXXXX) and the last 4 digits of the guardian's mobile number.", 400);
     }
 
-    $sql = "SELECT ref, status, created_at
-            FROM kerrfairtex.enrollment_applications
-            WHERE ref = $1";
-
-    $result = pg_query_params($conn, $sql, [$ref]);
-
-    if ($result === false) {
-        throw new Exception("Database error");
+    if ($check['result'] === 'locked') {
+        throw new Exception('Too many tries. Please try again later.', 429);
     }
 
-    $row = pg_fetch_assoc($result);
-
-    if (!$row) {
+    if ($check['result'] !== 'found') {
         return [
             'success' => false,
             'found' => false,
-            'error' => "Application not found."
+            'error' => 'No application matches that reference number and mobile number.',
         ];
     }
 
-    // Map internal status to display status
-    $displayStatus = '';
-    switch ($row['status']) {
-        case 'submitted':
-            $displayStatus = 'Submitted';
-            break;
-        case 'under_review':
-            $displayStatus = 'Under Review';
-            break;
-        case 'approved':
-            $displayStatus = 'Approved';
-            break;
-        case 'rejected':
-            $displayStatus = 'Rejected';
-            break;
-        case 'enrolled':
-            $displayStatus = 'Enrolled';
-            break;
-        default:
-            $displayStatus = ucfirst(str_replace('_', ' ', $row['status']));
-    }
-    
+    $app = $check['application'];
+
     return [
         'success' => true,
         'found' => true,
-        'ref' => $row['ref'],
-        'status' => $displayStatus,
+        'ref' => $app['ref'],
+        'status' => \SmartCampus\App\Enrollment::STATUSES[$app['status']] ?? ucfirst(str_replace('_', ' ', $app['status'])),
+        'reason' => $app['reason'],
+        'submitted_at' => $app['created_at'],
     ];
 }
 
@@ -661,10 +635,13 @@ function handleRequest() {
                 break;
 
         case 'status':
-                if (empty($_GET['ref'])) {
-                    throw new Exception("Missing required parameter: ref");
+                // POST only: the phone digits stay out of addresses and logs.
+                if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                    throw new Exception('Use POST with ref and phone_last4.', 405);
                 }
-                $result = getApplicationStatus($_GET['ref']);
+                $body = json_decode((string) file_get_contents('php://input'), true);
+                $body = is_array($body) ? $body : $_POST;
+                $result = getApplicationStatus($body['ref'] ?? '', $body['phone_last4'] ?? '', \SmartCampus\App\Http::clientIp($_SERVER));
                 http_response_code($result['success'] ? 200 : 404);
                 echo json_encode($result);
                 break;

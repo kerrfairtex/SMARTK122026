@@ -108,12 +108,25 @@ if ($statusResult) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Enrollment Status | Batu-Batu National High School</title>
   <link rel="canonical" href="https://smartcampk12.onrender.com/enroll_status.php">
+  <meta name="description" content="Check your enrollment application at Batu-Batu National High School with the reference number and the guardian's mobile number.">
+  <meta property="og:title" content="Check enrollment status | Batu-Batu National High School">
+  <meta property="og:description" content="Check your application with the reference number and the last 4 digits of the guardian's mobile number.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://smartcampk12.onrender.com/enroll_status.php">
+  <meta property="og:image" content="https://smartcampk12.onrender.com/assets/images/og-school-1200x630.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Teachers and staff in front of Batu-Batu National High School.">
+  <meta property="og:site_name" content="SmartCampus K-12">
+  <meta property="og:locale" content="en_PH">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/components.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
   <style>
     body { font-family: var(--font-body); background: var(--ink-deep); color: var(--sand); min-height: 100vh; display: flex; flex-direction: column; }
     .container { max-width: 600px; margin: 0 auto; padding: var(--space-4); width: 100%; }
@@ -122,13 +135,13 @@ if ($statusResult) {
     .form-field { margin-bottom: var(--space-4); }
     label { display: block; font-weight: 600; margin-bottom: var(--space-2); color: var(--foam); }
     input[type="text"] { width: 100%; padding: var(--space-3); border: 1px solid var(--foam); border-radius: var(--radius-2); background: var(--ink-deep); color: var(--sand); font-size: 1rem; font-family: var(--font-utility); }
-    .btn-primary { display: inline-block; padding: var(--space-3) var(--space-4); background: var(--sun-gold); color: var(--ink-deep); border: none; border-radius: var(--radius-2); font-weight: 700; cursor: pointer; text-decoration: none; }
+    .btn-primary { display: inline-block; padding: var(--space-3) var(--space-4); background: var(--sun-gold); color: var(--ink-deep); border: none; border-radius: var(--radius-2); font-weight: 600; cursor: pointer; text-decoration: none; }
     .btn-primary:hover { opacity: 0.9; }
     .status-display { background: var(--ink-deep); border-radius: var(--radius-2); padding: var(--space-4); margin-top: var(--space-4); }
     .status-label { font-size: 0.85rem; color: var(--foam); text-transform: uppercase; letter-spacing: 0.05em; }
     .status-value { font-size: 1.125rem; color: var(--sand); margin-top: var(--space-1); }
     .status-value--ref { font-family: var(--font-utility); }
-    .status-badge { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 1.25rem; font-weight: 700; margin-top: var(--space-1); }
+    .status-badge { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 1.25rem; font-weight: 600; margin-top: var(--space-1); }
     .status-badge--good { color: var(--sun-gold); }
     .status-badge--bad { color: var(--reef-coral); }
     .status-badge--pending { color: var(--sand); }

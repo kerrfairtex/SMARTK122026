@@ -67,12 +67,16 @@ $earlyWho = 'It is for learners entering Grade 7 or Grade 11 and for transferees
     <meta property="og:description" content="Batu-Batu National High School, a public K-12 school in Panglima Sugala, Tawi-Tawi, BARMM. Serving Batu-Batu since its conversion to a national high school in 1982.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://smartcampk12.onrender.com/">
-    <meta property="og:image" content="https://smartcampk12.onrender.com/apple-touch-icon.png">
-    <meta property="og:image:width" content="180">
-    <meta property="og:image:height" content="180">
+    <!-- Shared links (Facebook, Messenger, Viber): a wide photo of the school, 1200x630, ~100 KB. -->
+    <meta property="og:image" content="https://smartcampk12.onrender.com/assets/images/og-school-1200x630.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Teachers and staff in front of Batu-Batu National High School.">
     <meta property="og:site_name" content="SmartCampus K-12">
     <meta property="og:locale" content="en_PH">
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://smartcampk12.onrender.com/assets/images/og-school-1200x630.jpg">
     <meta name="twitter:title" content="Batu-Batu National High School — SmartCampus K-12">
     <meta name="twitter:description" content="Batu-Batu National High School, a public K-12 school in Panglima Sugala, Tawi-Tawi, BARMM.">
     <link rel="preload" as="image" href="assets/images/school-staff-1200.webp" imagesrcset="assets/images/school-staff-640.webp 640w, assets/images/school-staff-1200.webp 1200w" imagesizes="(min-width: 864px) 31rem, 100vw" fetchpriority="high">

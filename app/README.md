@@ -198,6 +198,13 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   "classes start ..."), use the first name only, and add the school's
   number when `SCHOOL_PHONE` is set and it fits in one SMS.
 
+- Online form usability (done): optional questions say "(optional)" instead
+  of starring required ones; date of birth is three boxes; the parent's
+  number has a hint and a PH mobile check. Next checks the step and shows
+  "There is a problem" with links to each field and a message beside it;
+  the last step is "Check your answers" with Change links. The server
+  still checks everything.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

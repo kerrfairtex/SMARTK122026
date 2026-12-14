@@ -236,6 +236,24 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   reference. A rejection shows its reason. The JSON API
   (POST enroll_api.php?action=status) uses the same check.
 
+- Sharing and page weight (done): shared links show a 1200x630 photo of the
+  school (public/assets/images/og-school-1200x630.jpg, ~100 KB), on the
+  homepage and the status page. apple-touch-icon.png was an 845px JPEG
+  (531 KB) named .png; it is now a real 180px PNG (21 KB) of the seal on
+  the site's background. The status page loads the same two font families
+  as the homepage (was three families, nine weights). Homepage first load
+  is ~87 KB gzipped before fonts. tests/Unit/SharePreviewTest.php keeps the
+  image and icon honest. The public scripts use no syntax newer than old
+  Android WebViews (Facebook and Messenger's in-app browser) understand.
+  To check by hand on a phone, after a deploy:
+  1. Paste the site link in Messenger: the preview shows the school photo.
+  2. Open the link from Messenger (in-app browser) and fill in the form to
+     the "Check your answers" step; submit; the reference shows.
+  3. Open /enroll_status.php in the same in-app browser and check with the
+     reference and the last 4 digits.
+  4. On an iPhone, Share > Add to Home Screen: the seal shows, no
+     checkered corners.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

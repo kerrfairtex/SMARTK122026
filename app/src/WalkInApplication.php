@@ -53,7 +53,7 @@ final class WalkInApplication
             'parent_contact' => $text('parent_contact'),
             'parent_email' => $text('parent_email'),
             'documents' => array_values(array_intersect(array_keys(Enrollment::DOCUMENTS), $documents)),
-        ];
+        ] + BeefFields::form($post);
     }
 
     /**
@@ -81,10 +81,12 @@ final class WalkInApplication
         }
 
         foreach ($form as $field => $value) {
-            if (is_string($value) && mb_strlen($value) > self::TEXT_MAX) {
+            if (is_string($value) && mb_strlen($value) > self::TEXT_MAX && !in_array($field, BeefFields::COLUMNS, true)) {
                 $errors[$field] = 'Use at most ' . self::TEXT_MAX . ' characters.';
             }
         }
+
+        $errors += BeefFields::validate($form, $form['grade_level']);
 
         if ($form['lrn'] !== '' && !preg_match('/^\d{12}$/', $form['lrn'])) {
             $errors['lrn'] = 'The LRN is 12 digits. Leave it empty if the learner has none yet.';
@@ -143,6 +145,8 @@ final class WalkInApplication
         $name = implode(' ', array_filter([$form['first_name'], $form['middle_name'], $form['last_name'], $form['name_suffix']], static fn (string $p): bool => $p !== ''));
         $nullable = static fn (string $value): ?string => $value === '' ? null : $value;
         $documents = implode(',', $form['documents']);
+        $beef = BeefFields::params(BeefFields::values($form, $form['grade_level'], $form['address']));
+        $beefPlaceholders = implode(', ', array_map(static fn (int $n): string => '$' . $n, range(23, 22 + count(BeefFields::COLUMNS))));
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $ref = 'BATU-' . date('Y') . '-' . str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
@@ -157,9 +161,9 @@ final class WalkInApplication
                     birth_date, sex, birthplace, address, grade_level, school_year, enrollment_type,
                     parent_name, parent_relationship, parent_contact, parent_email,
                     prev_school, last_grade, learner_ref_no, documents, documents_received,
-                    status, source, created_by, created_at
+                    status, source, created_by, created_at, " . implode(', ', BeefFields::COLUMNS) . "
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $21,
-                    'submitted', 'walk_in', $22, NOW())
+                    'submitted', 'walk_in', $22, NOW(), {$beefPlaceholders})
                 RETURNING id",
                 [
                     $ref, $name, $form['first_name'], $nullable($form['middle_name']), $form['last_name'], $nullable($form['name_suffix']),
@@ -167,6 +171,7 @@ final class WalkInApplication
                     $form['parent_name'], $nullable($form['parent_relationship']), $form['parent_contact'], $nullable($form['parent_email']),
                     $form['prev_school'], $form['last_grade'], $nullable($form['lrn']), $documents,
                     $this->staffId,
+                    ...$beef,
                 ]
             );
 

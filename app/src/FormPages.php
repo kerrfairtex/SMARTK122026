@@ -175,7 +175,7 @@ final class FormPages
 
         foreach ($data['learners'] as $l) {
             // Leading apostrophe keeps Excel from turning the 12-digit LRN into 1.2E+11.
-            $rows[] = [$l['lrn'] !== '' ? "'" . $l['lrn'] : '', $l['name'], $l['sex'], $l['birth_date'], $l['age'], '', '', '', $l['address'], '', '', $l['guardian'], $l['relation'], $l['phone'], ''];
+            $rows[] = [$l['lrn'] !== '' ? "'" . $l['lrn'] : '', $l['name'], $l['sex'], $l['birth_date'], $l['age'], $l['mother_tongue'], $l['ip'], $l['religion'], $l['address'], $l['father'], $l['mother'], $l['guardian'], $l['relation'], $l['phone'], ''];
         }
 
         $rows[] = ['Male', $data['counts']['M'], 'Female', $data['counts']['F'], 'Total', count($data['learners'])];

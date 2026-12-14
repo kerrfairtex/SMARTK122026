@@ -24,7 +24,9 @@ require_once __DIR__ . '/ProgramFunctions/SmartCampusEnrollmentPeriod.fnc.php';
 require_once __DIR__ . '/app/src/Http.php';
 require_once __DIR__ . '/app/src/Session.php';
 require_once __DIR__ . '/app/src/Enrollment.php';
+require_once __DIR__ . '/app/src/BeefFields.php';
 
+use SmartCampus\App\BeefFields;
 use SmartCampus\App\Enrollment;
 
 // Error handling — never display errors to applicants
@@ -305,6 +307,15 @@ function handleEnrollmentSubmission($data) {
     }
     $sanitized['lrn'] = $lrn !== '' ? $lrn : null;
 
+    // The rest of DepEd's enrollment form (BEEF): all optional, except the
+    // Senior High semester and track for Grades 11-12.
+    $beef = BeefFields::form($data);
+    $beefErrors = BeefFields::validate($beef, $sanitized['grade_level']);
+    if ($beefErrors !== []) {
+        throw new Exception(reset($beefErrors), 400);
+    }
+    $beefValues = BeefFields::values($beef, $sanitized['grade_level'], $sanitized['laddress']);
+
     // learner_name: construct from structured name components
     $nameParts = array_filter([
         $sanitized['first_name'],
@@ -353,8 +364,11 @@ function handleEnrollmentSubmission($data) {
         grade_level, school_year, enrollment_type,
         parent_name, parent_contact, parent_email,
         prev_school, last_grade, learner_ref_no, documents,
+        " . implode(', ', BeefFields::COLUMNS) . ",
         status, created_at
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, 'submitted', NOW())
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, "
+        . implode(', ', array_map(static fn (int $n): string => '$' . $n, range(21, 20 + count(BeefFields::COLUMNS))))
+        . ", 'submitted', NOW())
     RETURNING id";
 
     $params = [
@@ -378,6 +392,7 @@ function handleEnrollmentSubmission($data) {
         $sanitized['plastgrade'],
         $sanitized['lrn'],
         $sanitized['documents'],
+        ...BeefFields::params($beefValues),
     ];
 
     $result = pg_query_params($conn, $sql, $params);

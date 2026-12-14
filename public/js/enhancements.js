@@ -223,8 +223,23 @@
             });
         });
 
+        // Senior High semester and track: only for Grades 11-12. A disabled
+        // fieldset is skipped by the step check and left out of the submission.
+        var grade = document.getElementById('grade_level');
+        var shs = document.getElementById('shs-fields');
+        if (grade && shs) {
+            var toggleShs = function () {
+                var isShs = grade.value === 'Grade 11' || grade.value === 'Grade 12';
+                shs.hidden = !isShs;
+                shs.disabled = !isShs;
+            };
+            grade.addEventListener('change', toggleShs);
+            toggleShs();
+        }
+
         // Show submit button on the last step
-        var lastStep = wizardForm.querySelector('[data-wizard-step="4"]');
+        var allSteps = wizardForm.querySelectorAll('[data-wizard-step]');
+        var lastStep = allSteps[allSteps.length - 1];
         var submitBtn = document.getElementById('wizardSubmit');
         if (lastStep && submitBtn) {
             var obs = new MutationObserver(function () {

@@ -70,7 +70,7 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
         self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
 
-        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023'] as $number) {
+        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023', '025'] as $number) {
             $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
             self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
         }
@@ -467,6 +467,8 @@ final class AppSetupTest extends TestCase
             'address' => 'Purok 2', 'grade_level' => 'Grade 7', 'enrollment_type' => 'New', 'prev_school' => '',
             'last_grade' => 'Grade 6', 'parent_name' => "Lita O'Neil", 'parent_relationship' => 'Mother',
             'parent_contact' => '0917 123 4567', 'parent_email' => '', 'documents' => ['birth_certificate', 'report_card', 'bogus'],
+            'mother_tongue' => 'Sinama', 'is_4ps' => 'yes', 'household_4ps_id' => '1234-5678', 'same_address' => '1',
+            'mother_name' => 'Lita Santos', 'mother_contact' => '0917 765 4321', 'prev_school_id' => '304512',
         ];
 
         // Closed online, but walk-ins can still be entered.
@@ -489,7 +491,19 @@ final class AppSetupTest extends TestCase
             ['walk_in', 1, 'submitted', '2026-2027', '123456789012', 'Rhea O\'Neil', 'birth_certificate,report_card', 'birth_certificate,report_card', 'Mother'],
             [$row['source'], (int) $row['created_by'], $row['status'], $row['school_year'], $row['learner_ref_no'], $row['learner_name'], $row['documents'], $row['documents_received'], $row['parent_relationship']]
         );
-        $this->assertStringContainsString('Walk-in application entered by ', $admin->handle('enrollment', ['id' => (string) $row['id']], [], false, $session)['html']);
+        $this->assertSame(['Sinama', true, '1234-5678', 'Purok 2', 'Lita Santos', '304512', null], [
+            $row['mother_tongue'], $row['is_4ps'], $row['household_4ps_id'], $row['permanent_address'], $row['mother_name'], $row['prev_school_id'], $row['shs_track'],
+        ]);
+        $shown = html_entity_decode($admin->handle('enrollment', ['id' => (string) $row['id']], [], false, $session)['html'], ENT_QUOTES);
+        $this->assertStringContainsString('Walk-in application entered by ', $shown);
+        foreach (['DepEd enrollment form', 'Sinama', 'Yes: Household ID 1234-5678', "Mother's maiden name", 'Lita Santos · 0917 765 4321', '304512'] as $text) {
+            $this->assertStringContainsString($text, $shown);
+        }
+
+        // Senior High needs the semester and track.
+        $shs = $admin->handle('enrollment', ['view' => 'new'], ['grade_level' => 'Grade 11', 'lrn' => ''] + $valid, true, $session)['html'];
+        $this->assertStringContainsString('Choose the Senior High semester.', $shs);
+        $this->assertStringContainsString('Choose the Senior High track.', $shs);
 
         // The same LRN again is refused, like on the online form.
         $again = $admin->handle('enrollment', ['view' => 'new'], $valid, true, $session)['html'];

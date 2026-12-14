@@ -397,6 +397,13 @@ a:hover { text-decoration-thickness: 2px; }
 .form-field input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: var(--tide-teal); }
 
 .form-note { color: var(--text-soft); font-size: 0.875rem; margin: 0; }
+/* BEEF questions: a question with its yes/no and detail grouped. */
+.form-group { border: 0; padding: 0; min-width: 0; }
+.form-group legend { font-weight: 600; padding: 0; margin-bottom: var(--space-1); }
+.form-group label:has(input[type="radio"]),
+.form-group label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 400; }
+.form-group input[type="radio"] { width: 1.25rem; height: 1.25rem; accent-color: var(--tide-teal); }
+.form-field label .form-note { font-weight: 400; }
 
 .field-error { border-color: var(--reef-coral) !important; box-shadow: 0 0 0 1px var(--reef-coral); }
 
@@ -632,11 +639,12 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                         <div class="wizard__step">3</div>
                         <div class="wizard__step">4</div>
                         <div class="wizard__step">5</div>
+                        <div class="wizard__step">6</div>
                     </div>
 
                     <form id="wizardForm">
                         <div data-wizard-step="0">
-                            <h3 class="h4">Step 1 of 5: Learner</h3>
+                            <h3 class="h4">Step 1 of 6: Learner</h3>
                             <div class="form-field">
                                 <label for="first_name">First name *</label>
                                 <input type="text" id="first_name" name="first_name" required autocomplete="given-name">
@@ -704,12 +712,78 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                                     </optgroup>
                                 </select>
                             </div>
+                            <fieldset class="form-field form-group" id="shs-fields" hidden disabled>
+                                <legend>Senior High School</legend>
+                                <div class="form-field">
+                                    <label for="shs_semester">Semester *</label>
+                                    <select id="shs_semester" name="shs_semester" required>
+                                        <option value="">Select&hellip;</option>
+                                        <option value="1">First semester</option>
+                                        <option value="2">Second semester</option>
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="shs_track">Track *</label>
+                                    <select id="shs_track" name="shs_track" required>
+                                        <option value="">Select&hellip;</option>
+                                        <option value="Academic">Academic</option>
+                                        <option value="TechPro">Technical-Professional (Tech-Pro)</option>
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="shs_strand">Strand or elective (optional)</label>
+                                    <input type="text" id="shs_strand" name="shs_strand" maxlength="100">
+                                </div>
+                            </fieldset>
                             <input type="hidden" name="school_year" value="<?= htmlspecialchars($schoolYear, ENT_QUOTES) ?>">
                         </div>
                         <div data-wizard-step="1" hidden>
-                            <h3 class="h4">Step 2 of 5: Parent or guardian</h3>
+                            <h3 class="h4">Step 2 of 6: About the learner</h3>
+                            <p class="form-note">The same questions as DepEd's enrollment form (BEEF). Answer what you know; all are optional. The school uses them only for enrollment and the learner's DepEd record.</p>
                             <div class="form-field">
-                                <label for="pname">Parent or guardian name *</label>
+                                <label for="psa_cert_no">PSA birth certificate number (optional)</label>
+                                <input type="text" id="psa_cert_no" name="psa_cert_no" maxlength="30" autocomplete="off">
+                            </div>
+                            <div class="form-field">
+                                <label for="mother_tongue">Mother tongue (optional)</label>
+                                <input type="text" id="mother_tongue" name="mother_tongue" maxlength="60" placeholder="e.g. Tausug, Sinama, Tagalog">
+                            </div>
+                            <div class="form-field">
+                                <label for="religion">Religion (optional)</label>
+                                <input type="text" id="religion" name="religion" maxlength="60">
+                            </div>
+                            <fieldset class="form-field form-group">
+                                <legend>Does the learner belong to an Indigenous Peoples (IP) community? (optional)</legend>
+                                <label><input type="radio" name="is_ip" value="yes"> Yes</label>
+                                <label><input type="radio" name="is_ip" value="no"> No</label>
+                                <label for="ip_group">If yes, which community</label>
+                                <input type="text" id="ip_group" name="ip_group" maxlength="100">
+                            </fieldset>
+                            <fieldset class="form-field form-group">
+                                <legend>Is the family a 4Ps beneficiary? (optional)</legend>
+                                <label><input type="radio" name="is_4ps" value="yes"> Yes</label>
+                                <label><input type="radio" name="is_4ps" value="no"> No</label>
+                                <label for="household_4ps_id">If yes, 4Ps household ID</label>
+                                <input type="text" id="household_4ps_id" name="household_4ps_id" maxlength="30" autocomplete="off">
+                            </fieldset>
+                            <fieldset class="form-field form-group">
+                                <legend>Permanent address (optional)</legend>
+                                <label><input type="checkbox" name="same_address" value="1"> Same as the home address</label>
+                                <label for="permanent_address">Or write it here</label>
+                                <input type="text" id="permanent_address" name="permanent_address" maxlength="200">
+                            </fieldset>
+                            <fieldset class="form-field form-group">
+                                <legend>Does the learner have a disability or need special education support? (optional)</legend>
+                                <label><input type="radio" name="has_disability" value="yes"> Yes</label>
+                                <label><input type="radio" name="has_disability" value="no"> No</label>
+                                <label for="disability_detail">If yes, tell us briefly so we can prepare</label>
+                                <input type="text" id="disability_detail" name="disability_detail" maxlength="200">
+                            </fieldset>
+                        </div>
+                        <div data-wizard-step="2" hidden>
+                            <h3 class="h4">Step 3 of 6: Parent or guardian</h3>
+                            <div class="form-field">
+                                <label for="pname">Parent or guardian name * <span class="form-note">(we text updates to this person)</span></label>
                                 <input type="text" id="pname" name="pname" required autocomplete="name">
                             </div>
                             <div class="form-field">
@@ -720,9 +794,34 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                                 <label for="pemail">Email (optional)</label>
                                 <input type="email" id="pemail" name="pemail" autocomplete="email">
                             </div>
+                            <p class="form-note">For the learner's DepEd record (optional):</p>
+                            <div class="form-field">
+                                <label for="father_name">Father's name</label>
+                                <input type="text" id="father_name" name="father_name" maxlength="100">
+                            </div>
+                            <div class="form-field">
+                                <label for="father_contact">Father's mobile number</label>
+                                <input type="tel" id="father_contact" name="father_contact" maxlength="20" placeholder="09XX XXX XXXX">
+                            </div>
+                            <div class="form-field">
+                                <label for="mother_name">Mother's maiden name</label>
+                                <input type="text" id="mother_name" name="mother_name" maxlength="100">
+                            </div>
+                            <div class="form-field">
+                                <label for="mother_contact">Mother's mobile number</label>
+                                <input type="tel" id="mother_contact" name="mother_contact" maxlength="20" placeholder="09XX XXX XXXX">
+                            </div>
+                            <div class="form-field">
+                                <label for="guardian_name">Legal guardian's name (if not a parent)</label>
+                                <input type="text" id="guardian_name" name="guardian_name" maxlength="100">
+                            </div>
+                            <div class="form-field">
+                                <label for="guardian_contact">Guardian's mobile number</label>
+                                <input type="tel" id="guardian_contact" name="guardian_contact" maxlength="20" placeholder="09XX XXX XXXX">
+                            </div>
                         </div>
-                        <div data-wizard-step="2" hidden>
-                            <h3 class="h4">Step 3 of 5: Previous school</h3>
+                        <div data-wizard-step="3" hidden>
+                            <h3 class="h4">Step 4 of 6: Previous school</h3>
                             <div class="form-field">
                                 <label for="pschool">Previous school (if any)</label>
                                 <input type="text" id="pschool" name="pschool" aria-describedby="pschool-hint">
@@ -732,17 +831,26 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                                 <label for="plastgrade">Last grade completed *</label>
                                 <input type="text" id="plastgrade" name="plastgrade" required>
                             </div>
+                            <div class="form-field">
+                                <label for="prev_sy">Last school year completed (optional)</label>
+                                <input type="text" id="prev_sy" name="prev_sy" maxlength="9" placeholder="e.g. 2025-2026">
+                            </div>
+                            <div class="form-field">
+                                <label for="prev_school_id">Last school's DepEd School ID (optional)</label>
+                                <input type="text" id="prev_school_id" name="prev_school_id" inputmode="numeric" maxlength="6" aria-describedby="prev_school_id-hint">
+                                <p class="form-note" id="prev_school_id-hint">6 digits, printed on the report card (SF9).</p>
+                            </div>
                         </div>
-                        <div data-wizard-step="3" hidden>
-                            <h3 class="h4">Step 4 of 5: Documents</h3>
+                        <div data-wizard-step="4" hidden>
+                            <h3 class="h4">Step 5 of 6: Documents</h3>
                             <p class="form-note">Tick the documents you already have. Bring them to the school; staff will check them when you enroll.</p>
                             <div class="form-field"><label><input type="checkbox" id="doc_bc" name="doc_bc"> PSA birth certificate</label></div>
                             <div class="form-field"><label><input type="checkbox" id="doc_rc" name="doc_rc"> Report card (SF9)</label></div>
                             <div class="form-field"><label><input type="checkbox" id="doc_tc" name="doc_tc"> Transfer credentials</label></div>
                             <div class="form-field"><label><input type="checkbox" id="doc_other" name="doc_other"> Other required documents</label></div>
                         </div>
-                        <div data-wizard-step="4" hidden>
-                            <h3 class="h4">Step 5 of 5: Submit</h3>
+                        <div data-wizard-step="5" hidden>
+                            <h3 class="h4">Step 6 of 6: Submit</h3>
                             <p>Nothing is paid online. The school will contact you to complete enrollment.</p>
                             <div id="wizardResult" class="wizard-result" role="status" aria-live="polite"></div>
                         </div>

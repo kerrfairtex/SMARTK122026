@@ -62,7 +62,7 @@
             // Validate required fields in current step before advancing
             var panel = steps[current];
             if (panel) {
-                var required = panel.querySelectorAll('[required]');
+                var required = panel.querySelectorAll('[required]:not(:disabled)');
                 var missing = [];
                 required.forEach(function (r) {
                     if (!r.value || r.value.trim() === '') {
@@ -104,7 +104,7 @@
         var dot = dots[i];
         if (!dot) return;
         panel.addEventListener('change', function () {
-            var required = panel.querySelectorAll('[required]');
+            var required = panel.querySelectorAll('[required]:not(:disabled)');
             var allFilled = Array.prototype.every.call(required, function (r) { return r.value && r.value.trim() !== ''; });
             if (allFilled) dot.classList.add('wizard__step--done');
         });

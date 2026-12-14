@@ -7,6 +7,7 @@
  * @var bool $admin Admins get links to learner records.
  * @var list<string> $preferred Sections to pre-select (the teacher's own).
  */
+use SmartCampus\App\BeefFields;
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Enrollment;
 use SmartCampus\App\Format;
@@ -41,9 +42,15 @@ $facts = [
         'School' => $a['prev_school'],
         'Address' => $a['prev_school_address'],
         'Last grade completed' => $a['last_grade'],
-        'School year' => $a['prev_sy'],
+        'School year' => $a['prev_sy'] ?? '',
+        'School ID' => $a['prev_school_id'] ?? '',
     ],
 ];
+// DepEd enrollment form (BEEF) answers; only the ones given (migration 025 on).
+$beef = BeefFields::facts($a);
+if ($beef !== []) {
+    $facts['DepEd enrollment form'] = $beef;
+}
 ?>
 <h1><?= View::e($name !== '' ? $name : 'Application') ?></h1>
 <p><a href="<?= View::e(TeacherPages::url('enrollment')) ?>">← All applications</a></p>

@@ -52,9 +52,12 @@ $blank = static fn (string $value): string => $value !== '' ? View::e($value) : 
                         <td><?= View::e($l['sex']) ?></td>
                         <td class="num"><?= View::e($l['birth_date']) ?></td>
                         <td class="num"><?= View::e($l['age']) ?></td>
-                        <td></td><td></td><td></td>
+                        <td><?= View::e($l['mother_tongue'] ?? '') ?></td>
+                        <td><?= View::e($l['ip'] ?? '') ?></td>
+                        <td><?= View::e($l['religion'] ?? '') ?></td>
                         <td><?= View::e($l['address']) ?></td>
-                        <td></td><td></td>
+                        <td><?= View::e($l['father'] ?? '') ?></td>
+                        <td><?= View::e($l['mother'] ?? '') ?></td>
                         <td><?= View::e($l['guardian']) ?></td>
                         <td><?= View::e($l['relation']) ?></td>
                         <td class="num"><?= View::e($l['phone']) ?></td>
@@ -65,5 +68,5 @@ $blank = static fn (string $value): string => $value !== '' ? View::e($value) : 
         </table>
     </div>
     <p class="sheet-totals"><strong>Male:</strong> <?= $counts['M'] ?> · <strong>Female:</strong> <?= $counts['F'] ?> · <strong>Total:</strong> <?= count($learners) ?></p>
-    <p class="sheet-note">* Age as of the first Friday of June. Mother tongue, IP, religion and parents' names are not recorded in the system: fill them in by hand.</p>
+    <p class="sheet-note">* Age as of the first Friday of June. Mother tongue, IP, religion and parents' names come from the enrollment application; fill in any blanks by hand.</p>
 </section>

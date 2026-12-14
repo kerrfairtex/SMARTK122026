@@ -94,7 +94,10 @@ final class DepEdForms
     /**
      * SF1: learners enrolled in a grade this school year, optionally only one section.
      *
-     * @return list<array{student_id:int, lrn:string, name:string, sex:string, birth_date:string, age:string, address:string, guardian:string, relation:string, phone:string}>
+     * Mother tongue, IP, religion and parents come from the learner's
+     * application (DepEd enrollment form answers, migration 025).
+     *
+     * @return list<array{student_id:int, lrn:string, name:string, sex:string, birth_date:string, age:string, address:string, guardian:string, relation:string, phone:string, mother_tongue:string, ip:string, religion:string, father:string, mother:string}>
      */
     public function register(int $gradeId, ?int $sectionId): array
     {
@@ -113,7 +116,10 @@ final class DepEdForms
             . $this->studentFields() . ',
                 (SELECT a.address FROM students_join_address sja JOIN address a ON a.address_id = sja.address_id
                     WHERE sja.student_id = s.student_id ORDER BY (sja.residence = \'Y\') DESC NULLS LAST, sja.id LIMIT 1) AS address,
-                g.guardian, g.relation, g.phone
+                g.guardian, g.relation, g.phone,
+                COALESCE(ea.mother_tongue, \'\') AS mother_tongue, COALESCE(ea.religion, \'\') AS religion,
+                CASE WHEN ea.is_ip THEN COALESCE(NULLIF(ea.ip_group, \'\'), \'Yes\') ELSE \'\' END AS ip,
+                COALESCE(ea.father_name, \'\') AS father, COALESCE(ea.mother_name, \'\') AS mother
             FROM students s
             JOIN student_enrollment se ON se.id = (
                 SELECT id FROM student_enrollment
@@ -121,7 +127,8 @@ final class DepEdForms
                 AND (end_date IS NULL OR end_date >= CURRENT_DATE)
                 ORDER BY start_date DESC NULLS LAST, id DESC LIMIT 1)
             LEFT JOIN LATERAL (
-                SELECT learner_ref_no, sex, birth_date FROM enrollment_applications
+                SELECT learner_ref_no, sex, birth_date, mother_tongue, religion, is_ip, ip_group, father_name, mother_name
+                FROM enrollment_applications
                 WHERE student_id = s.student_id ORDER BY id DESC LIMIT 1) ea ON true
             LEFT JOIN LATERAL (
                 SELECT TRIM(p.first_name || \' \' || p.last_name) AS guardian, sjp.student_relation AS relation,
@@ -142,6 +149,11 @@ final class DepEdForms
                 'guardian' => (string) $row['guardian'],
                 'relation' => (string) $row['relation'],
                 'phone' => (string) $row['phone'],
+                'mother_tongue' => (string) $row['mother_tongue'],
+                'ip' => (string) $row['ip'],
+                'religion' => (string) $row['religion'],
+                'father' => (string) $row['father'],
+                'mother' => (string) $row['mother'],
             ];
         }
 

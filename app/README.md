@@ -158,6 +158,14 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   their classes, grades and decisions stay. Listed as "No access";
   choosing a role gives access back. Not on your own account.
 
+- DepEd enrollment form fields (done): the online and walk-in forms ask
+  the rest of the BEEF (DO 017 s.2025 Annex B): PSA certificate no.,
+  mother tongue, religion, IP, 4Ps, permanent address, father, mother,
+  guardian, disability, last school year and School ID, and the Senior High
+  semester and track (`BeefFields`, migration 025). All optional except the
+  Senior High semester and track for Grades 11-12. Shown on the application
+  page; SF1 fills mother tongue, IP, religion and parents from them.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

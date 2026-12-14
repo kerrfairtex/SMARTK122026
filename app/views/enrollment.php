@@ -24,7 +24,10 @@ use SmartCampus\App\View;
 <h1>Enrollment</h1>
 <p class="muted">Enrollment applications. Approve or reject new ones, then enroll the approved learners.</p>
 <?php if ($admin) : ?>
-    <p><a class="button" href="<?= View::e(TeacherPages::url('enrollment', ['view' => 'new'])) ?>">Add walk-in application</a></p>
+    <p class="actions">
+        <a class="button" href="<?= View::e(TeacherPages::url('enrollment', ['view' => 'new'])) ?>">Add walk-in application</a>
+        <a class="button button-quiet" href="<?= View::e(TeacherPages::url('enrollment', ['view' => 'visits'])) ?>">Visit times</a>
+    </p>
 <?php endif; ?>
 
 <?= View::render('enrollment-window', ['window' => $window, 'link' => $admin]) ?>

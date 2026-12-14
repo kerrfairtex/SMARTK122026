@@ -254,6 +254,14 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   4. On an iPhone, Share > Add to Home Screen: the seal shows, no
      checkered corners.
 
+- Visit times (done, migration 030): admins set times families can come in
+  with documents (Enrollment > Visit times: a day, several times at once,
+  families per time) and see who picked each; only empty times can be
+  removed. Families pick or change a time on the status page after the
+  reference + phone check (remembered for 30 minutes in that browser).
+  Booking locks the time, so it never overfills. The application page shows
+  the time picked.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

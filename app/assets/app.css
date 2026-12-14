@@ -1375,3 +1375,34 @@ details[open] > summary {
     font-size: 0.875rem;
     overflow-wrap: anywhere;
 }
+
+/* Visit times: one panel per day, each time with who is coming. */
+.visit-slots,
+.visit-families {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.visit-slots > li {
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--border);
+}
+
+.visit-slot-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.visit-families {
+    margin-top: var(--space-1);
+    padding-left: var(--space-3);
+}
+
+.visit-families a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+}

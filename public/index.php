@@ -410,13 +410,42 @@ a:hover { text-decoration-thickness: 2px; }
 
 .field-error { border-color: var(--reef-coral) !important; box-shadow: 0 0 0 1px var(--reef-coral); }
 
-/* stepper.js colours this inline in coral, which is too faint as text on sand. */
-.step-error {
-    color: var(--ink-deep) !important;
-    font-weight: 600;
+/* Errors: ink text (coral is too faint as text on sand), marked with a coral bar. */
+.error-summary {
+    margin: 0 0 var(--space-3);
+    padding: var(--space-3);
+    border: 3px solid var(--reef-coral);
+    background: var(--field);
+}
+.error-summary:focus { outline: 3px solid var(--sun-gold); outline-offset: 2px; }
+.error-summary h4 { margin: 0 0 var(--space-2); font-size: 1.0625rem; }
+.error-summary ul { margin: 0; padding-left: var(--space-3); }
+.error-summary a { color: var(--ink-deep); font-weight: 600; }
+.field-message {
+    margin: 0;
     padding-left: var(--space-2);
     border-left: 4px solid var(--reef-coral);
+    color: var(--ink-deep);
+    font-weight: 600;
+    font-size: 0.9375rem;
 }
+
+/* Date of birth as three boxes: day, month, year. */
+.date-input__boxes { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.date-input__boxes div { display: grid; gap: var(--space-1); }
+.date-input__boxes label { font-weight: 400; }
+.date-input__boxes input { width: 4.5ch; min-height: 44px; padding: var(--space-2); font: inherit; border: 1px solid var(--line); border-radius: var(--radius-2); background: var(--field); box-sizing: content-box; }
+.date-input__year input { width: 6ch; }
+
+/* Check your answers. */
+.answers__group { border-top: 1px solid var(--line); padding: var(--space-2) 0; }
+.answers__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.answers__head h4 { margin: 0; font-size: 1rem; }
+.answers__change { min-height: 44px; }
+.answers dl { display: grid; grid-template-columns: minmax(8rem, 2fr) 3fr; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; }
+.answers dt { color: var(--text-soft); }
+.answers dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .answers dl { grid-template-columns: 1fr; } .answers dd { margin-bottom: var(--space-2); } }
 
 .wizard__nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
 .wizard__nav #wizardSubmit { margin-left: auto; }
@@ -661,53 +690,60 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                         <div class="wizard__step">6</div>
                     </div>
 
-                    <form id="wizardForm">
+                    <form id="wizardForm" novalidate>
                         <div data-wizard-step="0">
                             <h3 class="h4">Step 1 of 6: Learner</h3>
+                            <p class="form-note">Answer every question unless it says (optional).</p>
                             <div class="form-field">
-                                <label for="first_name">First name *</label>
-                                <input type="text" id="first_name" name="first_name" required autocomplete="given-name">
+                                <label for="first_name">First name</label>
+                                <input type="text" id="first_name" name="first_name" required data-error="Enter the learner's first name" autocomplete="given-name">
                             </div>
                             <div class="form-field">
-                                <label for="middle_name">Middle name</label>
+                                <label for="middle_name">Middle name (optional)</label>
                                 <input type="text" id="middle_name" name="middle_name" autocomplete="additional-name">
                             </div>
                             <div class="form-field">
-                                <label for="last_name">Last name *</label>
-                                <input type="text" id="last_name" name="last_name" required autocomplete="family-name">
+                                <label for="last_name">Last name</label>
+                                <input type="text" id="last_name" name="last_name" required data-error="Enter the learner's last name" autocomplete="family-name">
                             </div>
                             <div class="form-field">
-                                <label for="name_suffix">Suffix</label>
+                                <label for="name_suffix">Suffix (optional)</label>
                                 <input type="text" id="name_suffix" name="name_suffix" placeholder="e.g. Jr.">
                             </div>
                             <div class="form-field">
-                                <label for="lrn">Learner Reference Number (LRN)</label>
-                                <input type="text" id="lrn" name="lrn" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" autocomplete="off" placeholder="12 digits" aria-describedby="lrn-hint">
+                                <label for="lrn">Learner Reference Number (LRN) (optional)</label>
+                                <input type="text" id="lrn" name="lrn" data-check="lrn" data-error="The LRN is 12 digits, for example 123456789012" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" autocomplete="off" placeholder="12 digits" aria-describedby="lrn-hint">
                                 <p class="form-note" id="lrn-hint">On the learner's report card (SF9). Leave blank if the learner has never been enrolled in a Philippine school.</p>
                             </div>
+                            <fieldset class="form-field form-group date-input" aria-describedby="birth_date-hint">
+                                <legend id="birth_date-legend">Date of birth</legend>
+                                <p class="form-note" id="birth_date-hint">For example, 27 3 2012</p>
+                                <div class="date-input__boxes">
+                                    <div><label for="birth_day">Day</label><input type="text" id="birth_day" inputmode="numeric" maxlength="2" autocomplete="bday-day" required data-date-part data-error="Enter the date of birth: day, month and year"></div>
+                                    <div><label for="birth_month">Month</label><input type="text" id="birth_month" inputmode="numeric" maxlength="2" autocomplete="bday-month" required data-date-part data-error="Enter the date of birth: day, month and year"></div>
+                                    <div class="date-input__year"><label for="birth_year">Year</label><input type="text" id="birth_year" inputmode="numeric" maxlength="4" autocomplete="bday-year" required data-date-part data-error="Enter the date of birth: day, month and year"></div>
+                                </div>
+                                <input type="hidden" id="birth_date" name="birth_date">
+                            </fieldset>
                             <div class="form-field">
-                                <label for="birth_date">Date of birth *</label>
-                                <input type="date" id="birth_date" name="birth_date" required>
-                            </div>
-                            <div class="form-field">
-                                <label for="sex">Sex *</label>
-                                <select id="sex" name="sex" required>
+                                <label for="sex">Sex</label>
+                                <select id="sex" name="sex" required data-error="Select the learner's sex">
                                     <option value="">Select&hellip;</option>
                                     <option value="Male">Male</option>
                                     <option value="Female">Female</option>
                                 </select>
                             </div>
                             <div class="form-field">
-                                <label for="birthplace">Birthplace *</label>
-                                <input type="text" id="birthplace" name="birthplace" required placeholder="Municipality or city, province">
+                                <label for="birthplace">Birthplace</label>
+                                <input type="text" id="birthplace" name="birthplace" required data-error="Enter the learner's birthplace" placeholder="Municipality or city, province">
                             </div>
                             <div class="form-field">
-                                <label for="laddress">Home address *</label>
-                                <input type="text" id="laddress" name="laddress" required placeholder="e.g. Batu-Batu, Poblacion">
+                                <label for="laddress">Home address</label>
+                                <input type="text" id="laddress" name="laddress" required data-error="Enter the home address" placeholder="e.g. Batu-Batu, Poblacion">
                             </div>
                             <div class="form-field">
-                                <label for="etype">The learner is *</label>
-                                <select id="etype" name="etype" required>
+                                <label for="etype">The learner is</label>
+                                <select id="etype" name="etype" required data-error="Select whether the learner is new, transferring, returning or continuing">
                                     <option value="">Select&hellip;</option>
                                     <option value="New">New to this school (for example, entering Grade 7)</option>
                                     <option value="Transferee">Transferring from another school</option>
@@ -716,8 +752,8 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                                 </select>
                             </div>
                             <div class="form-field">
-                                <label for="grade_level">Grade level to enroll *</label>
-                                <select id="grade_level" name="grade_level" required>
+                                <label for="grade_level">Grade level to enroll</label>
+                                <select id="grade_level" name="grade_level" required data-error="Select the grade level">
                                     <option value="">Select&hellip;</option>
                                     <optgroup label="Junior High School">
                                         <option value="Grade 7">Grade 7</option>
@@ -734,16 +770,16 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                             <fieldset class="form-field form-group" id="shs-fields" hidden disabled>
                                 <legend>Senior High School</legend>
                                 <div class="form-field">
-                                    <label for="shs_semester">Semester *</label>
-                                    <select id="shs_semester" name="shs_semester" required>
+                                    <label for="shs_semester">Semester</label>
+                                    <select id="shs_semester" name="shs_semester" required data-error="Select the semester">
                                         <option value="">Select&hellip;</option>
                                         <option value="1">First semester</option>
                                         <option value="2">Second semester</option>
                                     </select>
                                 </div>
                                 <div class="form-field">
-                                    <label for="shs_track">Track *</label>
-                                    <select id="shs_track" name="shs_track" required>
+                                    <label for="shs_track">Track</label>
+                                    <select id="shs_track" name="shs_track" required data-error="Select the track">
                                         <option value="">Select&hellip;</option>
                                         <option value="Academic">Academic</option>
                                         <option value="TechPro">Technical-Professional (Tech-Pro)</option>
@@ -802,74 +838,79 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                         <div data-wizard-step="2" hidden>
                             <h3 class="h4">Step 3 of 6: Parent or guardian</h3>
                             <div class="form-field">
-                                <label for="pname">Parent or guardian name * <span class="form-note">(we text updates to this person)</span></label>
-                                <input type="text" id="pname" name="pname" required autocomplete="name">
+                                <label for="pname">Parent or guardian name <span class="form-note">(we text updates to this person)</span></label>
+                                <input type="text" id="pname" name="pname" required data-error="Enter the parent or guardian's name" autocomplete="name">
                             </div>
                             <div class="form-field">
-                                <label for="pcontact">Mobile number *</label>
-                                <input type="tel" id="pcontact" name="pcontact" required placeholder="09XX XXX XXXX" autocomplete="tel">
+                                <label for="pcontact">Mobile number</label>
+                                <p class="form-note" id="pcontact-hint">A Philippine mobile number, for example 0917 123 4567. We send application updates to it by text message.</p>
+                                <input type="tel" id="pcontact" name="pcontact" required inputmode="tel" autocomplete="tel" aria-describedby="pcontact-hint" data-check="mobile" data-error="Enter a mobile number like 0917 123 4567">
                             </div>
                             <div class="form-field">
                                 <label for="pemail">Email (optional)</label>
-                                <input type="email" id="pemail" name="pemail" autocomplete="email">
+                                <input type="email" id="pemail" name="pemail" autocomplete="email" data-check="email" data-error="Enter an email address like name@example.com, or leave it empty">
                             </div>
-                            <p class="form-note">For the learner's DepEd record (optional):</p>
+                            <p class="form-note">For the learner's DepEd record:</p>
                             <div class="form-field">
-                                <label for="father_name">Father's name</label>
+                                <label for="father_name">Father's name (optional)</label>
                                 <input type="text" id="father_name" name="father_name" maxlength="100">
                             </div>
                             <div class="form-field">
-                                <label for="father_contact">Father's mobile number</label>
-                                <input type="tel" id="father_contact" name="father_contact" maxlength="20" placeholder="09XX XXX XXXX">
+                                <label for="father_contact">Father's mobile number (optional)</label>
+                                <input type="tel" id="father_contact" name="father_contact" maxlength="20" inputmode="tel" data-check="mobile" data-error="Enter the father's number like 0917 123 4567, or leave it empty">
                             </div>
                             <div class="form-field">
-                                <label for="mother_name">Mother's maiden name</label>
+                                <label for="mother_name">Mother's maiden name (optional)</label>
                                 <input type="text" id="mother_name" name="mother_name" maxlength="100">
                             </div>
                             <div class="form-field">
-                                <label for="mother_contact">Mother's mobile number</label>
-                                <input type="tel" id="mother_contact" name="mother_contact" maxlength="20" placeholder="09XX XXX XXXX">
+                                <label for="mother_contact">Mother's mobile number (optional)</label>
+                                <input type="tel" id="mother_contact" name="mother_contact" maxlength="20" inputmode="tel" data-check="mobile" data-error="Enter the mother's number like 0917 123 4567, or leave it empty">
                             </div>
                             <div class="form-field">
-                                <label for="guardian_name">Legal guardian's name (if not a parent)</label>
+                                <label for="guardian_name">Legal guardian's name, if not a parent (optional)</label>
                                 <input type="text" id="guardian_name" name="guardian_name" maxlength="100">
                             </div>
                             <div class="form-field">
-                                <label for="guardian_contact">Guardian's mobile number</label>
-                                <input type="tel" id="guardian_contact" name="guardian_contact" maxlength="20" placeholder="09XX XXX XXXX">
+                                <label for="guardian_contact">Guardian's mobile number (optional)</label>
+                                <input type="tel" id="guardian_contact" name="guardian_contact" maxlength="20" inputmode="tel" data-check="mobile" data-error="Enter the guardian's number like 0917 123 4567, or leave it empty">
                             </div>
                         </div>
                         <div data-wizard-step="3" hidden>
                             <h3 class="h4">Step 4 of 6: Previous school</h3>
                             <div class="form-field">
                                 <label for="pschool">Previous school (if any)</label>
-                                <input type="text" id="pschool" name="pschool" aria-describedby="pschool-hint">
+                                <input type="text" id="pschool" name="pschool" aria-describedby="pschool-hint" data-check="prev-school" data-error="Enter the previous school: it is needed for a transferee or a returning learner">
                                 <p class="form-note" id="pschool-hint">Needed for a transferee or a returning learner. Leave blank if the learner has never been to school.</p>
                             </div>
                             <div class="form-field">
-                                <label for="plastgrade">Last grade completed *</label>
-                                <input type="text" id="plastgrade" name="plastgrade" required>
+                                <label for="plastgrade">Last grade completed</label>
+                                <input type="text" id="plastgrade" name="plastgrade" required data-error="Enter the last grade the learner completed, for example Grade 6">
                             </div>
                             <div class="form-field">
                                 <label for="prev_sy">Last school year completed (optional)</label>
-                                <input type="text" id="prev_sy" name="prev_sy" maxlength="9" placeholder="e.g. 2025-2026">
+                                <input type="text" id="prev_sy" name="prev_sy" maxlength="9" placeholder="e.g. 2025-2026" data-check="school-year" data-error="Write the school year like 2025-2026, or leave it empty">
                             </div>
                             <div class="form-field">
                                 <label for="prev_school_id">Last school's DepEd School ID (optional)</label>
-                                <input type="text" id="prev_school_id" name="prev_school_id" inputmode="numeric" maxlength="6" aria-describedby="prev_school_id-hint">
+                                <input type="text" id="prev_school_id" name="prev_school_id" inputmode="numeric" maxlength="6" aria-describedby="prev_school_id-hint" data-check="school-id" data-error="A DepEd School ID is 6 digits. Leave it empty if you don't know it">
                                 <p class="form-note" id="prev_school_id-hint">6 digits, printed on the report card (SF9).</p>
                             </div>
                         </div>
                         <div data-wizard-step="4" hidden>
                             <h3 class="h4">Step 5 of 6: Documents</h3>
-                            <p class="form-note">Tick the documents you already have. Bring them to the school; staff will check them when you enroll.</p>
-                            <div class="form-field"><label><input type="checkbox" id="doc_bc" name="doc_bc"> PSA birth certificate</label></div>
-                            <div class="form-field"><label><input type="checkbox" id="doc_rc" name="doc_rc"> Report card (SF9)</label></div>
-                            <div class="form-field"><label><input type="checkbox" id="doc_tc" name="doc_tc"> Transfer credentials</label></div>
-                            <div class="form-field"><label><input type="checkbox" id="doc_other" name="doc_other"> Other required documents</label></div>
+                            <p class="form-note">Tick the documents you already have (optional). Bring them to the school; staff will check them when you enroll.</p>
+                            <fieldset class="form-field form-group">
+                                <legend>Documents you have</legend>
+                                <label><input type="checkbox" id="doc_bc" name="doc_bc"> PSA birth certificate</label>
+                                <label><input type="checkbox" id="doc_rc" name="doc_rc"> Report card (SF9)</label>
+                                <label><input type="checkbox" id="doc_tc" name="doc_tc"> Transfer credentials</label>
+                                <label><input type="checkbox" id="doc_other" name="doc_other"> Other required documents</label>
+                            </fieldset>
                         </div>
                         <div data-wizard-step="5" hidden>
-                            <h3 class="h4">Step 6 of 6: Submit</h3>
+                            <h3 class="h4">Step 6 of 6: Check your answers and submit</h3>
+                            <div id="answers" class="answers"></div>
                             <div class="privacy-notice">
                                 <h4>How the school uses this information</h4>
                                 <ul>
@@ -880,7 +921,7 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                                 </ul>
                             </div>
                             <div class="form-field">
-                                <label><input type="checkbox" id="privacy_consent" name="privacy_consent" value="1" required> I am the learner's parent or guardian, the information is true, and I agree to the school using it as described above (Data Privacy Act, RA 10173). *</label>
+                                <label><input type="checkbox" id="privacy_consent" name="privacy_consent" value="1" required data-error="Tick the box to agree to the privacy notice"> I am the learner's parent or guardian, the information is true, and I agree to the school using it as described above (Data Privacy Act, RA 10173).</label>
                             </div>
                             <p>Nothing is paid online. The school will contact you to complete enrollment.</p>
                             <div id="wizardResult" class="wizard-result" role="status" aria-live="polite"></div>

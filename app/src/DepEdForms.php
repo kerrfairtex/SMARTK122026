@@ -97,7 +97,7 @@ final class DepEdForms
      * Mother tongue, IP, religion and parents come from the learner's
      * application (DepEd enrollment form answers, migration 025).
      *
-     * @return list<array{student_id:int, lrn:string, name:string, sex:string, birth_date:string, age:string, address:string, guardian:string, relation:string, phone:string, mother_tongue:string, ip:string, religion:string, father:string, mother:string}>
+     * @return list<array{student_id:int, lrn:string, name:string, sex:string, birth_date:string, age:string, address:string, guardian:string, relation:string, phone:string, mother_tongue:string, ip:string, religion:string, father:string, mother:string, last_name:string, first_name:string, middle_name:string, extension:string}>
      */
     public function register(int $gradeId, ?int $sectionId): array
     {
@@ -154,10 +154,83 @@ final class DepEdForms
                 'religion' => (string) $row['religion'],
                 'father' => (string) $row['father'],
                 'mother' => (string) $row['mother'],
+                // Separate name parts, in LIS order, for the LIS CSV.
+                'last_name' => (string) $row['last_name'],
+                'first_name' => (string) $row['first_name'],
+                'middle_name' => (string) $row['middle_name'],
+                'extension' => (string) $row['name_suffix'],
             ];
         }
 
         return self::sortBySex($learners);
+    }
+
+    /**
+     * Learners enrolled today by grade and sex, the way LIS Quick Count asks
+     * for them; Senior High also by track (Academic / Tech-Pro) from the
+     * learner's application, '' when it wasn't recorded.
+     *
+     * @return list<array{grade:string, M:int, F:int, T:int, tracks:array<string,array{M:int, F:int, T:int}>}>
+     */
+    public function quickCount(): array
+    {
+        $grades = [];
+
+        foreach ($this->gradeLevels() as $gradeId => $title) {
+            $grades[$gradeId] = ['grade' => $title, 'M' => 0, 'F' => 0, 'T' => 0, 'tracks' => []];
+        }
+
+        foreach ($this->rows(
+            'SELECT grade_id, gender, track, count(*) AS n FROM (
+                SELECT se.grade_id, ' . $this->studentFields() . ', COALESCE(ea.shs_track, \'\') AS track
+                FROM students s
+                JOIN student_enrollment se ON se.id = (
+                    SELECT id FROM student_enrollment
+                    WHERE student_id = s.student_id AND syear = $1 AND school_id = $2
+                    AND (end_date IS NULL OR end_date >= CURRENT_DATE)
+                    ORDER BY start_date DESC NULLS LAST, id DESC LIMIT 1)
+                LEFT JOIN LATERAL (
+                    SELECT learner_ref_no, sex, birth_date, shs_track FROM enrollment_applications
+                    WHERE student_id = s.student_id ORDER BY id DESC LIMIT 1) ea ON true
+            ) x GROUP BY grade_id, gender, track',
+            [$this->context['syear'], $this->context['school_id']]
+        ) as $row) {
+            $gradeId = (int) $row['grade_id'];
+
+            if (!isset($grades[$gradeId])) {
+                continue;
+            }
+
+            $sex = $row['gender'] === 'Male' ? 'M' : ($row['gender'] === 'Female' ? 'F' : null);
+            $n = (int) $row['n'];
+            $grade = &$grades[$gradeId];
+            $grade['T'] += $n;
+
+            if ($sex !== null) {
+                $grade[$sex] += $n;
+            }
+
+            if (in_array($grade['grade'], BeefFields::SHS_GRADES, true)) {
+                $track = isset(BeefFields::TRACKS[$row['track']]) ? (string) $row['track'] : '';
+                $grade['tracks'][$track] ??= ['M' => 0, 'F' => 0, 'T' => 0];
+                $grade['tracks'][$track]['T'] += $n;
+
+                if ($sex !== null) {
+                    $grade['tracks'][$track][$sex] += $n;
+                }
+            }
+
+            unset($grade);
+        }
+
+        // Academic, Tech-Pro, then not recorded.
+        $order = array_flip([...array_keys(BeefFields::TRACKS), '']);
+        foreach ($grades as &$grade) {
+            uksort($grade['tracks'], static fn ($a, $b): int => $order[(string) $a] <=> $order[(string) $b]);
+        }
+        unset($grade);
+
+        return array_values($grades);
     }
 
     /**

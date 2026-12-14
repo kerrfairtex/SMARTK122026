@@ -180,6 +180,12 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   year, coral once overdue. Staff mark learners as encoded in LIS (migration
   027). The Enrollment list has "Documents pending" and "Not yet in LIS".
 
+- LIS helpers (done): DepEd Forms has a Quick Count sheet for admins
+  (learners enrolled today by grade and sex, Senior High by Academic /
+  Tech-Pro track, CSV too) and a "list for LIS encoding" CSV per section
+  (LIS column order, names split). SF1 is labelled a pre-encoding draft,
+  on screen and in print: the official SF1 comes from LIS.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

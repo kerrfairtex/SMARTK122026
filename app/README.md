@@ -186,6 +186,12 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   (LIS column order, names split). SF1 is labelled a pre-encoding draft,
   on screen and in print: the official SF1 comes from LIS.
 
+- Confirmation slip (done): while next school year's enrollment dates are
+  upcoming or open, an enrolled learner (not in the last grade, not yet
+  enrolled ahead) answers on Home whether they will continue here, and can
+  change it until the dates close (`ContinuingConfirmation`, migration
+  028). The admin overview shows answers per section.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

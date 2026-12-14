@@ -408,13 +408,19 @@ function handleEnrollmentSubmission($data) {
     }
 
     // Confirmation text with the reference number (never blocks the submission).
-    SmartCampusNotifyGuardian($conn, (int)pg_fetch_result($result, 0, 0), 'submitted');
+    $sms = SmartCampusNotifyGuardian($conn, (int)pg_fetch_result($result, 0, 0), 'submitted');
+    $window = SmartCampusEnrollmentWindow($conn, date('Y-m-d'));
 
+    // For the confirmation page: what happens next, and by when.
     return [
         'success' => true,
         'ref' => $ref,
         'status' => 'submitted',
-        'message' => 'Enrollment application submitted successfully'
+        'message' => 'Enrollment application submitted successfully',
+        'school_year' => $sanitized['school_year'],
+        'documents_by' => $window !== null && $window['school_year'] === $sanitized['school_year'] ? $window['closes'] : null,
+        'sms_sent' => $sms === 'sent',
+        'school_phone' => trim((string) getenv('SCHOOL_PHONE')) ?: null,
     ];
 }
 

@@ -192,6 +192,12 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   change it until the dates close (`ContinuingConfirmation`, migration
   028). The admin overview shows answers per section.
 
+- Confirmation page and texts (done): after applying online, the page shows
+  the reference number large and "what happens next" with the documents
+  date. SMS texts put the news first, give dates ("by Tue Jun 30",
+  "classes start ..."), use the first name only, and add the school's
+  number when `SCHOOL_PHONE` is set and it fits in one SMS.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

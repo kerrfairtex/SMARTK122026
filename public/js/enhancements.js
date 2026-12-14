@@ -140,6 +140,47 @@
     }
 
     // ---------- Wizard submit (Part 3 §6) ----------
+
+    // GOV.UK-style confirmation: the reference number large, then what
+    // happens next with dates. Built with textContent: values come from the server.
+    function confirmation(j) {
+        function el(tag, className, text) {
+            var node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text) node.textContent = text;
+            return node;
+        }
+        function day(ymd) {
+            var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
+            if (!m) return '';
+            return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        }
+        var box = el('div', 'submission-success');
+        box.setAttribute('role', 'status');
+        var title = el('h3', 'submission-success__title', 'Application submitted');
+        title.tabIndex = -1;
+        box.appendChild(title);
+        box.appendChild(el('p', 'submission-success__label', 'Your reference number'));
+        box.appendChild(el('p', 'submission-success__ref', j.ref));
+        box.appendChild(el('p', 'submission-success__help', j.sms_sent
+            ? 'We also sent it by text message to the parent or guardian. Write it down or take a screenshot: you need it to check the status.'
+            : 'Write it down or take a screenshot of this page: you need it to check the status.'));
+        box.appendChild(el('h4', 'submission-success__next', 'What happens next'));
+        var steps = el('ol', 'submission-success__steps');
+        steps.appendChild(el('li', '', 'The school checks the application. We send a text message when it is approved, or if it is not approved and why.'));
+        var by = day(j.documents_by);
+        steps.appendChild(el('li', '', 'Bring the PSA birth certificate and the latest report card (SF9) to the school' + (by ? ' by ' + by : '') + '. Transferees also bring transfer credentials.'));
+        steps.appendChild(el('li', '', 'When the learner is enrolled, we text you the section' + (j.school_year ? ' for SY ' + j.school_year.replace('-', '\u2013') : '') + '.'));
+        box.appendChild(steps);
+        var link = el('a', 'btn btn--primary submission-success__link', 'Check application status');
+        link.href = 'enroll_status.php?ref=' + encodeURIComponent(j.ref);
+        box.appendChild(link);
+        box.appendChild(el('p', 'submission-success__help', j.school_phone
+            ? 'Questions? Call ' + j.school_phone + ' or visit the school office.'
+            : 'Questions? Visit the school office.'));
+        return box;
+    }
+
     var wizardForm = document.getElementById('wizardForm');
     if (wizardForm) {
         wizardForm.addEventListener('submit', function (e) {
@@ -176,16 +217,11 @@
             .then(function (res) {
                 if (!result) return;
                 if (res.ok && res.j.success && res.j.ref) {
-                    // Build success state with reference and status-check link
-                    var statusUrl = 'enroll_status.php?ref=' + encodeURIComponent(res.j.ref);
-                    result.innerHTML = '<div class="submission-success" role="alert">' +
-                        '<div class="submission-success__icon" aria-hidden="true">&#10003;</div>' +
-                        '<h3 class="submission-success__title">Application Submitted Successfully</h3>' +
-                        '<p class="submission-success__ref">Application Reference: <strong>' + res.j.ref + '</strong></p>' +
-                        '<p class="submission-success__status">Status: Submitted</p>' +
-                        '<p class="submission-success__help">Please save your application reference. You can use it to check your enrollment status.</p>' +
-                        '<a href="' + statusUrl + '" class="btn btn--primary submission-success__link">Check Application Status</a>' +
-                        '</div>';
+                    result.innerHTML = '';
+                    result.appendChild(confirmation(res.j));
+                    // Move focus to the confirmation so screen readers announce it.
+                    var heading = result.querySelector('h3');
+                    if (heading) heading.focus();
                     // Re-enable submit for another application
                     resetSubmit();
                 } else {

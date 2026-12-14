@@ -7,6 +7,7 @@
  * @var array{school_year:string, next_grade:string, closes:string, continuing:?bool, confirmed_at:?string}|null $slip Students: next year's confirmation slip.
  * @var string $csrf
  * @var list<array{text:string, url:string, age:string, overdue:bool}>|null $attention Teachers: applications waiting.
+ * @var bool $summaryFailed Staff: the enrollment summary could not load.
  */
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Format;
@@ -14,6 +15,7 @@ use SmartCampus\App\View;
 
 $slip ??= null;
 $attention ??= null;
+$summaryFailed ??= false;
 ?>
 <h1>Hello, <?= View::e($user['first_name']) ?></h1>
 <?php if (!empty($enrolled)) : ?>
@@ -62,6 +64,9 @@ $attention ??= null;
 <?php endif; ?>
 <?php if (!empty($overview)) : ?>
     <?= View::render('admin-overview', ['overview' => $overview]) ?>
+<?php endif; ?>
+<?php if ($summaryFailed) : ?>
+    <p class="alert" role="status">The enrollment summary couldn't load. Please try again in a few minutes; the pages below still work.</p>
 <?php endif; ?>
 
 <p class="muted">What would you like to do?</p>

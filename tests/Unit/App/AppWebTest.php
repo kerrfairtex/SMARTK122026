@@ -56,6 +56,17 @@ final class AppWebTest extends TestCase
         $this->assertStringContainsString('name="csrf" value="tok"', $html);
     }
 
+    public function testHomeSaysWhenTheEnrollmentSummaryCannotLoad(): void
+    {
+        $base = ['user' => ['first_name' => 'Ana'], 'menu' => [], 'overview' => null, 'enrolled' => null, 'csrf' => 'x'];
+
+        $this->assertStringContainsString(
+            "The enrollment summary couldn't load.",
+            View::render('home', $base + ['summaryFailed' => true])
+        );
+        $this->assertStringNotContainsString('couldn', View::render('home', $base));
+    }
+
     public function testClientIpUsesFirstValidForwardedAddress(): void
     {
         $this->assertSame('203.0.113.5', Http::clientIp(['HTTP_X_FORWARDED_FOR' => '203.0.113.5, 10.0.0.1', 'REMOTE_ADDR' => '10.0.0.1']));

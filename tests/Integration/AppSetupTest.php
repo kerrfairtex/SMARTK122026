@@ -226,6 +226,22 @@ final class AppSetupTest extends TestCase
         $this->assertSame('skipped', $enrollment->decide($ids[1], false), 'not a mobile number');
         $this->expectExceptionOnce(static fn () => $enrollment->decide($ids[0], false), 'already approved');
 
+        // Before enrolling: what will happen, with nothing saved.
+        $before = (int) self::$db->query('SELECT count(*) FROM sms_log')->fetchColumn();
+        $preview = $enrollment->enrollPreview($enrollment->find($ids[0]), null, null);
+        $this->assertSame(['Ana Reyes', 'Grade 7', null, 'Sampaguita'], [$preview['name'], $preview['grade'], $preview['existing'], $preview['section']['name']]);
+        $this->assertSame([], $preview['missing'], 'both documents were marked received above');
+        $this->assertStringContainsString('Ana is ENROLLED', $preview['sms']['text']);
+        $this->assertStringContainsString('section Sampaguita', $preview['sms']['text']);
+        $this->assertSame('0917***4567', $preview['sms']['to']);
+        $this->assertSame('approved', $enrollment->find($ids[0])['status'], 'a preview saves nothing');
+        $this->assertSame($before, (int) self::$db->query('SELECT count(*) FROM sms_log')->fetchColumn(), 'and sends nothing');
+        $this->expectExceptionOnce(static fn () => $enrollment->enrollPreview($enrollment->find($ids[0]), 'Nowhere', null), 'is not a section of Grade 7');
+        $this->expectExceptionOnce(static fn () => $enrollment->enrollPreview($enrollment->find($ids[0]), null, 999999), 'choose one listed on this page');
+        $page = View::render('enroll-preview', ['preview' => $preview, 'here' => './?page=enrollment&id=' . $ids[0], 'csrf' => 't']);
+        $this->assertStringContainsString('Confirm and enroll', $page);
+        $this->assertStringContainsString('name="section" value="Sampaguita"', $page);
+
         $student = $enrollment->enroll($ids[0]);
         // Rosal already has learner 1, so the smallest section is Sampaguita.
         $this->assertSame(['Ana Reyes', 'Sampaguita', 'dry_run'], [$student['name'], $student['section'], $student['sms']]);
@@ -240,7 +256,7 @@ final class AppSetupTest extends TestCase
         $this->assertSame(3, (int) self::$db->query("SELECT count(*) FROM sms_log")->fetchColumn());
 
         $this->expectExceptionOnce(static fn () => $enrollment->enroll($ids[0]), 'already enrolled');
-        $this->expectExceptionOnce(static fn () => $enrollment->enroll($ids[1]), 'Approve the application');
+        $this->expectExceptionOnce(static fn () => $enrollment->enroll($ids[1]), 'Only an approved application can be enrolled. This one is rejected.');
     }
 
     /**
@@ -591,6 +607,39 @@ final class AppSetupTest extends TestCase
         // Not yet enrolled: no adviser yet, so teachers can't open them.
         $this->assertFalse((new SensitiveDetails(self::$conn, self::SYEAR, date('Y-m-d')))->allowed(['student_id' => null], self::TEACHER));
         $this->assertTrue((new SensitiveDetails(self::$conn, self::SYEAR, date('Y-m-d')))->allowed(['student_id' => null], null), 'admins can');
+    }
+
+    public function testStatusChangesFollowOneTable(): void
+    {
+        $this->assertTrue(Enrollment::can(['status' => 'submitted'], 'under_review'));
+        $this->assertTrue(Enrollment::can(['status' => 'under_review'], 'rejected'));
+        $this->assertFalse(Enrollment::can(['status' => 'under_review'], 'under_review'));
+        $this->assertFalse(Enrollment::can(['status' => 'approved'], 'rejected'), 'a decision stands');
+        $this->assertFalse(Enrollment::can(['status' => 'rejected'], 'approved'));
+        $this->assertFalse(Enrollment::can(['status' => 'submitted'], 'enrolled'), 'approve first');
+        $this->assertTrue(Enrollment::can(['status' => 'approved', 'student_id' => null], 'enrolled'));
+        $this->assertTrue(Enrollment::can(['status' => 'enrolled', 'student_id' => null], 'enrolled'), 'old rows marked enrolled without a learner');
+        $this->assertFalse(Enrollment::can(['status' => 'enrolled', 'student_id' => 5], 'enrolled'));
+        $this->assertFalse(Enrollment::can(['status' => 'submitted', 'purged_at' => '2026-01-01'], 'approved'), 'cleared applications are closed');
+        $this->assertFalse(Enrollment::can(['status' => 'weird'], 'approved'));
+
+        // Every status the app uses has a row, and every target is a status.
+        $this->assertSame(array_keys(Enrollment::STATUSES), array_keys(Enrollment::TRANSITIONS) + array_keys(Enrollment::STATUSES));
+        foreach (Enrollment::TRANSITIONS as $targets) {
+            $this->assertSame([], array_diff($targets, array_keys(Enrollment::STATUSES)));
+        }
+
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, parent_contact, status)
+            VALUES ('BB-0041', 'Lu', 'Ma', 'Grade 7', 'none', 'under_review')");
+        $id = (int) self::$db->query("SELECT id FROM enrollment_applications WHERE ref = 'BB-0041'")->fetchColumn();
+        $enrollment = new Enrollment(self::$conn);
+        $this->expectExceptionOnce(static fn () => $enrollment->markUnderReview($id), 'already under review');
+        $enrollment->decide($id, false, 'Full');
+        $this->expectExceptionOnce(static fn () => $enrollment->decide($id, true), 'already rejected, so it can no longer be approved');
+        $this->expectExceptionOnce(static fn () => $enrollment->markUnderReview($id), 'Only a new application can be marked under review');
+        $html = View::render('enrollment-application', ['application' => $enrollment->find($id), 'sections' => [], 'matches' => [], 'csrf' => 't', 'admin' => true, 'preferred' => [], 'today' => date('Y-m-d')]);
+        $this->assertStringNotContainsString('value="approve"', $html, 'no button for a change the table refuses');
+        self::$db->exec("DELETE FROM enrollment_applications WHERE ref = 'BB-0041'");
     }
 
     public function testAdminClearsOldApplicationsThatDidNotEnroll(): void

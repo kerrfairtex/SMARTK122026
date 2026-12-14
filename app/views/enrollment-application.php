@@ -3,6 +3,7 @@
  * @var array<string,mixed> $application
  * @var list<array{name:string, adviser:string, learners:int}> $sections Of the grade, when the learner can be enrolled.
  * @var list<array{student_id:int, name:string, lrn:string, grade:string, enrolled:bool, reason:string}> $matches
+ * @var array<string,mixed>|null $preview What enrolling would do, before confirming.
  * @var string $csrf
  * @var bool $admin Admins get links to learner records.
  * @var list<string> $preferred Sections to pre-select (the teacher's own).
@@ -18,6 +19,7 @@ use SmartCampus\App\View;
 
 $a = $application;
 $status = (string) $a['status'];
+$preview ??= null;
 $name = trim(implode(' ', array_filter([(string) $a['first_name'], (string) $a['middle_name'], (string) $a['last_name'], (string) $a['name_suffix']])));
 $name = $name !== '' ? $name : (string) $a['learner_name'];
 $here = TeacherPages::url('enrollment', ['id' => $a['id']]);
@@ -111,10 +113,12 @@ $suggested = ($free !== [] && ($free[0]['reason'] === 'Same LRN' || in_array($a[
 </div>
 <?php else : ?>
 <div class="panel">
-    <?php if ($status === 'submitted' || $status === 'under_review') : ?>
+    <?php if ($preview !== null) : ?>
+        <?= View::render('enroll-preview', ['preview' => $preview, 'here' => $here, 'csrf' => $csrf]) ?>
+    <?php elseif (Enrollment::can($a, 'approved') || Enrollment::can($a, 'rejected')) : ?>
         <p>Check the details and documents below, then approve or reject. The guardian gets a text message either way.</p>
         <div class="actions">
-            <?php if ($status === 'submitted') : ?>
+            <?php if (Enrollment::can($a, 'under_review')) : ?>
                 <form method="post" action="<?= View::e($here) ?>">
                     <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
                     <input type="hidden" name="action" value="review">
@@ -138,10 +142,10 @@ $suggested = ($free !== [] && ($free[0]['reason'] === 'Same LRN' || in_array($a[
                 <button type="submit" class="button button-quiet button-danger">Reject application</button>
             </form>
         </details>
-    <?php elseif (($status === 'approved' || $status === 'enrolled') && empty($a['student_id'])) : ?>
+    <?php elseif (Enrollment::can($a, 'enrolled')) : ?>
         <form method="post" action="<?= View::e($here) ?>" class="stack">
             <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
-            <input type="hidden" name="action" value="enroll">
+            <input type="hidden" name="action" value="enroll-preview">
 
             <?php if ($free !== []) : ?>
                 <fieldset class="checklist">
@@ -176,7 +180,8 @@ $suggested = ($free !== [] && ($free[0]['reason'] === 'Same LRN' || in_array($a[
                 <p class="muted small">No sections are set up for <?= View::e((string) $a['grade_level']) ?> yet. You can place the learner after adding sections.</p>
             <?php endif; ?>
 
-            <button type="submit" class="button">Enroll this learner</button>
+            <button type="submit" class="button">Enroll this learner…</button>
+            <p class="muted small">Next you see what will happen before anything is saved.</p>
         </form>
     <?php elseif (!empty($a['student_id'])) : ?>
         <p>Enrolled.<?php if ($admin) : ?> <a href="<?= View::e(TeacherPages::url('students', ['id' => $a['student_id']])) ?>">Open the learner record</a><?php endif; ?></p>

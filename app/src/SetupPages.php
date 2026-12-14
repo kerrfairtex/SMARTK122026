@@ -120,6 +120,10 @@ final class SetupPages
             return $this->showSensitive($enrollment, $sensitive, $id, $session, $csrf);
         }
 
+        if ($isPost && TeacherPages::stringParam($post, 'action') === 'enroll-preview') {
+            return $this->previewEnroll($enrollment, $sensitive, $id, $post, $session, $csrf);
+        }
+
         if ($isPost) {
             $action = TeacherPages::stringParam($post, 'action');
             $current = $enrollment->find($id);
@@ -187,13 +191,14 @@ final class SetupPages
      * @param array<string,mixed> $application
      * @param array<string,string>|null $shown the sensitive answers, when opened
      */
-    private function applicationPage(Enrollment $enrollment, SensitiveDetails $sensitive, array $application, string $csrf, ?array $shown): string
+    private function applicationPage(Enrollment $enrollment, SensitiveDetails $sensitive, array $application, string $csrf, ?array $shown, ?array $preview = null): string
     {
         $purged = !empty($application['purged_at']);
-        $canEnroll = !$purged && in_array($application['status'], ['approved', 'enrolled'], true) && empty($application['student_id']);
+        $canEnroll = Enrollment::can($application, 'enrolled');
 
         return View::render('enrollment-application', [
             'application' => $application,
+            'preview' => $preview,
             'sections' => $canEnroll ? $enrollment->sectionsFor($application) : [],
             'matches' => empty($application['student_id']) && !$purged ? $enrollment->matches($application) : [],
             'csrf' => $csrf,
@@ -207,6 +212,38 @@ final class SetupPages
                 'views' => $this->teacherId === null ? $sensitive->views((int) $application['id']) : [],
             ],
         ]);
+    }
+
+    /**
+     * Shows what enrolling would do (record, section, sign-in, text to the
+     * guardian) with a button to confirm. Nothing is saved.
+     *
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $session
+     * @return array{html?:string, redirect?:string}
+     */
+    private function previewEnroll(Enrollment $enrollment, SensitiveDetails $sensitive, int $id, array $post, array &$session, string $csrf): array
+    {
+        $application = $enrollment->find($id);
+
+        if ($application === null) {
+            $session['flash'] = ['type' => 'error', 'text' => 'That application was not found.'];
+
+            return ['redirect' => TeacherPages::url('enrollment')];
+        }
+
+        $section = TeacherPages::stringParam($post, 'section');
+        $existing = TeacherPages::stringParam($post, 'learner');
+
+        try {
+            $preview = $enrollment->enrollPreview($application, $section === '' ? null : $section, ctype_digit($existing) ? (int) $existing : null);
+        } catch (RuntimeException $exception) {
+            $session['flash'] = ['type' => 'error', 'text' => $exception->getMessage()];
+
+            return ['redirect' => TeacherPages::url('enrollment', ['id' => $id])];
+        }
+
+        return ['html' => $this->applicationPage($enrollment, $sensitive, $application, $csrf, null, $preview)];
     }
 
     /**

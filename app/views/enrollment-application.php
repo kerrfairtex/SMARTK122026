@@ -37,6 +37,7 @@ $facts = [
         'Grade applying for' => $a['grade_level'],
         'School year' => $a['school_year'],
         'Type' => Enrollment::typeLabel($a['enrollment_type'] ?? ''),
+        'Visit to bring documents' => !empty($a['visit_date']) ? \SmartCampusVisitLabel((string) $a['visit_date'], (string) $a['visit_starts_at']) : '',
     ],
     'Parent / guardian' => [
         'Name' => $a['parent_name'],

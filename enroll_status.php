@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/public_bootstrap.php';
 require_once __DIR__ . '/ProgramFunctions/SmartCampusStatusCheck.fnc.php';
+require_once __DIR__ . '/ProgramFunctions/SmartCampusVisitSlots.fnc.php';
 require_once __DIR__ . '/app/src/Http.php';
 require_once __DIR__ . '/app/src/Session.php';
 
@@ -60,10 +61,39 @@ $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 $ref = strtoupper(trim((string) ($isPost ? ($_POST['ref'] ?? '') : ($_GET['ref'] ?? ''))));
 $statusResult = null;
 $statusError = null;
+$visitNote = null;
+$openSlots = [];
+// A reference proved with the phone digits stays open for 30 minutes in
+// this browser, so the family can pick a visit time without retyping them.
+const STATUS_VERIFIED_FOR = 1800;
+$now = date('Y-m-d H:i:s');
 
 if ($isPost) {
     if (!hash_equals($_SESSION['csrf_token'], (string) ($_POST['csrf_token'] ?? ''))) {
         $statusError = 'This page expired. Please try again.';
+    } elseif (($_POST['action'] ?? '') === 'visit') {
+        $verifiedAt = (int) ($_SESSION['status_verified'][$ref] ?? 0);
+
+        if ($verifiedAt < time() - STATUS_VERIFIED_FOR) {
+            $statusError = 'For your privacy, check the status again before picking a time.';
+        } else {
+            try {
+                $statusResult = SmartCampusStatusForVerifiedRef(db_conn(), $ref);
+                $choice = (string) ($_POST['slot'] ?? '');
+
+                if ($statusResult !== null) {
+                    SmartCampusBookVisitSlot(db_conn(), $statusResult['id'], $choice === 'none' ? null : (ctype_digit($choice) ? (int) $choice : 0), $now);
+                    $statusResult = SmartCampusStatusForVerifiedRef(db_conn(), $ref);
+                    $visitNote = $statusResult['visit'] !== null ? 'Saved. Come in on ' . $statusResult['visit'] . '.' : 'Visit time cancelled.';
+                }
+            } catch (RuntimeException $e) {
+                $visitNote = $e->getMessage();
+                $statusResult = SmartCampusStatusForVerifiedRef(db_conn(), $ref);
+            } catch (Throwable $e) {
+                error_log('[SmartCampus] visit booking: ' . $e->getMessage());
+                $statusError = 'Unable to save the visit time. Please try again.';
+            }
+        }
     } else {
         try {
             $check = SmartCampusStatusCheck(db_conn(), $ref, (string) ($_POST['phone_last4'] ?? ''), \SmartCampus\App\Http::clientIp($_SERVER));
@@ -74,10 +104,24 @@ if ($isPost) {
                 'locked' => 'Too many tries. Please wait an hour, or contact the school office.',
                 default => 'No application matches that reference number and mobile number. Check both and try again.',
             };
+
+            if ($statusResult !== null) {
+                // Keep only the latest few, so the session stays small.
+                $_SESSION['status_verified'] = array_slice([$statusResult['ref'] => time()] + ($_SESSION['status_verified'] ?? []), 0, 5, true);
+            }
         } catch (Throwable $e) {
             error_log('[SmartCampus] status check: ' . $e->getMessage());
             $statusError = 'Unable to check status. Please try again.';
         }
+    }
+}
+
+if ($statusResult !== null && $statusResult['can_visit']) {
+    try {
+        $openSlots = SmartCampusOpenVisitSlots(db_conn(), $now);
+    } catch (Throwable $e) {
+        // The status still shows; only the time picker is left out.
+        error_log('[SmartCampus] visit times: ' . $e->getMessage());
     }
 }
 
@@ -148,6 +192,10 @@ if ($statusResult) {
     .error { color: var(--sand); margin-top: var(--space-3); padding-left: var(--space-2); border-left: 4px solid var(--reef-coral); font-weight: 600; }
     .hint { margin: var(--space-1) 0 0; font-size: 0.875rem; color: var(--foam); }
     .input-short { max-width: 8ch; }
+    .visit h2 { font-family: var(--font-display); font-size: 1.125rem; margin-bottom: var(--space-2); }
+    .visit p { margin-bottom: var(--space-3); }
+    .visit select { width: 100%; min-height: 44px; padding: var(--space-2); border: 1px solid var(--foam); border-radius: var(--radius-2); background: var(--ink-deep); color: var(--sand); font-size: 1rem; }
+    .visit-note { padding-left: var(--space-2); border-left: 4px solid var(--sun-gold); font-weight: 600; }
     .btn-primary { min-height: 44px; }
     .back-link { display: inline-block; margin-top: var(--space-4); color: var(--foam); text-decoration: none; }
     .back-link:hover { color: var(--sun-gold); }
@@ -193,6 +241,39 @@ if ($statusResult) {
           <div class="status-label" style="margin-top: var(--space-3);">Submitted</div>
           <div class="status-value"><?= htmlspecialchars(date('F j, Y', strtotime($statusResult['created_at']))) ?></div>
         </div>
+
+        <?php if ($statusResult['can_visit'] && ($statusResult['visit'] !== null || $openSlots !== [])): ?>
+          <section class="status-display visit" aria-labelledby="visit-title">
+            <h2 id="visit-title">Visit the school with the documents</h2>
+            <?php if ($visitNote !== null): ?>
+              <p class="visit-note" role="status"><?= htmlspecialchars($visitNote) ?></p>
+            <?php endif; ?>
+            <p>Bring the learner's PSA birth certificate and report card (SF9), and transfer credentials if transferring.
+              <?= $statusResult['visit'] !== null ? 'Your time: <strong>' . htmlspecialchars($statusResult['visit']) . '</strong>.' : 'Pick a time so you don\'t have to wait in line.' ?></p>
+            <?php if ($openSlots !== []): ?>
+              <form method="post" action="/enroll_status.php">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
+                <input type="hidden" name="action" value="visit">
+                <input type="hidden" name="ref" value="<?= htmlspecialchars($statusResult['ref']) ?>">
+                <div class="form-field">
+                  <label for="slot"><?= $statusResult['visit'] !== null ? 'Change the time' : 'Time' ?></label>
+                  <select id="slot" name="slot" required>
+                    <?php if ($statusResult['visit'] === null): ?>
+                      <option value="">Choose a time</option>
+                    <?php endif; ?>
+                    <?php foreach ($openSlots as $slot): ?>
+                      <option value="<?= (int) $slot['id'] ?>" <?= $slot['id'] === $statusResult['visit_slot_id'] ? 'selected' : '' ?>><?= htmlspecialchars(SmartCampusVisitLabel($slot['visit_date'], $slot['starts_at']) . ($slot['left'] <= 3 ? ' (' . $slot['left'] . ' left)' : '')) ?></option>
+                    <?php endforeach; ?>
+                    <?php if ($statusResult['visit'] !== null): ?>
+                      <option value="none">Cancel my visit time</option>
+                    <?php endif; ?>
+                  </select>
+                </div>
+                <button type="submit" class="btn-primary">Save time</button>
+              </form>
+            <?php endif; ?>
+          </section>
+        <?php endif; ?>
       <?php endif; ?>
     </div>
     

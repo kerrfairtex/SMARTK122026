@@ -74,6 +74,10 @@ final class SetupPages
             return $this->walkIn($post, $isPost, $session, $csrf);
         }
 
+        if (TeacherPages::stringParam($get, 'view') === 'visits' && $this->teacherId === null) {
+            return $this->visitTimes($post, $isPost, $session, $csrf);
+        }
+
         $enrollment = new Enrollment($this->conn, $this->staffId ?? $this->teacherId);
         $id = TeacherPages::intParam($get, 'id');
         $retention = new ApplicationRetention($this->conn);
@@ -369,6 +373,56 @@ final class SetupPages
             static fn (string $label): string => (string) preg_replace('/^.* — /u', '', $label),
             (new SchoolSetup($this->conn))->advisedSections((int) $this->teacherId)
         ));
+    }
+
+    /**
+     * Admins set the times families can come in with documents, and see who
+     * picked each one.
+     *
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $session
+     * @return array{html?:string, redirect?:string}
+     */
+    private function visitTimes(array $post, bool $isPost, array &$session, string $csrf): array
+    {
+        $slots = new VisitSlots($this->conn);
+        $here = TeacherPages::url('enrollment', ['view' => 'visits']);
+        $form = VisitSlots::form($isPost ? $post : []);
+        $errors = [];
+
+        if ($isPost) {
+            $remove = TeacherPages::intParam($post, 'remove');
+
+            if ($remove !== null) {
+                try {
+                    $slots->delete($remove);
+                    $session['flash'] = ['type' => 'ok', 'text' => 'Visit time removed.'];
+                } catch (RuntimeException $exception) {
+                    $session['flash'] = ['type' => 'error', 'text' => $exception->getMessage()];
+                }
+
+                return ['redirect' => $here];
+            }
+
+            $errors = VisitSlots::validate($form, $this->today());
+
+            if ($errors === []) {
+                $added = $slots->add($form, $this->staffId);
+                $session['flash'] = ['type' => 'ok', 'text' => $added === 0
+                    ? 'Those times were already offered on that day.'
+                    : $added . ' visit time' . ($added === 1 ? '' : 's') . ' added. Families can pick ' . ($added === 1 ? 'it' : 'them') . ' when they check their status.'];
+
+                return ['redirect' => $here];
+            }
+        }
+
+        return ['html' => View::render('enrollment-visits', [
+            'slots' => $slots->upcoming($this->today()),
+            'form' => $form,
+            'errors' => $errors,
+            'csrf' => $csrf,
+            'here' => $here,
+        ])];
     }
 
     /** The school's day, Y-m-d (the app sets the school's time zone). */

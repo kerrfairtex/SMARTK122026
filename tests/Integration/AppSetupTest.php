@@ -34,6 +34,7 @@ use SmartCampus\App\SchoolYear;
 use SmartCampus\App\SensitiveDetails;
 use SmartCampus\App\SetupPages;
 use SmartCampus\App\View;
+use SmartCampus\App\VisitSlots;
 
 final class AppSetupTest extends TestCase
 {
@@ -73,7 +74,7 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
         self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
 
-        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023', '025', '026', '027', '028', '029'] as $number) {
+        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023', '025', '026', '027', '028', '029', '030'] as $number) {
             $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
             self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
         }
@@ -669,6 +670,62 @@ final class AppSetupTest extends TestCase
         $this->assertSame('locked', SmartCampusStatusCheck(self::$conn, $refB, '0000', $busy)['result']);
 
         self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('{$refA}', '{$refB}')");
+    }
+
+    public function testFamiliesPickAVisitTimeForDocuments(): void
+    {
+        require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusStatusCheck.fnc.php';
+        $this->assertSame(['08:00', '09:30', '13:30'], VisitSlots::parseTimes('9:30, 8:00; 1:30 PM, 13:30'), 'sorted, duplicates once');
+        $this->assertSame(['00:15', '12:00'], VisitSlots::parseTimes('12:15 AM 12 pm'));
+        $this->assertNull(VisitSlots::parseTimes('9:75'));
+        $this->assertNull(VisitSlots::parseTimes('noon'));
+        $this->assertSame(
+            ['Choose today or a day ahead.', 'Write the times, like 8:00, 9:00, 13:30 (or 1:30 PM).', 'Families per time must be a number from 1 to 200.'],
+            VisitSlots::validate(['date' => '2026-01-01', 'times' => '', 'capacity' => '0'], '2026-12-14')
+        );
+
+        $slots = new VisitSlots(self::$conn);
+        $day = date('Y-m-d', strtotime('+3 days'));
+        $this->assertSame(2, $slots->add(['date' => $day, 'times' => '8:00, 9:00', 'capacity' => '1'], null));
+        $this->assertSame(0, $slots->add(['date' => $day, 'times' => '8:00', 'capacity' => ''], null), 'already offered');
+        self::$db->exec("INSERT INTO enrollment_visit_slots (visit_date, starts_at, capacity) VALUES (CURRENT_DATE - 1, '08:00', 5)");
+        $now = date('Y-m-d H:i:s');
+        $open = SmartCampusOpenVisitSlots(self::$conn, $now);
+        $this->assertSame([[$day, '08:00', 1], [$day, '09:00', 1]], array_map(static fn (array $s): array => [$s['visit_date'], $s['starts_at'], $s['left']], $open), 'only times ahead');
+
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, parent_contact, status)
+            VALUES ('BATU-2026-770001', 'Ina', 'Lu', 'Grade 7', '09170000001', 'approved'),
+                   ('BATU-2026-770002', 'Ola', 'Lu', 'Grade 8', '09170000002', 'submitted'),
+                   ('BATU-2026-770003', 'Pia', 'Lu', 'Grade 9', '09170000003', 'rejected')");
+        $id = static fn (string $ref): int => (int) self::$db->query("SELECT id FROM enrollment_applications WHERE ref = '{$ref}'")->fetchColumn();
+        [$eight, $nine] = [$open[0]['id'], $open[1]['id']];
+        $past = (int) self::$db->query('SELECT id FROM enrollment_visit_slots WHERE visit_date < CURRENT_DATE')->fetchColumn();
+
+        SmartCampusBookVisitSlot(self::$conn, $id('BATU-2026-770001'), $eight, $now);
+        $this->expectExceptionOnce(static fn () => SmartCampusBookVisitSlot(self::$conn, $id('BATU-2026-770002'), $eight, $now), 'just filled up');
+        $this->expectExceptionOnce(static fn () => SmartCampusBookVisitSlot(self::$conn, $id('BATU-2026-770002'), $past, $now), 'no longer available');
+        $this->expectExceptionOnce(static fn () => SmartCampusBookVisitSlot(self::$conn, $id('BATU-2026-770003'), $nine, $now), 'can\'t book');
+        SmartCampusBookVisitSlot(self::$conn, $id('BATU-2026-770001'), $eight, $now);
+        $this->assertSame([[$day, '09:00', 1]], array_map(static fn (array $s): array => [$s['visit_date'], $s['starts_at'], $s['left']], SmartCampusOpenVisitSlots(self::$conn, $now)), 'a full time is not offered; picking the same time again is fine');
+
+        // What the family sees, and what staff see.
+        $mine = SmartCampusStatusForVerifiedRef(self::$conn, 'BATU-2026-770001');
+        $this->assertSame([SmartCampusVisitLabel($day, '08:00'), $eight, true], [$mine['visit'], $mine['visit_slot_id'], $mine['can_visit']]);
+        $this->assertFalse(SmartCampusStatusForVerifiedRef(self::$conn, 'BATU-2026-770003')['can_visit']);
+        $this->assertSame([$day, '08:00:00'], [(new Enrollment(self::$conn))->find($id('BATU-2026-770001'))['visit_date'], (new Enrollment(self::$conn))->find($id('BATU-2026-770001'))['visit_starts_at']]);
+        $upcoming = $slots->upcoming(date('Y-m-d'));
+        $this->assertSame(['Ina Lu'], array_column($upcoming[0]['families'], 'name'));
+        $html = View::render('enrollment-visits', ['slots' => $upcoming, 'form' => VisitSlots::form([]), 'errors' => [], 'csrf' => 't', 'here' => './?page=enrollment&view=visits']);
+        $this->assertStringContainsString('1 of 1 (full)', $html);
+        $this->assertSame(1, substr_count($html, 'name="remove"'), 'only the empty time can be removed');
+
+        $this->expectExceptionOnce(static fn () => $slots->delete($eight), 'nobody has picked');
+        SmartCampusBookVisitSlot(self::$conn, $id('BATU-2026-770001'), null, $now);
+        $this->assertNull(SmartCampusStatusForVerifiedRef(self::$conn, 'BATU-2026-770001')['visit'], 'cancelled');
+        $slots->delete($eight);
+
+        self::$db->exec("DELETE FROM enrollment_applications WHERE ref LIKE 'BATU-2026-77000_'");
+        self::$db->exec('DELETE FROM enrollment_visit_slots');
     }
 
     public function testStatusChangesFollowOneTable(): void

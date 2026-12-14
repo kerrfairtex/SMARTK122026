@@ -13,6 +13,8 @@
  * @package SmartCampus
  */
 
+require_once __DIR__ . '/SmartCampusVisitSlots.fnc.php';
+
 /** Failed tries allowed per hour from one network address. */
 const SMARTCAMPUS_STATUS_IP_LIMIT = 20;
 
@@ -24,7 +26,7 @@ const SMARTCAMPUS_STATUS_REF_LIMIT = 10;
  *
  * @param resource|\PgSql\Connection $conn
  * @param string $ip The caller's address, for counting failed tries.
- * @return array{result:string, application:?array{ref:string, status:string, created_at:string, reason:?string}}
+ * @return array{result:string, application:?array{id:int, ref:string, status:string, created_at:string, reason:?string, visit:?string, visit_slot_id:?int, can_visit:bool}}
  *         result: found | not_found | invalid | locked.
  */
 function SmartCampusStatusCheck( $conn, string $ref, string $last4, string $ip ): array
@@ -44,19 +46,7 @@ function SmartCampusStatusCheck( $conn, string $ref, string $last4, string $ip )
 		return [ 'result' => 'locked', 'application' => null ];
 	}
 
-	$result = pg_query_params(
-		$conn,
-		'SELECT ref, status, created_at, decision_note, parent_contact
-		FROM enrollment_applications WHERE ref = $1',
-		[ $ref ]
-	);
-
-	if ( $result === false )
-	{
-		throw new RuntimeException( 'Could not check the application status.' );
-	}
-
-	$row = pg_fetch_assoc( $result );
+	$row = SmartCampusStatusRow( $conn, $ref );
 	$digits = $row ? preg_replace( '/\D/', '', (string) $row['parent_contact'] ) : '';
 
 	// Compared in constant time; a missing application compares against a dummy.
@@ -70,15 +60,66 @@ function SmartCampusStatusCheck( $conn, string $ref, string $last4, string $ip )
 		return [ 'result' => 'not_found', 'application' => null ];
 	}
 
+	return [ 'result' => 'found', 'application' => SmartCampusStatusShape( $row ) ];
+}
+
+/**
+ * The application of a reference the family already proved in this
+ * session (see enroll_status.php), without asking for the digits again.
+ *
+ * @param resource|\PgSql\Connection $conn
+ * @return array{id:int, ref:string, status:string, created_at:string, reason:?string, visit:?string, visit_slot_id:?int, can_visit:bool}|null
+ */
+function SmartCampusStatusForVerifiedRef( $conn, string $ref ): ?array
+{
+	$row = SmartCampusStatusRow( $conn, $ref );
+
+	return $row ? SmartCampusStatusShape( $row ) : null;
+}
+
+/**
+ * @param resource|\PgSql\Connection $conn
+ * @return array<string,?string>|null
+ */
+function SmartCampusStatusRow( $conn, string $ref ): ?array
+{
+	$result = pg_query_params(
+		$conn,
+		'SELECT a.id, a.ref, a.status, a.created_at, a.decision_note, a.parent_contact, a.purged_at,
+			a.visit_slot_id, v.visit_date, v.starts_at
+		FROM enrollment_applications a
+		LEFT JOIN enrollment_visit_slots v ON v.id = a.visit_slot_id
+		WHERE a.ref = $1',
+		[ $ref ]
+	);
+
+	if ( $result === false )
+	{
+		throw new RuntimeException( 'Could not check the application status.' );
+	}
+
+	return pg_fetch_assoc( $result ) ?: null;
+}
+
+/**
+ * What a family may see: never the learner's or parents' details.
+ *
+ * @param array<string,?string> $row
+ * @return array{id:int, ref:string, status:string, created_at:string, reason:?string, visit:?string, visit_slot_id:?int, can_visit:bool}
+ */
+function SmartCampusStatusShape( array $row ): array
+{
 	return [
-		'result' => 'found',
-		'application' => [
-			'ref' => (string) $row['ref'],
-			'status' => (string) $row['status'],
-			'created_at' => (string) $row['created_at'],
-			// The family was already texted the reason; show it again here.
-			'reason' => $row['status'] === 'rejected' && trim( (string) $row['decision_note'] ) !== '' ? (string) $row['decision_note'] : null,
-		],
+		'id' => (int) $row['id'],
+		'ref' => (string) $row['ref'],
+		'status' => (string) $row['status'],
+		'created_at' => (string) $row['created_at'],
+		// The family was already texted the reason; show it again here.
+		'reason' => $row['status'] === 'rejected' && trim( (string) $row['decision_note'] ) !== '' ? (string) $row['decision_note'] : null,
+		'visit' => $row['visit_date'] !== null ? SmartCampusVisitLabel( (string) $row['visit_date'], (string) $row['starts_at'] ) : null,
+		'visit_slot_id' => $row['visit_slot_id'] !== null ? (int) $row['visit_slot_id'] : null,
+		// Cleared after a year (migration 026): nothing more to book.
+		'can_visit' => $row['purged_at'] === null && in_array( $row['status'], SMARTCAMPUS_VISIT_STATUSES, true ),
 	];
 }
 

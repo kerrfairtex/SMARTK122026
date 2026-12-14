@@ -10,6 +10,7 @@ use RuntimeException;
 require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusEnrollment.fnc.php';
 require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusSms.fnc.php';
 require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusEnrollmentPeriod.fnc.php';
+require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusVisitSlots.fnc.php';
 
 /**
  * Online enrollment applications (enrollment_applications), with the same
@@ -330,13 +331,16 @@ final class Enrollment
      */
     public function find(int $id): ?array
     {
-        // With the names of the staff who entered (walk-in), decided and enrolled.
+        // With the names of the staff who entered (walk-in), decided and enrolled,
+        // and the visit time the family picked (migration 030).
         return $this->rows(
             "SELECT a.*, TRIM(d.first_name || ' ' || d.last_name) AS decided_by_name,
                 TRIM(e.first_name || ' ' || e.last_name) AS enrolled_by_name,
                 TRIM(c.first_name || ' ' || c.last_name) AS created_by_name,
-                TRIM(l.first_name || ' ' || l.last_name) AS lis_encoded_by_name
+                TRIM(l.first_name || ' ' || l.last_name) AS lis_encoded_by_name,
+                v.visit_date, v.starts_at AS visit_starts_at
             FROM enrollment_applications a
+            LEFT JOIN enrollment_visit_slots v ON v.id = a.visit_slot_id
             LEFT JOIN staff d ON d.staff_id = a.decided_by
             LEFT JOIN staff e ON e.staff_id = a.enrolled_by
             LEFT JOIN staff c ON c.staff_id = a.created_by

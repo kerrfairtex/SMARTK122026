@@ -174,6 +174,12 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   enrollment (`ApplicationRetention`, typed-number confirmation). Migration
   026; the privacy page says the same.
 
+- Enrolled-learner follow-up (done): an enrolled learner missing the PSA
+  certificate or SF9 (and transfer credentials for transferees) shows as
+  "temporarily enrolled: documents pending", due by October 31 of the school
+  year, coral once overdue. Staff mark learners as encoded in LIS (migration
+  027). The Enrollment list has "Documents pending" and "Not yet in LIS".
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

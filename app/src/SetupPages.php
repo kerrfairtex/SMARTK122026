@@ -85,6 +85,8 @@ final class SetupPages
         if ($id === null) {
             $status = TeacherPages::stringParam($get, 'status');
             $status = isset(Enrollment::STATUSES[$status]) ? $status : '';
+            $followUp = TeacherPages::stringParam($get, 'follow');
+            $followUp = isset(Enrollment::FOLLOW_UPS[$followUp]) ? $followUp : '';
             $query = mb_substr(trim(TeacherPages::stringParam($get, 'q')), 0, 100);
             $unit = TeacherPages::stringParam($get, 'trend') === 'month' ? 'month' : 'week';
 
@@ -96,8 +98,10 @@ final class SetupPages
             }
 
             return ['html' => View::render('enrollment', [
-                'applications' => $enrollment->applications($status, $query),
+                'applications' => $enrollment->applications($status, $query, $followUp),
                 'counts' => $enrollment->counts(),
+                'followUp' => $followUp,
+                'followUpCounts' => $enrollment->followUpCounts(),
                 'status' => $status,
                 'query' => $query,
                 'trend' => $trend,
@@ -133,6 +137,9 @@ final class SetupPages
                 } elseif ($action === 'approve' || $action === 'reject') {
                     $sms = $enrollment->decide($id, $action === 'approve', TeacherPages::stringParam($post, 'reason'));
                     $session['flash'] = ['type' => 'ok', 'text' => ($action === 'approve' ? 'Application approved.' : 'Application rejected.') . self::smsNote($sms)];
+                } elseif ($action === 'lis' || $action === 'lis-undo') {
+                    $enrollment->markEncoded($id, $action === 'lis');
+                    $session['flash'] = ['type' => 'ok', 'text' => $action === 'lis' ? 'Marked as encoded in LIS.' : 'No longer marked as encoded in LIS.'];
                 } elseif ($action === 'documents') {
                     $keys = is_array($post['documents'] ?? null) ? array_filter($post['documents'], 'is_string') : [];
                     $enrollment->saveReceived($id, array_values($keys));
@@ -192,6 +199,7 @@ final class SetupPages
             'csrf' => $csrf,
             'admin' => $this->teacherId === null,
             'preferred' => $this->teacherId === null ? [] : $this->advisedSectionNames(),
+            'today' => $this->today(),
             'sensitive' => [
                 'has' => BeefFields::facts($application, true) !== [],
                 'allowed' => $sensitive->allowed($application, $this->teacherId),

@@ -7,6 +7,7 @@
  * @var bool $admin Admins get links to learner records.
  * @var list<string> $preferred Sections to pre-select (the teacher's own).
  * @var array{has:bool, allowed:bool, shown:?array<string,string>, views:list<array{name:string, at:string}>} $sensitive
+ * @var string $today Y-m-d, for the documents deadline.
  */
 use SmartCampus\App\BeefFields;
 use SmartCampus\App\Csrf;
@@ -22,6 +23,7 @@ $name = $name !== '' ? $name : (string) $a['learner_name'];
 $here = TeacherPages::url('enrollment', ['id' => $a['id']]);
 $purged = !empty($a['purged_at']);
 $sensitive ??= ['has' => false, 'allowed' => false, 'shown' => null, 'views' => []];
+$today ??= date('Y-m-d');
 $facts = [
     'Learner' => [
         'Name' => $name,
@@ -178,6 +180,35 @@ $suggested = ($free !== [] && ($free[0]['reason'] === 'Same LRN' || in_array($a[
         </form>
     <?php elseif (!empty($a['student_id'])) : ?>
         <p>Enrolled.<?php if ($admin) : ?> <a href="<?= View::e(TeacherPages::url('students', ['id' => $a['student_id']])) ?>">Open the learner record</a><?php endif; ?></p>
+        <?php
+        $missing = array_map(static fn (string $key): string => Enrollment::DOCUMENTS[$key], Enrollment::missingDocuments($a));
+        $due = Enrollment::documentsDue((string) $a['school_year']);
+        ?>
+        <?php if ($missing !== []) : ?>
+            <p class="<?= $due !== '' && $today > $due ? 'notice notice-closed' : 'notice' ?>">
+                <strong>Temporarily enrolled: documents pending.</strong>
+                Still needs <?= View::e(implode(', ', $missing)) ?>.
+                <?php if ($due !== '') : ?>
+                    <?= $today > $due ? 'It was due by ' : 'Due by ' ?><?= View::e(Format::date($due)) ?>.
+                <?php endif; ?>
+                Tick each one under Documents when it's handed in.
+            </p>
+        <?php endif; ?>
+        <?php if (!empty($a['lis_encoded_at'])) : ?>
+            <form method="post" action="<?= View::e($here) ?>" class="actions">
+                <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+                <input type="hidden" name="action" value="lis-undo">
+                <p>Encoded in LIS on <?= View::e(Format::date((string) $a['lis_encoded_at'])) ?> by <?= View::e($who($a['lis_encoded_by_name'] ?? '')) ?>.</p>
+                <button type="submit" class="button button-quiet">Undo</button>
+            </form>
+        <?php else : ?>
+            <form method="post" action="<?= View::e($here) ?>" class="actions">
+                <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+                <input type="hidden" name="action" value="lis">
+                <p class="muted">Not yet in LIS. Mark it once the adviser has entered the learner in LIS.</p>
+                <button type="submit" class="button">Mark as encoded in LIS</button>
+            </form>
+        <?php endif; ?>
     <?php elseif ($status === 'rejected') : ?>
         <p class="muted">This application was rejected<?= !empty($a['decision_note']) ? ': ' . View::e((string) $a['decision_note']) : '.' ?></p>
     <?php else : ?>

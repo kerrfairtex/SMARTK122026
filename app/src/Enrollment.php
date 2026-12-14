@@ -46,6 +46,61 @@ final class Enrollment
 
     private const LIMIT = 100;
 
+    /** Follow-up lists for enrolled learners, by the `follow` parameter. */
+    public const FOLLOW_UPS = [
+        'documents' => 'Documents pending',
+        'lis' => 'Not yet in LIS',
+    ];
+
+    /**
+     * Documents every enrolled learner must hand in. DepEd lets a learner
+     * without them be temporarily enrolled until October 31 (DO 017 s.2025).
+     */
+    private const REQUIRED = ['birth_certificate', 'report_card'];
+
+    /**
+     * Required documents not yet checked at the school, as DOCUMENTS keys.
+     *
+     * @param array<string,mixed> $application
+     * @return list<string>
+     */
+    public static function missingDocuments(array $application): array
+    {
+        $required = self::REQUIRED;
+
+        if (($application['enrollment_type'] ?? '') === 'Transferee') {
+            $required[] = 'transfer_credentials';
+        }
+
+        return array_values(array_diff($required, self::documentKeys((string) ($application['documents_received'] ?? ''))));
+    }
+
+    /** October 31 of the school year's first year (Y-m-d), or '' when unknown. */
+    public static function documentsDue(string $schoolYear): string
+    {
+        return preg_match('/^(\d{4})-\d{4}$/', $schoolYear, $m) ? $m[1] . '-10-31' : '';
+    }
+
+    /** SQL: an enrolled learner with a required document still missing. */
+    private static function documentsPendingSql(): string
+    {
+        $missing = static fn (string $key): string => "(',' || COALESCE(documents_received, '') || ',') NOT LIKE '%,{$key},%'";
+
+        return "(student_id IS NOT NULL AND purged_at IS NULL AND ("
+            . implode(' OR ', array_map($missing, self::REQUIRED))
+            . " OR (enrollment_type = 'Transferee' AND " . $missing('transfer_credentials') . ')))';
+    }
+
+    /** SQL for a follow-up list. */
+    private static function followUpSql(string $followUp): string
+    {
+        return match ($followUp) {
+            'documents' => self::documentsPendingSql(),
+            'lis' => '(student_id IS NOT NULL AND purged_at IS NULL AND lis_encoded_at IS NULL)',
+            default => 'TRUE',
+        };
+    }
+
     /**
      * @param int|null $actorId The signed-in staff member (admin or teacher), recorded on decisions.
      */
@@ -56,10 +111,10 @@ final class Enrollment
     /**
      * @return list<array<string,mixed>>
      */
-    public function applications(string $status, string $query): array
+    public function applications(string $status, string $query, string $followUp = ''): array
     {
         $params = [];
-        $where = ['TRUE'];
+        $where = [isset(self::FOLLOW_UPS[$followUp]) ? self::followUpSql($followUp) : 'TRUE'];
 
         if (isset(self::STATUSES[$status])) {
             $params[] = $status;
@@ -76,7 +131,7 @@ final class Enrollment
         return $this->rows(
             "SELECT id, ref, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', first_name, last_name)), ''), learner_name, '') AS name, purged_at IS NOT NULL AS purged,
                 COALESCE(grade_level, '') AS grade_level, COALESCE(status, '') AS status, COALESCE(enrollment_type, '') AS enrollment_type,
-                COALESCE(documents_received, '') AS documents_received, student_id, created_at
+                COALESCE(documents_received, '') AS documents_received, student_id, created_at, lis_encoded_at IS NOT NULL AS in_lis
             FROM enrollment_applications WHERE " . implode(' AND ', $where) . '
             ORDER BY created_at DESC, id DESC LIMIT ' . self::LIMIT,
             $params
@@ -99,6 +154,40 @@ final class Enrollment
         }
 
         return $counts;
+    }
+
+    /**
+     * Enrolled learners still to follow up, per FOLLOW_UPS key.
+     *
+     * @return array<string,int>
+     */
+    public function followUpCounts(): array
+    {
+        $row = $this->rows(
+            'SELECT count(*) FILTER (WHERE ' . self::followUpSql('documents') . ') AS documents,
+                count(*) FILTER (WHERE ' . self::followUpSql('lis') . ') AS lis
+            FROM enrollment_applications',
+            []
+        )[0];
+
+        return ['documents' => (int) $row['documents'], 'lis' => (int) $row['lis']];
+    }
+
+    /**
+     * Record that an enrolled learner was entered in LIS, or undo it.
+     */
+    public function markEncoded(int $id, bool $encoded): void
+    {
+        $updated = $this->rows(
+            'UPDATE enrollment_applications
+            SET lis_encoded_at = CASE WHEN $2 THEN NOW() END, lis_encoded_by = CASE WHEN $2 THEN $3::integer END
+            WHERE id = $1 AND student_id IS NOT NULL AND purged_at IS NULL RETURNING id',
+            [$id, $encoded ? 't' : 'f', $this->actorId]
+        );
+
+        if ($updated === []) {
+            throw new RuntimeException('Only an enrolled learner can be marked as encoded in LIS.');
+        }
     }
 
     /**
@@ -158,11 +247,13 @@ final class Enrollment
         return $this->rows(
             "SELECT a.*, TRIM(d.first_name || ' ' || d.last_name) AS decided_by_name,
                 TRIM(e.first_name || ' ' || e.last_name) AS enrolled_by_name,
-                TRIM(c.first_name || ' ' || c.last_name) AS created_by_name
+                TRIM(c.first_name || ' ' || c.last_name) AS created_by_name,
+                TRIM(l.first_name || ' ' || l.last_name) AS lis_encoded_by_name
             FROM enrollment_applications a
             LEFT JOIN staff d ON d.staff_id = a.decided_by
             LEFT JOIN staff e ON e.staff_id = a.enrolled_by
             LEFT JOIN staff c ON c.staff_id = a.created_by
+            LEFT JOIN staff l ON l.staff_id = a.lis_encoded_by
             WHERE a.id = $1",
             [$id]
         )[0] ?? null;

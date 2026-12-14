@@ -1155,7 +1155,13 @@ details[open] > summary {
     margin: 0;
 }
 
-.todo {
+.overview h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+/* Needs attention: overdue first, marked in coral with a word, not colour alone. */
+.attention {
     display: grid;
     gap: var(--space-1);
     margin: 0;
@@ -1163,10 +1169,87 @@ details[open] > summary {
     list-style: none;
 }
 
-.todo a {
+.attention li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-2);
+    padding-left: var(--space-2);
+    border-left: 4px solid transparent;
+}
+
+.attention li.attention-overdue {
+    border-left-color: var(--reef-coral);
+}
+
+.attention a {
     display: inline-flex;
     align-items: center;
     min-height: var(--touch);
+}
+
+.overdue-tag {
+    color: var(--reef-coral);
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+/* Learners per grade: thin sun-gold bars, rounded at the data end. */
+.grade-bars {
+    margin: 0;
+}
+
+.grade-bars figcaption {
+    color: var(--muted);
+    font-size: 0.875rem;
+    margin-bottom: var(--space-1);
+}
+
+.grade-chart {
+    display: block;
+    width: 100%;
+    max-width: 30rem;
+    height: auto;
+    overflow: visible;
+    font-family: var(--font-utility);
+    font-size: 15px;
+}
+
+@media (min-width: 40rem) {
+    .grade-chart {
+        font-size: 12px;
+    }
+}
+
+.grade-hit {
+    fill: transparent;
+}
+
+.grade-label {
+    fill: var(--muted);
+}
+
+.grade-bar {
+    fill: var(--sun-gold);
+}
+
+.grade-value {
+    fill: var(--sand);
+    font-weight: 600;
+}
+
+.grade-row {
+    outline: none;
+}
+
+.grade-row:hover .grade-hit,
+.grade-row:focus-visible .grade-hit {
+    fill: var(--panel-raised);
+}
+
+.grade-row:focus-visible .grade-hit {
+    stroke: var(--sun-gold);
+    stroke-width: 2;
 }
 
 /* Top bar: change password link */

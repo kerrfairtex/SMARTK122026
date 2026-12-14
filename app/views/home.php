@@ -6,12 +6,14 @@
  * @var array{school_year:string, grade:string, section:string, adviser:string}|null $enrolled A student's enrollment.
  * @var array{school_year:string, next_grade:string, closes:string, continuing:?bool, confirmed_at:?string}|null $slip Students: next year's confirmation slip.
  * @var string $csrf
+ * @var list<array{text:string, url:string, age:string, overdue:bool}>|null $attention Teachers: applications waiting.
  */
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Format;
 use SmartCampus\App\View;
 
 $slip ??= null;
+$attention ??= null;
 ?>
 <h1>Hello, <?= View::e($user['first_name']) ?></h1>
 <?php if (!empty($enrolled)) : ?>
@@ -50,6 +52,12 @@ $slip ??= null;
                 <button type="submit" name="continuing" value="no" class="button button-quiet">No, I'm moving to another school</button>
             <?php endif; ?>
         </form>
+    </section>
+<?php endif; ?>
+<?php if ($attention !== null) : ?>
+    <section class="overview" aria-labelledby="attention-title">
+        <h2 id="attention-title">Enrollment: needs attention</h2>
+        <?= View::render('attention', ['items' => $attention]) ?>
     </section>
 <?php endif; ?>
 <?php if (!empty($overview)) : ?>

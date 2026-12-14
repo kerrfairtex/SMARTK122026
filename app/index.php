@@ -182,6 +182,16 @@ if ($page === 'password') {
 
     $enrolled = null;
     $slip = null;
+    $attention = null;
+
+    // Teachers handle applications too: the same list, without admin-only items.
+    if ($user['role'] === Roles::TEACHER) {
+        try {
+            $attention = AdminOverview::attention(Db::pgConnectFromEnv(getenv()), date('Y-m-d'), false);
+        } catch (Throwable $exception) {
+            error_log('[SmartCampus app] teacher attention list failed: ' . $exception->getMessage());
+        }
+    }
 
     if ($user['role'] === Roles::STUDENT) {
         // The confirmation slip: will they continue here next school year?
@@ -225,6 +235,7 @@ if ($page === 'password') {
         'overview' => $overview,
         'enrolled' => $enrolled,
         'slip' => $slip,
+        'attention' => $attention,
         'csrf' => Csrf::token($_SESSION),
     ]);
 } elseif (!$item['ready']) {

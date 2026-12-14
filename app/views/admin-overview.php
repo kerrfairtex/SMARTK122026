@@ -1,39 +1,23 @@
 <?php
 /**
- * @var array{window:?array<string,mixed>, waiting:array{submitted:int, under_review:int, to_enroll:int}, grades:list<array<string,mixed>>, confirmations?:?array{school_year:string, bySection:array<int,array{continuing:int, leaving:int}>}} $overview
+ * @var array{attention?:list<array{text:string, url:string, age:string, overdue:bool}>, window:?array<string,mixed>, waiting:array{submitted:int, under_review:int, to_enroll:int}, grades:list<array<string,mixed>>, confirmations?:?array{school_year:string, bySection:array<int,array{continuing:int, leaving:int}>}} $overview
  */
-use SmartCampus\App\TeacherPages;
 use SmartCampus\App\View;
 
-$waiting = $overview['waiting'];
-$unplaced = array_sum(array_column($overview['grades'], 'unplaced'));
-$plural = static fn (int $n, string $one, string $many): string => $n . ' ' . ($n === 1 ? $one : $many);
 $confirmations = $overview['confirmations'] ?? null;
-$todo = array_filter([
-    $waiting['submitted'] > 0 ? [$plural($waiting['submitted'], 'new application', 'new applications') . ' to review', TeacherPages::url('enrollment', ['status' => 'submitted'])] : null,
-    $waiting['under_review'] > 0 ? [$plural($waiting['under_review'], 'application', 'applications') . ' under review', TeacherPages::url('enrollment', ['status' => 'under_review'])] : null,
-    $waiting['to_enroll'] > 0 ? [$plural($waiting['to_enroll'], 'approved learner', 'approved learners') . ' to enroll', TeacherPages::url('enrollment', ['status' => 'approved'])] : null,
-    $unplaced > 0 ? [$plural($unplaced, 'learner', 'learners') . ' without a section', TeacherPages::url('sections')] : null,
-]);
 ?>
 <section class="overview" aria-labelledby="overview-title">
     <h2 id="overview-title">Enrollment</h2>
 
     <?= View::render('enrollment-window', ['window' => $overview['window'], 'link' => true]) ?>
 
-    <?php if ($todo === []) : ?>
-        <p class="muted">Nothing is waiting for you.</p>
-    <?php else : ?>
-        <ul class="todo">
-            <?php foreach ($todo as [$text, $url]) : ?>
-                <li><a href="<?= View::e($url) ?>"><?= View::e($text) ?></a></li>
-            <?php endforeach; ?>
-        </ul>
-    <?php endif; ?>
+    <h3>Needs attention</h3>
+    <?= View::render('attention', ['items' => $overview['attention'] ?? []]) ?>
 
     <?php if ($overview['grades'] === []) : ?>
         <p class="muted">No learners are enrolled this school year yet.</p>
     <?php else : ?>
+        <?= View::render('grade-bars', ['grades' => $overview['grades']]) ?>
         <div class="table-scroll" role="region" aria-label="Learners by grade and section" tabindex="0">
             <table class="table">
                 <thead>

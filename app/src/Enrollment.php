@@ -133,9 +133,15 @@ final class Enrollment
                 COALESCE(grade_level, '') AS grade_level, COALESCE(status, '') AS status, COALESCE(enrollment_type, '') AS enrollment_type,
                 COALESCE(documents_received, '') AS documents_received, student_id, created_at, lis_encoded_at IS NOT NULL AS in_lis
             FROM enrollment_applications WHERE " . implode(' AND ', $where) . '
-            ORDER BY created_at DESC, id DESC LIMIT ' . self::LIMIT,
+            ORDER BY ' . (self::isQueue($status) ? 'created_at ASC, id ASC' : 'created_at DESC, id DESC') . ' LIMIT ' . self::LIMIT,
             $params
         );
+    }
+
+    /** Statuses staff work through, so their list shows the oldest first. */
+    public static function isQueue(string $status): bool
+    {
+        return in_array($status, ['submitted', 'under_review', 'approved'], true);
     }
 
     /**
@@ -173,6 +179,16 @@ final class Enrollment
         return ['documents' => (int) $row['documents'], 'lis' => (int) $row['lis']];
     }
 
+    /** Documents pending past October 31 of the application's school year. */
+    public function documentsOverdue(string $today): int
+    {
+        return (int) $this->rows(
+            'SELECT count(*) AS n FROM enrollment_applications WHERE ' . self::documentsPendingSql()
+            . " AND school_year ~ '^\\d{4}-\\d{4}$' AND (substring(school_year, 1, 4) || '-10-31')::date < $1::date",
+            [$today]
+        )[0]['n'];
+    }
+
     /**
      * Record that an enrolled learner was entered in LIS, or undo it.
      */
@@ -206,6 +222,30 @@ final class Enrollment
         )[0];
 
         return ['submitted' => (int) $row['submitted'], 'under_review' => (int) $row['under_review'], 'to_enroll' => (int) $row['to_enroll']];
+    }
+
+    /** Days a queue may wait before it shows as overdue on staff Home. */
+    public const DUE_DAYS = ['submitted' => 3, 'under_review' => 7, 'to_enroll' => 7];
+
+    /**
+     * Whole days the oldest application in each queue has waited, as of
+     * $today (Y-m-d); null for an empty queue. Waiting counts from when it
+     * was made, or from the decision for approved ones.
+     *
+     * @return array{submitted:?int, under_review:?int, to_enroll:?int}
+     */
+    public function oldestWaiting(string $today): array
+    {
+        $row = $this->rows(
+            "SELECT $1::date - (min(created_at) FILTER (WHERE status = 'submitted'))::date AS submitted,
+                $1::date - (min(created_at) FILTER (WHERE status = 'under_review'))::date AS under_review,
+                $1::date - (min(COALESCE(decided_at, created_at)) FILTER (WHERE status IN ('approved', 'enrolled') AND student_id IS NULL))::date AS to_enroll
+            FROM enrollment_applications",
+            [$today]
+        )[0];
+        $days = static fn ($value): ?int => $value === null ? null : max(0, (int) $value);
+
+        return ['submitted' => $days($row['submitted']), 'under_review' => $days($row['under_review']), 'to_enroll' => $days($row['to_enroll'])];
     }
 
     /**

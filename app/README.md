@@ -205,6 +205,14 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   the last step is "Check your answers" with Change links. The server
   still checks everything.
 
+- Staff Home "needs attention" (done): each queue says how long its oldest
+  application has waited and is marked Overdue (coral bar + the word) past
+  3 days new / 7 days under review / 7 days approved-not-enrolled, or past
+  October 31 for documents. Overdue items come first. Teachers see the same
+  list on Home without the admin-only items. Waiting lists (New, Under
+  review, Approved) now show the oldest first. Admin Home adds horizontal
+  bars of learners per grade above the table.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

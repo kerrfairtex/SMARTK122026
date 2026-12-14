@@ -446,12 +446,38 @@ final class AppSetupTest extends TestCase
 
         $html = View::render('admin-overview', ['overview' => $overview]);
         $this->assertStringContainsString('1 new application to review', $html);
+        if ($grades[self::$grade7]['enrolled'] > 0) {
+            $this->assertStringContainsString('<svg class="grade-chart"', $html);
+            $this->assertStringContainsString('<title>' . View::e($grades[self::$grade7]['title']) . ': ' . $grades[self::$grade7]['enrolled'] . ' enrolled', $html);
+        }
         $this->assertStringContainsString('1 approved learner to enroll', $html);
         $this->assertStringNotContainsString('under review', $html);
         $this->assertStringContainsString('The online form is open', $html);
 
-        self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('BB-0031', 'BB-0032')");
-        $this->assertStringContainsString('Nothing is waiting for you.', View::render('admin-overview', ['overview' => AdminOverview::build(self::$conn, '2026-07-01')]));
+        // Needs attention: how long the oldest has waited, overdue first.
+        $today = AdminOverview::attention(self::$conn, date('Y-m-d'), true);
+        $this->assertSame(['1 new application to review', 'oldest came in today', false], [$today[0]['text'], $today[0]['age'], $today[0]['overdue']]);
+        $later = AdminOverview::attention(self::$conn, date('Y-m-d', strtotime('+10 days')), true);
+        $this->assertSame(['1 new application to review', 'oldest waiting 10 days', true], [$later[0]['text'], $later[0]['age'], $later[0]['overdue']]);
+        $this->assertSame(['1 approved learner to enroll', true], [$later[1]['text'], $later[1]['overdue']]);
+        $html = View::render('attention', ['items' => $later]);
+        $this->assertSame(2, substr_count($html, 'Overdue'), 'marked with a word, not colour alone');
+
+        // The waiting lists are queues: oldest first. Other lists stay newest first.
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, parent_contact, status, created_at)
+            VALUES ('BB-0033', 'Kim', 'Lo', 'Grade 7', 'none', 'submitted', NOW() - INTERVAL '5 days')");
+        $this->assertSame(['BB-0033', 'BB-0031'], array_column((new Enrollment(self::$conn))->applications('submitted', ''), 'ref'));
+        $this->assertNotSame('BB-0033', (new Enrollment(self::$conn))->applications('', '')[0]['ref'], 'All: newest first');
+
+        // Teachers get the same list on Home, without admin-only items.
+        $teacherHome = View::render('home', ['user' => ['first_name' => 'T'], 'menu' => [], 'overview' => null, 'enrolled' => null,
+            'attention' => AdminOverview::attention(self::$conn, date('Y-m-d'), false)]);
+        $this->assertStringContainsString('Enrollment: needs attention', $teacherHome);
+        $this->assertStringContainsString('2 new applications to review', $teacherHome);
+        $this->assertStringNotContainsString('without a section', $teacherHome);
+
+        self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('BB-0031', 'BB-0032', 'BB-0033')");
+        $this->assertStringNotContainsString('to review', View::render('admin-overview', ['overview' => AdminOverview::build(self::$conn, '2026-07-01')]));
     }
 
     /**

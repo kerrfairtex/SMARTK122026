@@ -197,12 +197,22 @@ final class BeefFields
     }
 
     /**
-     * Label => value for the staff application page; unanswered ones left out.
+     * Sensitive personal information under RA 10173 (religion, ethnic origin,
+     * health, government-issued numbers): shown only to administrators and
+     * the learner's adviser, each viewing recorded (SensitiveDetails).
+     */
+    public const SENSITIVE = [
+        'psa_cert_no', 'religion', 'is_ip', 'ip_group', 'is_4ps', 'household_4ps_id', 'has_disability', 'disability_detail',
+    ];
+
+    /**
+     * Label => value for the staff application page; unanswered ones left
+     * out. The sensitive answers come only when asked for.
      *
      * @param array<string,mixed> $application
      * @return array<string,string>
      */
-    public static function facts(array $application): array
+    public static function facts(array $application, bool $sensitive = false): array
     {
         $yesNo = static function ($value, string $detail = ''): string {
             if ($value === null || $value === '') {
@@ -216,17 +226,22 @@ final class BeefFields
         $phone = static fn (string $name, $contact): string => trim($name . ((string) $contact !== '' ? ' · ' . $contact : ''));
         $a = static fn (string $column): string => trim((string) ($application[$column] ?? ''));
 
+        if ($sensitive) {
+            return array_filter([
+                'PSA birth certificate no.' => $a('psa_cert_no'),
+                'Religion' => $a('religion'),
+                'Indigenous Peoples (IP) community' => $yesNo($application['is_ip'] ?? null, $a('ip_group')),
+                '4Ps beneficiary' => $yesNo($application['is_4ps'] ?? null, $a('household_4ps_id') !== '' ? 'Household ID ' . $a('household_4ps_id') : ''),
+                'Disability (SNEd)' => $yesNo($application['has_disability'] ?? null, $a('disability_detail')),
+            ], static fn (string $value): bool => $value !== '');
+        }
+
         return array_filter([
-            'PSA birth certificate no.' => $a('psa_cert_no'),
-            'Religion' => $a('religion'),
             'Mother tongue' => $a('mother_tongue'),
-            'Indigenous Peoples (IP) community' => $yesNo($application['is_ip'] ?? null, $a('ip_group')),
-            '4Ps beneficiary' => $yesNo($application['is_4ps'] ?? null, $a('household_4ps_id') !== '' ? 'Household ID ' . $a('household_4ps_id') : ''),
             'Permanent address' => $a('permanent_address'),
             "Father's name" => $phone($a('father_name'), $a('father_contact')),
             "Mother's maiden name" => $phone($a('mother_name'), $a('mother_contact')),
             'Legal guardian' => $phone($a('guardian_name'), $a('guardian_contact')),
-            'Disability (SNEd)' => $yesNo($application['has_disability'] ?? null, $a('disability_detail')),
             'Semester' => self::SEMESTERS[$a('shs_semester')] ?? '',
             'Track' => self::TRACKS[$a('shs_track')] ?? '',
             'Strand / elective' => $a('shs_strand'),

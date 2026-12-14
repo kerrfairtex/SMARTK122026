@@ -404,6 +404,9 @@ a:hover { text-decoration-thickness: 2px; }
 .form-group label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 400; }
 .form-group input[type="radio"] { width: 1.25rem; height: 1.25rem; accent-color: var(--tide-teal); }
 .form-field label .form-note { font-weight: 400; }
+.privacy-notice { border-left: 4px solid var(--tide-teal); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+.privacy-notice h4 { font-size: 1rem; margin: 0; }
+.privacy-notice ul { margin: var(--space-1) 0 0; padding-left: var(--space-3); }
 
 .field-error { border-color: var(--reef-coral) !important; box-shadow: 0 0 0 1px var(--reef-coral); }
 
@@ -851,6 +854,18 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                         </div>
                         <div data-wizard-step="5" hidden>
                             <h3 class="h4">Step 6 of 6: Submit</h3>
+                            <div class="privacy-notice">
+                                <h4>How the school uses this information</h4>
+                                <ul>
+                                    <li>Only to enroll the learner and to keep their DepEd record (LIS and school forms).</li>
+                                    <li>School staff see it. Religion, IP, 4Ps and disability answers are seen only by administrators and the learner's adviser.</li>
+                                    <li>If the learner is not enrolled, the details are cleared after one year.</li>
+                                    <li>You may ask to see, correct or erase it. <a href="/privacy.php#data-privacy">Read the privacy notice</a>.</li>
+                                </ul>
+                            </div>
+                            <div class="form-field">
+                                <label><input type="checkbox" id="privacy_consent" name="privacy_consent" value="1" required> I am the learner's parent or guardian, the information is true, and I agree to the school using it as described above (Data Privacy Act, RA 10173). *</label>
+                            </div>
                             <p>Nothing is paid online. The school will contact you to complete enrollment.</p>
                             <div id="wizardResult" class="wizard-result" role="status" aria-live="polite"></div>
                         </div>

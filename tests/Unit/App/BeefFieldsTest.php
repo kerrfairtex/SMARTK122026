@@ -76,12 +76,14 @@ final class BeefFieldsTest extends TestCase
         ]);
 
         $this->assertSame([
+            "Father's name" => 'Ali · 09171234567',
+            'Track' => 'Academic',
+        ], $facts, 'sensitive answers are left out');
+        $this->assertSame([
             'Religion' => 'Islam',
             'Indigenous Peoples (IP) community' => 'Yes: Sama',
             '4Ps beneficiary' => 'No',
-            "Father's name" => 'Ali · 09171234567',
-            'Track' => 'Academic',
-        ], $facts);
+        ], BeefFields::facts(['religion' => 'Islam', 'is_ip' => 't', 'ip_group' => 'Sama', 'is_4ps' => 'f', 'father_name' => 'Ali'], true));
         $this->assertSame([], BeefFields::facts([]), 'an older application shows nothing');
     }
 }

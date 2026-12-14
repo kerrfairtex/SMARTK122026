@@ -76,6 +76,11 @@ final class SetupPages
 
         $enrollment = new Enrollment($this->conn, $this->staffId ?? $this->teacherId);
         $id = TeacherPages::intParam($get, 'id');
+        $retention = new ApplicationRetention($this->conn);
+
+        if ($id === null && $isPost && $this->teacherId === null && TeacherPages::stringParam($post, 'action') === 'clear-old') {
+            return $this->clearOld($retention, $post, $session);
+        }
 
         if ($id === null) {
             $status = TeacherPages::stringParam($get, 'status');
@@ -100,11 +105,26 @@ final class SetupPages
                 'periods' => self::TREND_PERIODS,
                 'window' => (new EnrollmentPeriods($this->conn))->current($this->today()),
                 'admin' => $this->teacherId === null,
+                'retention' => $this->teacherId === null ? ['due' => $retention->due($this->today()), 'cutoff' => ApplicationRetention::cutoff($this->today())] : null,
+                'csrf' => $csrf,
             ])];
+        }
+
+        $sensitive = new SensitiveDetails($this->conn, $this->syear, $this->today());
+
+        if ($isPost && TeacherPages::stringParam($post, 'action') === 'sensitive') {
+            return $this->showSensitive($enrollment, $sensitive, $id, $session, $csrf);
         }
 
         if ($isPost) {
             $action = TeacherPages::stringParam($post, 'action');
+            $current = $enrollment->find($id);
+
+            if ($current !== null && !empty($current['purged_at'])) {
+                $session['flash'] = ['type' => 'error', 'text' => 'This application\'s personal details were cleared, so it can no longer be changed. Ask the family to apply again.'];
+
+                return ['redirect' => TeacherPages::url('enrollment', ['id' => $id])];
+            }
 
             try {
                 if ($action === 'review') {
@@ -153,16 +173,82 @@ final class SetupPages
             return ['redirect' => TeacherPages::url('enrollment')];
         }
 
-        $canEnroll = in_array($application['status'], ['approved', 'enrolled'], true) && empty($application['student_id']);
+        return ['html' => $this->applicationPage($enrollment, $sensitive, $application, $csrf, null)];
+    }
 
-        return ['html' => View::render('enrollment-application', [
+    /**
+     * @param array<string,mixed> $application
+     * @param array<string,string>|null $shown the sensitive answers, when opened
+     */
+    private function applicationPage(Enrollment $enrollment, SensitiveDetails $sensitive, array $application, string $csrf, ?array $shown): string
+    {
+        $purged = !empty($application['purged_at']);
+        $canEnroll = !$purged && in_array($application['status'], ['approved', 'enrolled'], true) && empty($application['student_id']);
+
+        return View::render('enrollment-application', [
             'application' => $application,
             'sections' => $canEnroll ? $enrollment->sectionsFor($application) : [],
-            'matches' => empty($application['student_id']) ? $enrollment->matches($application) : [],
+            'matches' => empty($application['student_id']) && !$purged ? $enrollment->matches($application) : [],
             'csrf' => $csrf,
             'admin' => $this->teacherId === null,
             'preferred' => $this->teacherId === null ? [] : $this->advisedSectionNames(),
-        ])];
+            'sensitive' => [
+                'has' => BeefFields::facts($application, true) !== [],
+                'allowed' => $sensitive->allowed($application, $this->teacherId),
+                'shown' => $shown,
+                'views' => $this->teacherId === null ? $sensitive->views((int) $application['id']) : [],
+            ],
+        ]);
+    }
+
+    /**
+     * Opens an application's sensitive answers for those who need them, and
+     * records who did. Shown on this response only, never in a link.
+     *
+     * @param array<string,mixed> $session
+     * @return array{html?:string, redirect?:string}
+     */
+    private function showSensitive(Enrollment $enrollment, SensitiveDetails $sensitive, int $id, array &$session, string $csrf): array
+    {
+        $application = $enrollment->find($id);
+
+        if ($application === null || !$sensitive->allowed($application, $this->teacherId)) {
+            $session['flash'] = ['type' => 'error', 'text' => 'Only administrators and the learner\'s adviser can see these details.'];
+
+            return ['redirect' => TeacherPages::url('enrollment', $application === null ? [] : ['id' => $id])];
+        }
+
+        $sensitive->record($id, (int) ($this->staffId ?? $this->teacherId));
+
+        return ['html' => $this->applicationPage($enrollment, $sensitive, $application, $csrf, BeefFields::facts($application, true))];
+    }
+
+    /**
+     * Clears the personal details of applications a year old that did not
+     * lead to enrollment. The admin confirms the number first.
+     *
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $session
+     * @return array{redirect:string}
+     */
+    private function clearOld(ApplicationRetention $retention, array $post, array &$session): array
+    {
+        $due = $retention->due($this->today());
+
+        if ($due === 0) {
+            $session['flash'] = ['type' => 'ok', 'text' => 'No applications are due to be cleared.'];
+        } elseif (TeacherPages::stringParam($post, 'confirm') !== (string) $due) {
+            $session['flash'] = ['type' => 'error', 'text' => 'Type the number of applications (' . $due . ') to confirm. Nothing was cleared.'];
+        } else {
+            try {
+                $cleared = $retention->clear($this->today());
+                $session['flash'] = ['type' => 'ok', 'text' => 'Cleared the personal details of ' . $cleared . ' old ' . ($cleared === 1 ? 'application' : 'applications') . '.'];
+            } catch (RuntimeException $exception) {
+                $session['flash'] = ['type' => 'error', 'text' => $exception->getMessage()];
+            }
+        }
+
+        return ['redirect' => TeacherPages::url('enrollment')];
     }
 
     /**

@@ -21,6 +21,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SmartCampus\App\AdminOverview;
 use SmartCampus\App\AdviserPages;
+use SmartCampus\App\ApplicationRetention;
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Db;
 use SmartCampus\App\Enrollment;
@@ -29,6 +30,7 @@ use SmartCampus\App\Gradebook;
 use SmartCampus\App\NewSchoolYear;
 use SmartCampus\App\SchoolSetup;
 use SmartCampus\App\SchoolYear;
+use SmartCampus\App\SensitiveDetails;
 use SmartCampus\App\SetupPages;
 use SmartCampus\App\View;
 
@@ -70,7 +72,7 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
         self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
 
-        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023', '025'] as $number) {
+        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023', '025', '026'] as $number) {
             $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
             self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
         }
@@ -469,6 +471,7 @@ final class AppSetupTest extends TestCase
             'parent_contact' => '0917 123 4567', 'parent_email' => '', 'documents' => ['birth_certificate', 'report_card', 'bogus'],
             'mother_tongue' => 'Sinama', 'is_4ps' => 'yes', 'household_4ps_id' => '1234-5678', 'same_address' => '1',
             'mother_name' => 'Lita Santos', 'mother_contact' => '0917 765 4321', 'prev_school_id' => '304512',
+            'consent' => '1',
         ];
 
         // Closed online, but walk-ins can still be entered.
@@ -476,8 +479,8 @@ final class AppSetupTest extends TestCase
         $this->assertStringContainsString('online enrollment is closed', $page);
         $this->assertStringContainsString('Add walk-in application', $admin->handle('enrollment', [], [], false, $session)['html']);
 
-        $bad = $admin->handle('enrollment', ['view' => 'new'], ['enrollment_type' => 'Transferee', 'lrn' => '123', 'parent_contact' => 'abc', 'birth_date' => '2099-01-01'] + $valid, true, $session)['html'];
-        foreach (['Enter the previous school', 'The LRN is 12 digits', 'Enter a mobile number', 'Check the birthdate'] as $message) {
+        $bad = $admin->handle('enrollment', ['view' => 'new'], ['enrollment_type' => 'Transferee', 'lrn' => '123', 'parent_contact' => 'abc', 'birth_date' => '2099-01-01', 'consent' => ''] + $valid, true, $session)['html'];
+        foreach (['Enter the previous school', 'The LRN is 12 digits', 'Enter a mobile number', 'Check the birthdate', 'Read the privacy notice to the parent or guardian'] as $message) {
             $this->assertStringContainsString($message, $bad);
         }
         $this->assertStringContainsString('aria-invalid="true"', $bad);
@@ -496,9 +499,19 @@ final class AppSetupTest extends TestCase
         ]);
         $shown = html_entity_decode($admin->handle('enrollment', ['id' => (string) $row['id']], [], false, $session)['html'], ENT_QUOTES);
         $this->assertStringContainsString('Walk-in application entered by ', $shown);
-        foreach (['DepEd enrollment form', 'Sinama', 'Yes: Household ID 1234-5678', "Mother's maiden name", 'Lita Santos · 0917 765 4321', '304512'] as $text) {
+        foreach (['DepEd enrollment form', 'Sinama', "Mother's maiden name", 'Lita Santos · 0917 765 4321', '304512', 'Show sensitive details'] as $text) {
             $this->assertStringContainsString($text, $shown);
         }
+        $this->assertNotNull($row['consent_at'], 'the guardian agreed to the privacy notice');
+
+        // 4Ps is sensitive: shown only when opened, and the opening is recorded.
+        $this->assertStringNotContainsString('Household ID 1234-5678', $shown);
+        $opened = $admin->handle('enrollment', ['id' => (string) $row['id']], ['csrf' => $csrf, 'action' => 'sensitive'], true, $session)['html'];
+        $this->assertStringContainsString('Yes: Household ID 1234-5678', $opened);
+        $this->assertSame(1, (int) self::$db->query('SELECT count(*) FROM enrollment_sensitive_views WHERE staff_id = 1 AND application_id = ' . (int) $row['id'])->fetchColumn());
+        $again = $admin->handle('enrollment', ['id' => (string) $row['id']], [], false, $session)['html'];
+        $this->assertStringContainsString('Opened once', $again);
+        $this->assertStringNotContainsString('Household ID 1234-5678', $again);
 
         // Senior High needs the semester and track.
         $shs = $admin->handle('enrollment', ['view' => 'new'], ['grade_level' => 'Grade 11', 'lrn' => ''] + $valid, true, $session)['html'];
@@ -518,6 +531,78 @@ final class AppSetupTest extends TestCase
         // Online applications are marked as such.
         $this->assertSame(0, (int) self::$db->query("SELECT count(*) FROM enrollment_applications WHERE source IS NULL")->fetchColumn());
         self::$db->exec("DELETE FROM enrollment_applications WHERE last_name = 'O''Neil'");
+    }
+
+    /**
+     * @depends testEnrollmentReviewSectionsAndExistingLearners
+     */
+    public function testOnlyTheAdviserOrAdminSeesSensitiveDetails(): void
+    {
+        // Dan (student 9101) was enrolled in Sampaguita, which TEACHER advises.
+        self::$db->exec("UPDATE enrollment_applications SET religion = 'Islam', is_ip = true, ip_group = 'Sama' WHERE ref = 'BB-0012'");
+        $id = (int) self::$db->query("SELECT id FROM enrollment_applications WHERE ref = 'BB-0012'")->fetchColumn();
+        $session = [];
+        $csrf = Csrf::token($session);
+        $views = static fn (): int => (int) self::$db->query('SELECT count(*) FROM enrollment_sensitive_views WHERE application_id = ' . $id)->fetchColumn();
+
+        $other = new SetupPages(self::$db, self::$conn, self::SYEAR, 999);
+        $page = html_entity_decode($other->handle('enrollment', ['id' => (string) $id], [], false, $session)['html'], ENT_QUOTES);
+        $this->assertStringContainsString("Only administrators and the learner's adviser", $page);
+        $this->assertStringNotContainsString('Show sensitive details', $page);
+        $refused = $other->handle('enrollment', ['id' => (string) $id], ['csrf' => $csrf, 'action' => 'sensitive'], true, $session);
+        $this->assertArrayHasKey('redirect', $refused);
+        $this->assertSame('error', $session['flash']['type']);
+        $this->assertSame(0, $views(), 'nothing recorded');
+
+        $adviser = new SetupPages(self::$db, self::$conn, self::SYEAR, self::TEACHER);
+        $opened = $adviser->handle('enrollment', ['id' => (string) $id], ['csrf' => $csrf, 'action' => 'sensitive'], true, $session)['html'];
+        $this->assertStringContainsString('Islam', $opened);
+        $this->assertStringContainsString('Yes: Sama', $opened);
+        $this->assertSame(1, $views());
+        $this->assertStringNotContainsString('Opened once', $adviser->handle('enrollment', ['id' => (string) $id], [], false, $session)['html'], 'only admins see who opened them');
+
+        // Not yet enrolled: no adviser yet, so teachers can't open them.
+        $this->assertFalse((new SensitiveDetails(self::$conn, self::SYEAR, date('Y-m-d')))->allowed(['student_id' => null], self::TEACHER));
+        $this->assertTrue((new SensitiveDetails(self::$conn, self::SYEAR, date('Y-m-d')))->allowed(['student_id' => null], null), 'admins can');
+    }
+
+    public function testAdminClearsOldApplicationsThatDidNotEnroll(): void
+    {
+        self::$db->exec("INSERT INTO enrollment_applications (ref, learner_name, first_name, last_name, birth_date, address, grade_level, sex, school_year, parent_name, parent_contact, religion, status, created_at, student_id)
+            VALUES ('BB-OLD1', 'Old One', 'Old', 'One', '2010-01-01', 'Purok 9', 'Grade 8', 'Male', '2024-2025', 'Pa One', '09171234567', 'Islam', 'rejected', NOW() - INTERVAL '400 days', NULL),
+                   ('BB-OLD2', 'Old Two', 'Old', 'Two', '2010-01-01', 'Purok 9', 'Grade 8', 'Male', '2024-2025', 'Pa Two', '09171234567', NULL, 'enrolled', NOW() - INTERVAL '400 days', 9101),
+                   ('BB-NEW1', 'New One', 'New', 'One', '2010-01-01', 'Purok 9', 'Grade 8', 'Male', '2026-2027', 'Pa New', '09171234567', NULL, 'rejected', NOW() - INTERVAL '300 days', NULL)");
+        $session = [];
+        $csrf = Csrf::token($session);
+        $admin = new SetupPages(self::$db, self::$conn, self::SYEAR, null, 1);
+
+        $list = $admin->handle('enrollment', [], [], false, $session)['html'];
+        $this->assertStringContainsString('Clear 1 old application', $list);
+        $this->assertStringNotContainsString('Clear 1 old application', (new SetupPages(self::$db, self::$conn, self::SYEAR, self::TEACHER))->handle('enrollment', [], [], false, $session)['html'], 'admins only');
+
+        $admin->handle('enrollment', [], ['csrf' => $csrf, 'action' => 'clear-old', 'confirm' => '2'], true, $session);
+        $this->assertStringContainsString('Type the number of applications (1)', $session['flash']['text']);
+        (new SetupPages(self::$db, self::$conn, self::SYEAR, self::TEACHER))->handle('enrollment', [], ['csrf' => $csrf, 'action' => 'clear-old', 'confirm' => '1'], true, $session);
+        $this->assertNull(self::$db->query("SELECT purged_at FROM enrollment_applications WHERE ref = 'BB-OLD1'")->fetchColumn(), 'a teacher cannot clear');
+
+        $admin->handle('enrollment', [], ['csrf' => $csrf, 'action' => 'clear-old', 'confirm' => '1'], true, $session);
+        $this->assertSame('Cleared the personal details of 1 old application.', $session['flash']['text']);
+        $rows = self::$db->query("SELECT ref, learner_name, last_name, birth_date, address, parent_contact, religion, grade_level, sex, status, purged_at IS NOT NULL AS purged
+            FROM enrollment_applications WHERE ref IN ('BB-OLD1', 'BB-OLD2', 'BB-NEW1') ORDER BY ref")->fetchAll(PDO::FETCH_ASSOC);
+        $this->assertSame(['BB-NEW1', 'New One', false], [$rows[0]['ref'], $rows[0]['learner_name'], $rows[0]['purged']], 'under a year: kept');
+        $this->assertSame(['BB-OLD1', null, null, null, null, null, null, 'Grade 8', 'Male', 'rejected', true], array_values($rows[1]));
+        $this->assertSame(['Old Two', false], [$rows[2]['learner_name'], $rows[2]['purged']], 'enrolled: part of the school record');
+
+        $id = (int) self::$db->query("SELECT id FROM enrollment_applications WHERE ref = 'BB-OLD1'")->fetchColumn();
+        $this->assertStringContainsString('Details cleared', $admin->handle('enrollment', ['q' => 'BB-OLD1'], [], false, $session)['html']);
+        $page = $admin->handle('enrollment', ['id' => (string) $id], [], false, $session)['html'];
+        $this->assertStringContainsString('The personal details were cleared on', $page);
+        $this->assertStringNotContainsString('Save documents', $page);
+        $admin->handle('enrollment', ['id' => (string) $id], ['csrf' => $csrf, 'action' => 'approve'], true, $session);
+        $this->assertStringContainsString('can no longer be changed', $session['flash']['text']);
+        $this->assertSame(0, (new ApplicationRetention(self::$conn))->due(date('Y-m-d')), 'nothing left to clear');
+
+        self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('BB-OLD1', 'BB-OLD2', 'BB-NEW1')");
     }
 
     public function testTeachersHandleEveryApplication(): void

@@ -6,6 +6,7 @@
  * @var string $csrf
  * @var bool $admin Admins get links to learner records.
  * @var list<string> $preferred Sections to pre-select (the teacher's own).
+ * @var array{has:bool, allowed:bool, shown:?array<string,string>, views:list<array{name:string, at:string}>} $sensitive
  */
 use SmartCampus\App\BeefFields;
 use SmartCampus\App\Csrf;
@@ -19,6 +20,8 @@ $status = (string) $a['status'];
 $name = trim(implode(' ', array_filter([(string) $a['first_name'], (string) $a['middle_name'], (string) $a['last_name'], (string) $a['name_suffix']])));
 $name = $name !== '' ? $name : (string) $a['learner_name'];
 $here = TeacherPages::url('enrollment', ['id' => $a['id']]);
+$purged = !empty($a['purged_at']);
+$sensitive ??= ['has' => false, 'allowed' => false, 'shown' => null, 'views' => []];
 $facts = [
     'Learner' => [
         'Name' => $name,
@@ -52,7 +55,7 @@ if ($beef !== []) {
     $facts['DepEd enrollment form'] = $beef;
 }
 ?>
-<h1><?= View::e($name !== '' ? $name : 'Application') ?></h1>
+<h1><?= View::e($name !== '' ? $name : ($purged ? 'Application ' . $a['ref'] : 'Application')) ?></h1>
 <p><a href="<?= View::e(TeacherPages::url('enrollment')) ?>">← All applications</a></p>
 <p>
     <span class="tag"><?= View::e(Enrollment::STATUSES[$status] ?? $status) ?></span>
@@ -100,6 +103,11 @@ $suggested = ($free !== [] && ($free[0]['reason'] === 'Same LRN' || in_array($a[
     </div>
 <?php endif; ?>
 
+<?php if ($purged) : ?>
+<div class="panel">
+    <p>The personal details were cleared on <?= View::e(Format::date((string) $a['purged_at'])) ?>: the learner was not enrolled within a year of applying, as the privacy notice says. Only the reference, grade, school year and status remain. To enroll the learner now, the family applies again.</p>
+</div>
+<?php else : ?>
 <div class="panel">
     <?php if ($status === 'submitted' || $status === 'under_review') : ?>
         <p>Check the details and documents below, then approve or reject. The guardian gets a text message either way.</p>
@@ -197,6 +205,7 @@ $received = Enrollment::documentKeys($a['documents_received'] ?? '');
     </fieldset>
     <button type="submit" class="button button-quiet">Save documents</button>
 </form>
+<?php endif; ?>
 
 <?php foreach ($facts as $heading => $list) : ?>
     <h2><?= View::e($heading) ?></h2>
@@ -207,3 +216,39 @@ $received = Enrollment::documentKeys($a['documents_received'] ?? '');
         <?php endforeach; ?>
     </dl>
 <?php endforeach; ?>
+
+<?php if ($sensitive['has'] || $sensitive['views'] !== []) : ?>
+    <h2>Sensitive details</h2>
+    <div class="panel stack sensitive">
+        <?php if ($sensitive['shown'] !== null) : ?>
+            <dl class="facts">
+                <?php foreach ($sensitive['shown'] as $label => $value) : ?>
+                    <dt><?= View::e($label) ?></dt>
+                    <dd><?= View::e($value) ?></dd>
+                <?php endforeach; ?>
+            </dl>
+            <p class="muted small">Your opening was recorded. Reloading the application hides them again.</p>
+        <?php elseif (!$sensitive['has']) : ?>
+            <p class="muted">The details were cleared.</p>
+        <?php elseif ($sensitive['allowed']) : ?>
+            <p>Religion, IP community, 4Ps, disability and the PSA certificate number are sensitive personal information. Open them only when you need them, for example to encode the learner in LIS. Each opening is recorded.</p>
+            <form method="post" action="<?= View::e($here) ?>">
+                <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
+                <input type="hidden" name="action" value="sensitive">
+                <button type="submit" class="button button-quiet">Show sensitive details</button>
+            </form>
+        <?php else : ?>
+            <p class="muted">Only administrators and the learner's adviser can see religion, IP community, 4Ps, disability and the PSA certificate number.</p>
+        <?php endif; ?>
+        <?php if ($sensitive['views'] !== []) : ?>
+            <details>
+                <summary>Opened <?= count($sensitive['views']) === 1 ? 'once' : count($sensitive['views']) . ' times' ?><?= count($sensitive['views']) === 10 ? ' (latest 10)' : '' ?></summary>
+                <ul class="plain-list small">
+                    <?php foreach ($sensitive['views'] as $view) : ?>
+                        <li><?= View::e($view['name']) ?>, <?= View::e(Format::date($view['at'])) ?> at <?= View::e(date('g:i a', (int) strtotime($view['at']))) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </details>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>

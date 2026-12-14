@@ -12,6 +12,7 @@ use SmartCampus\App\AdminPages;
 use SmartCampus\App\AdviserPages;
 use SmartCampus\App\Auth;
 use SmartCampus\App\ClassAnnouncements;
+use SmartCampus\App\ContinuingConfirmation;
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Db;
 use SmartCampus\App\FormPages;
@@ -172,7 +173,7 @@ if ($page === 'password') {
 
     if ($user['role'] === Roles::ADMIN) {
         try {
-            $overview = AdminOverview::build(Db::pgConnectFromEnv(getenv()), date('Y-m-d'));
+            $overview = AdminOverview::build(Db::pgConnectFromEnv(getenv()), date('Y-m-d'), Http::schoolYear());
         } catch (Throwable $exception) {
             // The menu below still works without the overview.
             error_log('[SmartCampus app] admin overview failed: ' . $exception->getMessage());
@@ -180,17 +181,52 @@ if ($page === 'password') {
     }
 
     $enrolled = null;
+    $slip = null;
 
     if ($user['role'] === Roles::STUDENT) {
+        // The confirmation slip: will they continue here next school year?
+        if ($isPost) {
+            $answer = is_string($_POST['continuing'] ?? null) ? $_POST['continuing'] : '';
+
+            if (!Csrf::isValid($_SESSION, $_POST)) {
+                $_SESSION['flash'] = ['type' => 'error', 'text' => 'Your session expired. Please try again.'];
+            } elseif ($answer === 'yes' || $answer === 'no') {
+                try {
+                    (new ContinuingConfirmation(Db::pgConnectFromEnv(getenv()), Http::schoolYear(), date('Y-m-d')))->answer($user['id'], $answer === 'yes');
+                    $_SESSION['flash'] = ['type' => 'ok', 'text' => $answer === 'yes'
+                        ? 'Thank you. The school has your confirmation that you will continue.'
+                        : 'Thank you. The school knows you are moving to another school. Ask the registrar for your documents.'];
+                } catch (Throwable $exception) {
+                    error_log('[SmartCampus app] confirmation slip failed: ' . $exception->getMessage());
+                    $_SESSION['flash'] = ['type' => 'error', 'text' => 'Your answer was not saved. Please try again, or tell your adviser.'];
+                }
+            }
+
+            Http::redirect('./?page=home');
+        }
+
         try {
             $enrolled = StudentPages::enrolledIn(new StudentRecords(Db::connectFromEnv(getenv()), $user['id'], Http::schoolYear()), Http::schoolYear());
         } catch (Throwable $exception) {
             // The menu below still works without the summary.
             error_log('[SmartCampus app] student enrollment summary failed: ' . $exception->getMessage());
         }
+
+        try {
+            $slip = (new ContinuingConfirmation(Db::pgConnectFromEnv(getenv()), Http::schoolYear(), date('Y-m-d')))->slip($user['id']);
+        } catch (Throwable $exception) {
+            error_log('[SmartCampus app] confirmation slip failed: ' . $exception->getMessage());
+        }
     }
 
-    $content = View::render('home', ['user' => $user, 'menu' => Menu::forRole($user['role']), 'overview' => $overview, 'enrolled' => $enrolled]);
+    $content = View::render('home', [
+        'user' => $user,
+        'menu' => Menu::forRole($user['role']),
+        'overview' => $overview,
+        'enrolled' => $enrolled,
+        'slip' => $slip,
+        'csrf' => Csrf::token($_SESSION),
+    ]);
 } elseif (!$item['ready']) {
     $content = View::render('coming-soon', ['item' => $item]);
 } else {

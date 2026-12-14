@@ -22,6 +22,7 @@ use RuntimeException;
 use SmartCampus\App\AdminOverview;
 use SmartCampus\App\AdviserPages;
 use SmartCampus\App\ApplicationRetention;
+use SmartCampus\App\ContinuingConfirmation;
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Db;
 use SmartCampus\App\Enrollment;
@@ -72,7 +73,7 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
         self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
 
-        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023', '025', '026', '027'] as $number) {
+        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023', '025', '026', '027', '028'] as $number) {
             $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
             self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
         }
@@ -648,6 +649,65 @@ final class AppSetupTest extends TestCase
         $this->assertSame($before['documents'] - 1, $enrollment->followUpCounts()['documents']);
 
         self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('BB-FU1', 'BB-FU2'); DELETE FROM students WHERE student_id = 9201");
+    }
+
+    /**
+     * @depends testSectionsSetupPlacementAndClassChanges
+     */
+    public function testContinuingLearnersConfirmForNextYear(): void
+    {
+        // Learner 9401 in Grade 7, section Rosal (advised by TEACHER).
+        $rosal = (int) self::$db->query("SELECT cp.course_period_id FROM course_periods cp JOIN courses c USING (course_id)
+            JOIN course_subjects cs ON cs.subject_id = c.subject_id WHERE cs.title = 'Advisory' AND cp.short_name = 'Rosal' AND cp.syear = " . self::SYEAR)->fetchColumn();
+        $course = (int) self::$db->query("SELECT course_id FROM course_periods WHERE course_period_id = {$rosal}")->fetchColumn();
+        self::$db->exec("INSERT INTO students (student_id, first_name, last_name) VALUES (9401, 'Ria', 'Ong');
+            INSERT INTO student_enrollment (syear, school_id, student_id, grade_id, start_date, calendar_id) VALUES (2026, 1, 9401, " . self::$grade7 . ", '2026-06-15', 1);
+            INSERT INTO schedule (syear, school_id, student_id, start_date, course_id, course_period_id) VALUES (2026, 1, 9401, '2026-06-15', {$course}, {$rosal})");
+        $today = '2027-01-20';
+        $slips = new ContinuingConfirmation(self::$conn, self::SYEAR, $today);
+
+        // No dates for next year yet: no slip.
+        self::$db->exec("DELETE FROM enrollment_periods; INSERT INTO enrollment_periods (school_year, enrollment_opens, enrollment_closes) VALUES ('2026-2027', '2026-05-01', '2026-06-30')");
+        $this->assertNull($slips->slip(9401));
+        $this->expectExceptionOnce(static fn () => $slips->answer(9401, true), 'not open for you');
+
+        // Next year's dates are upcoming: the slip shows, with the next grade.
+        self::$db->exec("INSERT INTO enrollment_periods (school_year, enrollment_opens, enrollment_closes) VALUES ('2027-2028', '2027-05-01', '2027-06-30')");
+        $slip = $slips->slip(9401);
+        $this->assertSame(['2027-2028', '2027-06-30', null], [$slip['school_year'], $slip['closes'], $slip['continuing']]);
+        $nextGrade = (string) self::$db->query("SELECT title FROM school_gradelevels WHERE sort_order > (SELECT sort_order FROM school_gradelevels WHERE id = " . self::$grade7 . ") ORDER BY sort_order LIMIT 1")->fetchColumn();
+        $this->assertSame($nextGrade, $slip['next_grade']);
+        $home = View::render('home', ['user' => ['first_name' => 'Ria'], 'menu' => [], 'overview' => null, 'enrolled' => null, 'slip' => $slip, 'csrf' => 'x']);
+        $this->assertStringContainsString('Will you continue at this school? You would be in ' . $nextGrade . '. Please answer by Wed, Jun 30, 2027.', $home);
+        $this->assertStringContainsString('value="yes"', $home);
+
+        $slips->answer(9401, true);
+        $this->assertTrue($slips->slip(9401)['continuing']);
+        $this->assertSame([$rosal => ['continuing' => 1, 'leaving' => 0]], $slips->bySection());
+        $slips->answer(9401, false);
+        $this->assertSame([$rosal => ['continuing' => 0, 'leaving' => 1]], $slips->bySection(), 'one answer per learner, changeable');
+        $answered = View::render('home', ['user' => ['first_name' => 'Ria'], 'menu' => [], 'overview' => null, 'enrolled' => null, 'slip' => $slips->slip(9401), 'csrf' => 'x']);
+        $this->assertStringContainsString('You said you are moving to another school.', $answered);
+        $this->assertStringNotContainsString('value="no"', $answered);
+
+        // The admin overview counts answers per section.
+        $overview = View::render('admin-overview', ['overview' => AdminOverview::build(self::$conn, $today, self::SYEAR)]);
+        $this->assertStringContainsString('Confirmed for SY 2027–2028', $overview);
+        $this->assertMatchesRegularExpression('/Rosal: 0 of \d+ continuing, 1 leaving/', $overview);
+
+        // Already enrolled for next year, or last grade: no slip.
+        $addedSchool = self::$db->exec("INSERT INTO schools (syear, id, title) SELECT 2027, id, title FROM schools WHERE syear = 2026 AND id = 1
+            AND NOT EXISTS (SELECT 1 FROM schools WHERE syear = 2027 AND id = 1)") > 0;
+        self::$db->exec("INSERT INTO student_enrollment (syear, school_id, student_id, grade_id, start_date, calendar_id) VALUES (2027, 1, 9401, " . self::$grade7 . ", '2027-06-14', 1)");
+        $this->assertNull($slips->slip(9401));
+        $last = (int) self::$db->query('SELECT id FROM school_gradelevels ORDER BY sort_order DESC LIMIT 1')->fetchColumn();
+        self::$db->exec("DELETE FROM student_enrollment WHERE student_id = 9401 AND syear = 2027; UPDATE student_enrollment SET grade_id = {$last} WHERE student_id = 9401");
+        $this->assertNull($slips->slip(9401), 'graduating');
+
+        self::$db->exec('DELETE FROM enrollment_confirmations; DELETE FROM schedule WHERE student_id = 9401; DELETE FROM student_enrollment WHERE student_id = 9401; DELETE FROM students WHERE student_id = 9401; DELETE FROM enrollment_periods');
+        if ($addedSchool) {
+            self::$db->exec('DELETE FROM schools WHERE syear = 2027 AND id = 1');
+        }
     }
 
     public function testTeachersHandleEveryApplication(): void

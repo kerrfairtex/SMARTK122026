@@ -1406,3 +1406,28 @@ details[open] > summary {
     align-items: center;
     min-height: var(--touch);
 }
+
+/* Follow-up lists: a tick box per learner, big enough to tap. */
+.pick {
+    width: var(--touch);
+    padding: 0;
+}
+
+.pick-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--touch);
+    min-height: var(--touch);
+    cursor: pointer;
+}
+
+.pick-box input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--sun-gold);
+}
+
+.bulk-actions {
+    margin-top: var(--space-3);
+}

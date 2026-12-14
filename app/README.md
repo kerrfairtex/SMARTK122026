@@ -262,6 +262,11 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   Booking locks the time, so it never overfills. The application page shows
   the time picked.
 
+- Bulk follow-up (done): on "Not yet in LIS" and "Documents pending", tick
+  learners (or "Mark all N listed") to mark them encoded in LIS, or their
+  required documents received. Only learners still on that list change;
+  each can be undone on the learner's application. Admins and teachers.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

@@ -254,6 +254,64 @@ final class Enrollment
         }
     }
 
+    /** Most learners one bulk action changes. */
+    public const BULK_MAX = 200;
+
+    /**
+     * Mark several enrolled learners as encoded in LIS at once. Only those
+     * still on the "Not yet in LIS" list change; returns how many did.
+     *
+     * @param list<int> $ids
+     */
+    public function markEncodedMany(array $ids): int
+    {
+        return count($this->rows(
+            'UPDATE enrollment_applications SET lis_encoded_at = NOW(), lis_encoded_by = $2::integer
+            WHERE id = ANY($1::int[]) AND ' . self::followUpSql('lis') . ' RETURNING id',
+            [self::idArray($ids), $this->actorId]
+        ));
+    }
+
+    /**
+     * Mark the required documents (PSA birth certificate, report card, and
+     * transfer credentials for transferees) received for several enrolled
+     * learners at once, keeping any others already ticked. Only those on
+     * the "Documents pending" list change; returns how many did.
+     *
+     * @param list<int> $ids
+     */
+    public function receiveRequiredMany(array $ids): int
+    {
+        $changed = 0;
+
+        foreach ($this->rows(
+            'SELECT id, documents_received, enrollment_type FROM enrollment_applications
+            WHERE id = ANY($1::int[]) AND ' . self::documentsPendingSql(),
+            [self::idArray($ids)]
+        ) as $row) {
+            $keys = array_values(array_unique([...self::documentKeys($row['documents_received']), ...self::missingDocuments($row)]));
+            // No updated_at: older live tables don't have it.
+            $changed += count($this->rows(
+                'UPDATE enrollment_applications SET documents_received = $2 WHERE id = $1 RETURNING id',
+                [(int) $row['id'], implode(',', array_values(array_intersect(array_keys(self::DOCUMENTS), $keys)))]
+            ));
+        }
+
+        return $changed;
+    }
+
+    /**
+     * A Postgres int[] literal of at most BULK_MAX positive ids.
+     *
+     * @param list<int> $ids
+     */
+    private static function idArray(array $ids): string
+    {
+        $ids = array_slice(array_values(array_unique(array_filter($ids, static fn ($id): bool => is_int($id) && $id > 0))), 0, self::BULK_MAX);
+
+        return '{' . implode(',', $ids) . '}';
+    }
+
     /**
      * Applications waiting for staff: new, being reviewed, and approved but not enrolled yet.
      *

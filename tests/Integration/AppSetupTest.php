@@ -845,6 +845,55 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('BB-FU1', 'BB-FU2'); DELETE FROM students WHERE student_id = 9201");
     }
 
+    public function testFollowUpListsMarkManyAtOnce(): void
+    {
+        self::$db->exec("INSERT INTO students (student_id, first_name, last_name, username) VALUES (9211, 'Vi', 'Ho', 'vho'), (9212, 'Wu', 'Ho', 'who'), (9213, 'Xi', 'Ho', 'xho');
+            INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, school_year, enrollment_type, parent_contact, status, student_id, documents_received)
+            VALUES ('BB-BK1', 'Vi', 'Ho', 'Grade 9', '2026-2027', 'Transferee', 'none', 'enrolled', 9211, 'other'),
+                   ('BB-BK2', 'Wu', 'Ho', 'Grade 9', '2026-2027', 'New', 'none', 'enrolled', 9212, 'birth_certificate'),
+                   ('BB-BK3', 'Xi', 'Ho', 'Grade 9', '2026-2027', 'New', 'none', 'enrolled', 9213, ''),
+                   ('BB-BK4', 'Yo', 'Ho', 'Grade 9', '2026-2027', 'New', 'none', 'approved', NULL, '')");
+        $ids = array_map('intval', self::$db->query("SELECT id FROM enrollment_applications WHERE ref LIKE 'BB-BK_' ORDER BY ref")->fetchAll(PDO::FETCH_COLUMN));
+        $session = [];
+        $csrf = Csrf::token($session);
+        $teacher = new SetupPages(self::$db, self::$conn, self::SYEAR, self::TEACHER);
+        $enrollment = new Enrollment(self::$conn);
+
+        // The follow-up lists get tick boxes; other lists don't.
+        $list = $teacher->handle('enrollment', ['follow' => 'lis'], [], false, $session)['html'];
+        $this->assertStringContainsString('name="ids[]" value="' . $ids[0] . '"', $list);
+        $this->assertStringContainsString('Mark ticked as encoded in LIS', $list);
+        $this->assertStringNotContainsString('name="ids[]"', $teacher->handle('enrollment', [], [], false, $session)['html']);
+
+        // Ticked ones only; the not-enrolled one is never changed.
+        $teacher->handle('enrollment', [], ['csrf' => $csrf, 'action' => 'bulk-lis', 'scope' => 'ticked', 'ids' => [(string) $ids[0], (string) $ids[1], (string) $ids[3], 'x']], true, $session);
+        $this->assertSame('2 learners marked as encoded in LIS. To undo one, open the learner\'s application.', $session['flash']['text']);
+        $this->assertSame([true, true, false, false], array_map(
+            static fn (int $id): bool => self::$db->query("SELECT lis_encoded_at IS NOT NULL FROM enrollment_applications WHERE id = {$id}")->fetchColumn(),
+            $ids
+        ));
+        $this->assertSame([self::TEACHER], array_values(array_unique(array_map('intval', self::$db->query("SELECT lis_encoded_by FROM enrollment_applications WHERE ref IN ('BB-BK1', 'BB-BK2')")->fetchAll(PDO::FETCH_COLUMN)))));
+
+        // Nothing ticked: says so.
+        $teacher->handle('enrollment', [], ['csrf' => $csrf, 'action' => 'bulk-lis', 'scope' => 'ticked'], true, $session);
+        $this->assertSame(['error', 'Tick the learners to mark first.'], [$session['flash']['type'], $session['flash']['text']]);
+
+        // "All listed": the required documents, keeping what was ticked before.
+        $teacher->handle('enrollment', [], ['csrf' => $csrf, 'action' => 'bulk-documents', 'scope' => 'all', 'listed' => array_map('strval', $ids)], true, $session);
+        $this->assertSame('Required documents marked received for 3 learners. To change one, open the learner\'s application.', $session['flash']['text']);
+        $received = self::$db->query("SELECT ref, documents_received FROM enrollment_applications WHERE ref LIKE 'BB-BK_' ORDER BY ref")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $this->assertSame([
+            'BB-BK1' => 'birth_certificate,report_card,transfer_credentials,other',
+            'BB-BK2' => 'birth_certificate,report_card',
+            'BB-BK3' => 'birth_certificate,report_card',
+            'BB-BK4' => '',
+        ], $received);
+        $this->assertNotContains('BB-BK1', array_column($enrollment->applications('', '', 'documents'), 'ref'));
+        $this->assertSame(0, $enrollment->receiveRequiredMany($ids), 'nothing left to change');
+
+        self::$db->exec("DELETE FROM enrollment_applications WHERE ref LIKE 'BB-BK_'; DELETE FROM students WHERE student_id IN (9211, 9212, 9213)");
+    }
+
     /**
      * @depends testSectionsSetupPlacementAndClassChanges
      */

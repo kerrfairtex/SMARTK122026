@@ -9,6 +9,7 @@ use RuntimeException;
 
 require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusEnrollment.fnc.php';
 require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusSms.fnc.php';
+require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusEnrollmentPeriod.fnc.php';
 
 /**
  * Online enrollment applications (enrollment_applications), with the same
@@ -152,10 +153,15 @@ final class Enrollment
     /**
      * @return list<array<string,mixed>>
      */
-    public function applications(string $status, string $query, string $followUp = ''): array
+    public function applications(string $status, string $query, string $followUp = '', string $intake = ''): array
     {
         $params = [];
         $where = [isset(self::FOLLOW_UPS[$followUp]) ? self::followUpSql($followUp) : 'TRUE'];
+
+        if (isset(\SMARTCAMPUS_WINDOW_KINDS[$intake])) {
+            $params[] = $intake;
+            $where[] = 'intake = $' . count($params);
+        }
 
         if (isset(self::STATUSES[$status])) {
             $params[] = $status;
@@ -172,7 +178,7 @@ final class Enrollment
         return $this->rows(
             "SELECT id, ref, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', first_name, last_name)), ''), learner_name, '') AS name, purged_at IS NOT NULL AS purged,
                 COALESCE(grade_level, '') AS grade_level, COALESCE(status, '') AS status, COALESCE(enrollment_type, '') AS enrollment_type,
-                COALESCE(documents_received, '') AS documents_received, student_id, created_at, lis_encoded_at IS NOT NULL AS in_lis
+                COALESCE(documents_received, '') AS documents_received,  student_id, created_at, lis_encoded_at IS NOT NULL AS in_lis, intake
             FROM enrollment_applications WHERE " . implode(' AND ', $where) . '
             ORDER BY ' . (self::isQueue($status) ? 'created_at ASC, id ASC' : 'created_at DESC, id DESC') . ' LIMIT ' . self::LIMIT,
             $params

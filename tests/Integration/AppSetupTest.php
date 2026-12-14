@@ -73,7 +73,7 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DROP SCHEMA IF EXISTS {$schema} CASCADE; CREATE SCHEMA {$schema};");
         self::$db->exec((string) file_get_contents($root . '/rosariosis.sql'));
 
-        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023', '025', '026', '027', '028'] as $number) {
+        foreach (['004', '005', '006', '007', '008', '009', '020', '021', '022', '023', '025', '026', '027', '028', '029'] as $number) {
             $file = glob($root . '/migrations/' . $number . '_*.sql')[0];
             self::$db->exec(str_replace('kerrfairtex', $schema, (string) file_get_contents($file)));
         }
@@ -412,8 +412,8 @@ final class AppSetupTest extends TestCase
         $this->assertNull($periods->current('2026-07-01'), 'no dates yet');
         $this->assertSame('2026-2027', $periods->nextSchoolYear(self::SYEAR));
 
-        $form = static fn (string $sy, string $opens, string $closes, string $begins = ''): array =>
-            ['school_year' => $sy, 'opens' => $opens, 'closes' => $closes, 'classes_begin' => $begins];
+        $form = static fn (string $sy, string $opens, string $closes, string $begins = '', string $earlyOpens = '', string $earlyCloses = ''): array =>
+            ['school_year' => $sy, 'opens' => $opens, 'closes' => $closes, 'classes_begin' => $begins, 'early_opens' => $earlyOpens, 'early_closes' => $earlyCloses];
 
         $this->assertSame(
             ['Write the school year as two years in a row, like 2027-2028.', 'Enrollment must close on or after the day it opens.', 'Classes can\'t begin before enrollment opens.'],
@@ -440,6 +440,24 @@ final class AppSetupTest extends TestCase
         $this->assertSame(['open', '2027-2028', '2027-08-16'], [$now['state'], $now['school_year'], $now['classes_begin']]);
         $this->assertSame(['2027-2028', '2026-2027'], array_column($periods->all(), 'school_year'));
         $this->expectExceptionOnce(static fn () => $periods->save(999999, $form('2030-2031', '2030-06-01', '2030-08-15')), 'not found');
+
+        // Early registration: a second window for the same school year.
+        $early = static fn (string $earlyOpens, string $earlyCloses): array => $form('2028-2029', '2028-06-01', '2028-08-15', '', $earlyOpens, $earlyCloses);
+        $this->assertSame(['For early registration, choose both the day it opens and the day it closes, or leave both empty.'], $periods->validate($early('2028-01-27', ''), null));
+        $this->assertSame(['Early registration must close on or after the day it opens.'], $periods->validate($early('2028-02-27', '2028-01-27'), null));
+        $this->assertSame(['Early registration must close before enrollment opens.'], $periods->validate($early('2028-01-27', '2028-06-01'), null));
+        $third = $periods->save(null, $early('2028-01-29', '2028-02-29'));
+        $this->assertSame(['2028-01-29', '2028-02-29'], [$periods->find($third)['early_opens'], $periods->find($third)['early_closes']]);
+        $feb = $periods->current('2028-02-10');
+        $this->assertSame(['open', 'early_registration', '2028-2029', '2028-02-29'], [$feb['state'], $feb['kind'], $feb['school_year'], $feb['closes']]);
+        $march = $periods->current('2028-03-10');
+        $this->assertSame(['upcoming', 'enrollment', '2028-06-01'], [$march['state'], $march['kind'], $march['opens']], 'after early registration: regular enrollment is next');
+        $this->assertSame('enrollment', $periods->current('2028-07-01')['kind']);
+        $this->assertSame('early_registration', $periods->current('2028-01-01')['kind'], 'before both: the first to open');
+        $html = View::render('enrollment-window', ['window' => $feb, 'link' => false]);
+        $this->assertStringContainsString('for early registration for SY 2028–2029', $html);
+        self::$db->exec("DELETE FROM enrollment_periods WHERE id = {$third}");
+        $this->assertSame('2027-2028', $periods->current('2026-12-13')['school_year'], 'back as before for the tests that follow');
     }
 
     /**
@@ -537,6 +555,9 @@ final class AppSetupTest extends TestCase
             ['walk_in', 1, 'submitted', '2026-2027', '123456789012', 'Rhea O\'Neil', 'birth_certificate,report_card', 'birth_certificate,report_card', 'Mother'],
             [$row['source'], (int) $row['created_by'], $row['status'], $row['school_year'], $row['learner_ref_no'], $row['learner_name'], $row['documents'], $row['documents_received'], $row['parent_relationship']]
         );
+        // Tagged with the window open today (none: left empty).
+        $window = (new EnrollmentPeriods(self::$conn))->current(date('Y-m-d'));
+        $this->assertSame($window['state'] === 'open' ? $window['kind'] : null, $row['intake']);
         $this->assertSame(['Sinama', true, '1234-5678', 'Purok 2', 'Lita Santos', '304512', null], [
             $row['mother_tongue'], $row['is_4ps'], $row['household_4ps_id'], $row['permanent_address'], $row['mother_name'], $row['prev_school_id'], $row['shs_track'],
         ]);

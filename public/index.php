@@ -24,6 +24,10 @@ $formOpen = $window === null || $window['state'] === 'open';
 $longDate = static fn (string $date): string => date('j F Y', strtotime($date));
 $schoolYear = $window !== null ? $window['school_year'] : '';
 $yearLabel = $schoolYear !== '' ? 'SY ' . htmlspecialchars(str_replace('-', '–', $schoolYear), ENT_QUOTES) : '';
+// Early registration (DepEd, around February) or the regular enrollment.
+$early = $window !== null && ($window['kind'] ?? '') === 'early_registration';
+$windowName = $early ? 'Early registration' : 'Enrollment';
+$earlyWho = 'It is for learners entering Grade 7 or Grade 11 and for transferees. Learners already at the school don\'t need to register.';
 ?>
 <!doctype html>
 <html lang="en">
@@ -635,9 +639,11 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                         <?php if ($window === null) : ?>
                             <p><strong>Enroll online</strong> or at the school. Contact the school for this year's enrollment dates.</p>
                         <?php elseif ($window['state'] === 'open') : ?>
-                            <p><strong>Enrollment for <?= $yearLabel ?> is open</strong> until <?= $longDate($window['closes']) ?>.<?= $window['classes_begin'] && $window['classes_begin'] > date('Y-m-d') ? ' Classes begin on ' . $longDate($window['classes_begin']) . '.' : '' ?></p>
+                            <p><strong><?= $windowName ?> for <?= $yearLabel ?> is open</strong> until <?= $longDate($window['closes']) ?>.<?= $early ? ' ' . $earlyWho : ($window['classes_begin'] && $window['classes_begin'] > date('Y-m-d') ? ' Classes begin on ' . $longDate($window['classes_begin']) . '.' : '') ?></p>
                         <?php elseif ($window['state'] === 'upcoming') : ?>
-                            <p><strong>Enrollment for <?= $yearLabel ?> opens on <?= $longDate($window['opens']) ?></strong> and closes on <?= $longDate($window['closes']) ?>.</p>
+                            <p><strong><?= $windowName ?> for <?= $yearLabel ?> opens on <?= $longDate($window['opens']) ?></strong> and closes on <?= $longDate($window['closes']) ?>.<?= $early ? ' ' . $earlyWho : '' ?></p>
+                        <?php elseif ($early) : ?>
+                            <p><strong>Early registration for <?= $yearLabel ?> closed</strong> on <?= $longDate($window['closes']) ?>. Enrollment dates will be posted here. For transfers, contact the school.</p>
                         <?php else : ?>
                             <p><strong>Online enrollment for <?= $yearLabel ?> closed</strong> on <?= $longDate($window['closes']) ?>. For late enrollment or transfers, contact the school.</p>
                         <?php endif; ?>
@@ -668,9 +674,9 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                 <div class="enroll-grid">
                 <div>
                     <?php if ($formOpen) : ?>
-                    <p class="section__intro">Fill in the form in five short steps. Nothing is paid online: the school will contact you to complete enrollment.</p>
+                    <p class="section__intro"><?= $early ? 'This is early registration: it saves the learner\'s place, and the school confirms enrollment later. ' : '' ?>Fill in the form in six short steps. Nothing is paid online: the school will contact you to complete enrollment.</p>
                     <?php elseif ($window['state'] === 'upcoming') : ?>
-                    <p class="section__intro">The online form opens on <?= $longDate($window['opens']) ?>. You can also enroll in person at the school.</p>
+                    <p class="section__intro">The online form opens on <?= $longDate($window['opens']) ?><?= $early ? ' for early registration' : '' ?>. You can also enroll in person at the school.</p>
                     <?php else : ?>
                     <p class="section__intro">The online form is closed. To enroll now, visit the school or contact the registrar.</p>
                     <?php endif; ?>

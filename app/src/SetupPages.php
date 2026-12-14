@@ -88,6 +88,7 @@ final class SetupPages
             $followUp = TeacherPages::stringParam($get, 'follow');
             $followUp = isset(Enrollment::FOLLOW_UPS[$followUp]) ? $followUp : '';
             $query = mb_substr(trim(TeacherPages::stringParam($get, 'q')), 0, 100);
+            $intake = TeacherPages::stringParam($get, 'intake') === 'early_registration' ? 'early_registration' : '';
             $unit = TeacherPages::stringParam($get, 'trend') === 'month' ? 'month' : 'week';
 
             try {
@@ -98,7 +99,8 @@ final class SetupPages
             }
 
             return ['html' => View::render('enrollment', [
-                'applications' => $enrollment->applications($status, $query, $followUp),
+                'applications' => $enrollment->applications($status, $query, $followUp, $intake),
+                'intake' => $intake,
                 'counts' => $enrollment->counts(),
                 'followUp' => $followUp,
                 'followUpCounts' => $enrollment->followUpCounts(),
@@ -322,13 +324,15 @@ final class SetupPages
         $form = null;
 
         if ($editing === 'new') {
-            $form = ['school_year' => $periods->nextSchoolYear($this->syear), 'opens' => '', 'closes' => '', 'classes_begin' => ''];
+            $form = ['school_year' => $periods->nextSchoolYear($this->syear), 'opens' => '', 'closes' => '', 'classes_begin' => '', 'early_opens' => '', 'early_closes' => ''];
         } elseif ($period !== null) {
             $form = [
                 'school_year' => $period['school_year'],
                 'opens' => (string) $period['opens'],
                 'closes' => (string) $period['closes'],
                 'classes_begin' => (string) $period['classes_begin'],
+                'early_opens' => (string) $period['early_opens'],
+                'early_closes' => (string) $period['early_closes'],
             ];
         }
 
@@ -387,7 +391,7 @@ final class SetupPages
 
             if ($errors === []) {
                 try {
-                    $saved = (new WalkInApplication($this->conn, (int) $this->staffId))->save($form, (string) $window['school_year']);
+                    $saved = (new WalkInApplication($this->conn, (int) $this->staffId))->save($form, (string) $window['school_year'], $window['state'] === 'open' ? $window['kind'] : null);
                     $sms = \SmartCampusNotifyGuardian($this->conn, $saved['id'], 'submitted');
                     $session['flash'] = ['type' => 'ok', 'text' => 'Walk-in application saved. Reference ' . $saved['ref'] . ': give it to the family so they can check the status.' . self::smsNote($sms)];
 

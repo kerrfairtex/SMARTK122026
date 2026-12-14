@@ -11,6 +11,7 @@
  * @var bool $admin
  * @var array{due:int, cutoff:string}|null $retention Admins: old applications to clear.
  * @var string $followUp A FOLLOW_UPS key, or '' for none.
+ * @var string $intake 'early_registration' to list only those, or ''.
  * @var array<string,int> $followUpCounts
  * @var string $csrf
  */
@@ -28,6 +29,7 @@ use SmartCampus\App\View;
 
 <?= View::render('enrollment-window', ['window' => $window, 'link' => $admin]) ?>
 
+<?php $intake ??= ''; ?>
 <?php $trendParam = $unit === 'month' ? 'month' : ''; ?>
 <?= View::render('trend-chart', ['trend' => $trend, 'unit' => $unit, 'periods' => $periods, 'keep' => ['status' => $status, 'q' => $query]]) ?>
 
@@ -60,6 +62,10 @@ use SmartCampus\App\View;
         <label for="q">Name, reference or LRN</label>
         <input id="q" name="q" type="text" value="<?= View::e($query) ?>" maxlength="100">
     </div>
+    <label class="check">
+        <input type="checkbox" name="intake" value="early_registration" <?= $intake === 'early_registration' ? 'checked' : '' ?>>
+        Early registration only
+    </label>
     <button type="submit" class="button button-quiet">Search</button>
 </form>
 
@@ -83,6 +89,9 @@ use SmartCampus\App\View;
                         <td><?= View::e(Enrollment::typeLabel((string) $application['enrollment_type'])) ?></td>
                         <td>
                             <span class="tag"><?= View::e(Enrollment::STATUSES[$application['status']] ?? (string) $application['status']) ?></span>
+                            <?php if (($application['intake'] ?? null) === 'early_registration') : ?>
+                                <span class="tag tag-quiet">Early registration</span>
+                            <?php endif; ?>
                             <?php if (!empty($application['student_id']) && ($application['purged'] ?? 'f') !== 't') : ?>
                                 <span class="muted small"><?= View::e(implode(', ', array_filter([
                                     Enrollment::missingDocuments($application) !== [] ? 'documents pending' : null,

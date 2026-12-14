@@ -220,8 +220,11 @@ function generateReferenceNumber() {
 }
 
 /**
- * The school year enrollment is open for today. A form that names another
- * school year (an old page left open) is refused.
+ * The window open today (early registration or enrollment) and its school
+ * year. A form that names another school year (an old page left open) is
+ * refused.
+ *
+ * @return array{school_year:string, kind:string, closes:string}
  */
 function resolveEnrollmentPeriod($postedSchoolYear) {
     $window = SmartCampusEnrollmentWindow(db_conn(), date('Y-m-d'));
@@ -234,7 +237,7 @@ function resolveEnrollmentPeriod($postedSchoolYear) {
         throw new Exception("Enrollment for " . htmlspecialchars($postedSchoolYear) . " is not currently open. Reload the page to apply for " . htmlspecialchars($window['school_year']) . ".");
     }
 
-    return $window['school_year'];
+    return $window;
 }
 
 /**
@@ -332,7 +335,8 @@ function handleEnrollmentSubmission($data) {
     $learnerName = implode(' ', $nameParts);
 
     // The open school year, from the enrollment dates staff set.
-    $sanitized['school_year'] = resolveEnrollmentPeriod($sanitized['school_year']);
+    $window = resolveEnrollmentPeriod($sanitized['school_year']);
+    $sanitized['school_year'] = $window['school_year'];
 
     // One active application per learner.
     if ($sanitized['lrn'] !== null) {
@@ -371,10 +375,10 @@ function handleEnrollmentSubmission($data) {
         parent_name, parent_contact, parent_email,
         prev_school, last_grade, learner_ref_no, documents,
         " . implode(', ', BeefFields::COLUMNS) . ",
-        consent_at, status, created_at
+        intake, consent_at, status, created_at
     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, "
         . implode(', ', array_map(static fn (int $n): string => '$' . $n, range(21, 20 + count(BeefFields::COLUMNS))))
-        . ", NOW(), 'submitted', NOW())
+        . ', $' . (21 + count(BeefFields::COLUMNS)) . ", NOW(), 'submitted', NOW())
     RETURNING id";
 
     $params = [
@@ -399,6 +403,7 @@ function handleEnrollmentSubmission($data) {
         $sanitized['lrn'],
         $sanitized['documents'],
         ...BeefFields::params($beefValues),
+        $window['kind'],
     ];
 
     $result = pg_query_params($conn, $sql, $params);
@@ -409,7 +414,6 @@ function handleEnrollmentSubmission($data) {
 
     // Confirmation text with the reference number (never blocks the submission).
     $sms = SmartCampusNotifyGuardian($conn, (int)pg_fetch_result($result, 0, 0), 'submitted');
-    $window = SmartCampusEnrollmentWindow($conn, date('Y-m-d'));
 
     // For the confirmation page: what happens next, and by when.
     return [
@@ -418,7 +422,8 @@ function handleEnrollmentSubmission($data) {
         'status' => 'submitted',
         'message' => 'Enrollment application submitted successfully',
         'school_year' => $sanitized['school_year'],
-        'documents_by' => $window !== null && $window['school_year'] === $sanitized['school_year'] ? $window['closes'] : null,
+        'intake' => $window['kind'],
+        'documents_by' => $window['closes'],
         'sms_sent' => $sms === 'sent',
         'school_phone' => trim((string) getenv('SCHOOL_PHONE')) ?: null,
     ];
@@ -452,6 +457,7 @@ function getEnrollmentConfiguration() {
             'enrollment_opens' => $window['opens'],
             'enrollment_closes' => $window['closes'],
             'classes_begin' => $window['classes_begin'],
+            'kind' => $window['kind'],
         ],
         'status' => $isOpen ? 'Open' : 'Closed',
         'is_open' => $isOpen,

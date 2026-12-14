@@ -177,6 +177,64 @@ function SmartCampusSemaphoreSend( string $mobile, string $message ): array
 }
 
 /**
+ * The application's values the texts use, with its school year's
+ * enrollment dates; null when it doesn't exist.
+ *
+ * @return array<string,string|null>|null
+ */
+function SmartCampusSmsApplication( $conn, int $application_id ): ?array
+{
+	$result = pg_query_params(
+		$conn,
+		// With the enrollment dates of its school year, so texts can say "by" and "start" dates.
+		'SELECT a.id, a.ref, a.first_name, a.learner_name, a.parent_contact, a.school_year,
+			p.enrollment_closes AS closes, p.classes_begin
+		FROM enrollment_applications a
+		LEFT JOIN LATERAL (SELECT enrollment_closes, classes_begin FROM enrollment_periods
+			WHERE school_year = a.school_year ORDER BY id DESC LIMIT 1) p ON true
+		WHERE a.id = $1',
+		[ $application_id ]
+	);
+	$app = $result ? pg_fetch_assoc( $result ) : false;
+
+	if ( ! $app )
+	{
+		return null;
+	}
+
+	if ( empty( $app['first_name'] ) )
+	{
+		$app['first_name'] = strtok( (string) $app['learner_name'], ' ' );
+	}
+
+	return $app;
+}
+
+/**
+ * What the guardian would be texted, without sending: the text and the
+ * masked number, or a null number when it isn't a PH mobile (no text).
+ *
+ * @param array $extra Extra template values (e.g. section).
+ * @return array{text:string, to:?string}|null Null when the application doesn't exist.
+ */
+function SmartCampusSmsPreview( $conn, int $application_id, string $template, array $extra = [] ): ?array
+{
+	$app = SmartCampusSmsApplication( $conn, $application_id );
+
+	if ( $app === null )
+	{
+		return null;
+	}
+
+	$mobile = SmartCampusNormalizeMobile( (string) $app['parent_contact'] );
+
+	return [
+		'text' => SmartCampusSmsText( $template, $app + $extra ),
+		'to' => $mobile === null ? null : SmartCampusMaskMobile( $mobile ),
+	];
+}
+
+/**
  * Text the guardian of an application, and log the attempt.
  *
  * @param array $extra Extra template values (e.g. section).
@@ -186,27 +244,11 @@ function SmartCampusNotifyGuardian( $conn, int $application_id, string $template
 {
 	try
 	{
-		$result = pg_query_params(
-			$conn,
-			// With the enrollment dates of its school year, so texts can say "by" and "start" dates.
-			'SELECT a.id, a.ref, a.first_name, a.learner_name, a.parent_contact, a.school_year,
-				p.enrollment_closes AS closes, p.classes_begin
-			FROM enrollment_applications a
-			LEFT JOIN LATERAL (SELECT enrollment_closes, classes_begin FROM enrollment_periods
-				WHERE school_year = a.school_year ORDER BY id DESC LIMIT 1) p ON true
-			WHERE a.id = $1',
-			[ $application_id ]
-		);
-		$app = $result ? pg_fetch_assoc( $result ) : false;
+		$app = SmartCampusSmsApplication( $conn, $application_id );
 
-		if ( ! $app )
+		if ( $app === null )
 		{
 			return 'skipped';
-		}
-
-		if ( empty( $app['first_name'] ) )
-		{
-			$app['first_name'] = strtok( (string) $app['learner_name'], ' ' );
 		}
 
 		$mobile = SmartCampusNormalizeMobile( (string) $app['parent_contact'] );

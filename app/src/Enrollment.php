@@ -28,6 +28,47 @@ final class Enrollment
         'rejected' => 'Rejected',
     ];
 
+    /**
+     * The only status changes the app makes: from => [to, ...]. Every change
+     * (and every button offering one) checks this table. "enrolled" from
+     * "enrolled" covers old applications marked enrolled before the learner
+     * record was linked (student_id still empty).
+     */
+    public const TRANSITIONS = [
+        'submitted' => ['under_review', 'approved', 'rejected'],
+        'under_review' => ['approved', 'rejected'],
+        'approved' => ['enrolled'],
+        'enrolled' => ['enrolled'],
+        'rejected' => [],
+    ];
+
+    /**
+     * Can an application move from $from to $to? Enrolling also needs the
+     * learner not linked yet.
+     *
+     * @param array<string,mixed> $application
+     */
+    public static function can(array $application, string $to): bool
+    {
+        if (!empty($application['purged_at'])) {
+            return false;
+        }
+
+        if ($to === 'enrolled' && !empty($application['student_id'])) {
+            return false;
+        }
+
+        return in_array($to, self::TRANSITIONS[(string) ($application['status'] ?? '')] ?? [], true);
+    }
+
+    /** Statuses an application can be in to move to $to, as a Postgres array. */
+    private static function fromStatuses(string $to): string
+    {
+        $from = array_keys(array_filter(self::TRANSITIONS, static fn (array $targets): bool => in_array($to, $targets, true)));
+
+        return '{' . implode(',', $from) . '}';
+    }
+
     /** Documents the school asks for, by the key stored in documents / documents_received. */
     public const DOCUMENTS = [
         'birth_certificate' => 'PSA birth certificate',
@@ -309,12 +350,12 @@ final class Enrollment
     {
         $updated = $this->rows(
             "UPDATE enrollment_applications SET status = 'under_review', updated_at = NOW()
-            WHERE id = $1 AND status = 'submitted' RETURNING id",
-            [$id]
+            WHERE id = $1 AND status = ANY($2::text[]) AND purged_at IS NULL RETURNING id",
+            [$id, self::fromStatuses('under_review')]
         );
 
         if ($updated === []) {
-            $this->refuse($id);
+            $this->refuse($id, 'under_review');
         }
     }
 
@@ -331,12 +372,12 @@ final class Enrollment
         $updated = $this->rows(
             "UPDATE enrollment_applications SET status = $1, decision_note = NULLIF($3, ''),
                 decided_by = $4, decided_at = NOW(), updated_at = NOW()
-            WHERE id = $2 AND status IN ('submitted', 'under_review') RETURNING id",
-            [$status, $id, $reason, $this->actorId]
+            WHERE id = $2 AND status = ANY($5::text[]) AND purged_at IS NULL RETURNING id",
+            [$status, $id, $reason, $this->actorId, self::fromStatuses($status)]
         );
 
         if ($updated === []) {
-            $this->refuse($id);
+            $this->refuse($id, $status);
         }
 
         return SmartCampusNotifyGuardian($this->conn, $id, $status, $reason === '' ? [] : ['reason' => $reason]);
@@ -431,6 +472,12 @@ final class Enrollment
      */
     public function enroll(int $id, ?string $section = null, ?int $studentId = null): array
     {
+        $application = $this->find($id);
+
+        if ($application === null || !self::can($application, 'enrolled')) {
+            $this->refuse($id, 'enrolled');
+        }
+
         $student = SmartCampusEnrollApplication($this->conn, $id, $section, $studentId, $this->actorId);
         $student['sms'] = SmartCampusNotifyGuardian($this->conn, $id, 'enrolled', ['section' => $student['section'] ?? '']);
 
@@ -446,13 +493,86 @@ final class Enrollment
     /**
      * Explains why a status change didn't apply.
      */
-    private function refuse(int $id): never
+    private function refuse(int $id, string $to): never
     {
         $current = $this->find($id);
 
-        throw new RuntimeException($current === null
-            ? 'Application not found.'
-            : 'This application is already ' . str_replace('_', ' ', (string) $current['status']) . '.');
+        if ($current === null) {
+            throw new RuntimeException('Application not found.');
+        }
+
+        if (!empty($current['purged_at'])) {
+            throw new RuntimeException('This application\'s personal details were cleared, so it can no longer be changed.');
+        }
+
+        $status = (string) $current['status'];
+        $now = strtolower(self::STATUSES[$status] ?? $status);
+
+        if ($status === $to || ($to === 'enrolled' && !empty($current['student_id']))) {
+            throw new RuntimeException('This application is already ' . $now . '.');
+        }
+
+        throw new RuntimeException(match ($to) {
+            'enrolled' => in_array('approved', self::TRANSITIONS[$status] ?? [], true)
+                ? 'Approve the application before enrolling.'
+                : 'Only an approved application can be enrolled. This one is ' . $now . '.',
+            'under_review' => 'Only a new application can be marked under review. This one is ' . $now . '.',
+            default => 'This application is already ' . $now . ', so it can no longer be ' . strtolower(self::STATUSES[$to] ?? $to) . '.',
+        });
+    }
+
+    /**
+     * What enrolling would do, without doing it: which record, which
+     * section and how full it would be, the sign-in, documents still
+     * missing, and the exact text the guardian would get.
+     *
+     * @param array<string,mixed> $application
+     * @return array{name:string, grade:string, existing:?array{student_id:int, name:string}, section:?array{name:string, adviser:string, learners:int}, sms:?array{text:string, to:?string}, missing:list<string>}
+     */
+    public function enrollPreview(array $application, ?string $section, ?int $studentId): array
+    {
+        if (!self::can($application, 'enrolled')) {
+            $this->refuse((int) $application['id'], 'enrolled');
+        }
+
+        $sections = $this->sectionsFor($application);
+        $chosen = $sections[0] ?? null;
+
+        if ($section !== null) {
+            $named = array_values(array_filter($sections, static fn (array $s): bool => $s['name'] === $section));
+
+            if ($named === []) {
+                throw new RuntimeException('Section "' . $section . '" is not a section of ' . $application['grade_level'] . '.');
+            }
+
+            $chosen = $named[0];
+        }
+
+        $existing = null;
+
+        if ($studentId !== null) {
+            $free = array_values(array_filter(
+                $this->matches($application),
+                static fn (array $m): bool => $m['student_id'] === $studentId && !$m['enrolled']
+            ));
+
+            if ($free === []) {
+                throw new RuntimeException('That learner record can\'t be used: choose one listed on this page.');
+            }
+
+            $existing = ['student_id' => $studentId, 'name' => $free[0]['name']];
+        }
+
+        $name = trim((string) ($application['learner_name'] ?? ''));
+
+        return [
+            'name' => $name !== '' ? $name : trim($application['first_name'] . ' ' . $application['last_name']),
+            'grade' => (string) $application['grade_level'],
+            'existing' => $existing,
+            'section' => $chosen,
+            'sms' => SmartCampusSmsPreview($this->conn, (int) $application['id'], 'enrolled', ['section' => $chosen['name'] ?? '']),
+            'missing' => array_map(static fn (string $key): string => self::DOCUMENTS[$key], self::missingDocuments($application)),
+        ];
     }
 
     /**

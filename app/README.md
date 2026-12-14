@@ -213,6 +213,14 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   review, Approved) now show the oldest first. Admin Home adds horizontal
   bars of learners per grade above the table.
 
+- Status changes from one table (done): `Enrollment::TRANSITIONS` lists the
+  only moves (new -> under review / approved / rejected; under review ->
+  approved / rejected; approved -> enrolled). The updates, the enroll step
+  and the buttons on the application page all check it, so a decision
+  stands and a cleared application can't change. "Enroll this learner"
+  first shows a preview (record, section size after, documents missing,
+  the exact text to the guardian); "Confirm and enroll" saves it.
+
 ## Time zone
 
 "Today" is the school's day: `Asia/Manila` unless `APP_TIMEZONE` names another

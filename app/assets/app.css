@@ -1353,3 +1353,18 @@ details[open] > summary {
 .quick-count tfoot td {
     font-weight: 700;
 }
+
+/* Enroll preview: what will happen before it is saved. */
+.enroll-preview h3 {
+    margin-top: 0;
+}
+
+.sms-preview {
+    margin: var(--space-1) 0 0;
+    padding: var(--space-2) var(--space-3);
+    border-left: 4px solid var(--sun-gold);
+    background: var(--panel-raised);
+    font-family: var(--font-utility);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}

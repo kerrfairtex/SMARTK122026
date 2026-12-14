@@ -276,7 +276,7 @@ final class AppSetupTest extends TestCase
         $this->assertSame(Enrollment::REASON_MAX, mb_strlen($note));
         $this->assertStringStartsWith('Grade 7 is full; please apply at Bongao NHS x', $note);
         $this->assertSame(
-            'Batu-Batu NHS: The enrollment application of Cara (Ref BB-0011) was not approved: Grade 7 is full. Contact the school office.',
+            "Batu-Batu NHS: Cara's application (Ref BB-0011) was not approved: Grade 7 is full. Visit the school office for help.",
             SmartCampusSmsText('rejected', ['first_name' => 'Cara', 'ref' => 'BB-0011', 'reason' => 'Grade 7 is full.'])
         );
 

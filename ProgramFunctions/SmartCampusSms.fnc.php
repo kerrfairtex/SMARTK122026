@@ -42,33 +42,49 @@ function SmartCampusMaskMobile( string $mobile ): string
 /**
  * Message text for a template, kept to one 160-character SMS.
  *
- * @param array $app first_name, ref, (section)
+ * The most important thing comes first; dates say when ("by Tue Jun 30"),
+ * not how long. Only the learner's first name: no full name, birth date or
+ * other details, since a text can be read by anyone holding the phone.
+ * The school's number (SCHOOL_PHONE) is added when it is set and fits.
+ *
+ * @param array $app first_name, ref, and per template: reason (rejected),
+ *                   closes (approved, Y-m-d), school_year, section and
+ *                   classes_begin (enrolled, Y-m-d)
  */
 function SmartCampusSmsText( string $template, array $app ): string
 {
 	// First given name only ("Maria Clarissa" -> "Maria"): short and natural.
 	$name = mb_substr( (string) strtok( trim( (string) ( $app['first_name'] ?? '' ) ), ' ' ), 0, 20 ) ?: 'your child';
 	$ref = (string) ( $app['ref'] ?? '' );
+	$day = static fn ( $date ): string => ( $time = strtotime( (string) $date ) ) ? date( 'D M j', $time ) : '';
+	// Added only when it fits in the one SMS, like the school's number.
+	$tail = '';
 
 	switch ( $template )
 	{
 		case 'submitted':
-			$text = 'We received the enrollment application of ' . $name . '. Ref: ' . $ref . '. Keep this number to check the status online.';
+			$text = 'Application received for ' . $name . ', Ref ' . $ref . '. Keep this number. We will text you after the school reviews it.';
 			break;
 
 		case 'approved':
-			$text = 'The enrollment application of ' . $name . ' (Ref ' . $ref . ') is APPROVED. Please visit the school to complete enrollment.';
+			$by = $day( $app['closes'] ?? '' );
+			$text = $name . "'s application (Ref " . $ref . ') is APPROVED. Bring the PSA birth certificate and report card to the school'
+				. ( $by !== '' ? ' by ' . $by . '.' : '.' );
 			break;
 
 		case 'rejected':
 			$reason = trim( (string) ( $app['reason'] ?? '' ) );
-			$text = 'The enrollment application of ' . $name . ' (Ref ' . $ref . ') was not approved'
-				. ( $reason !== '' ? ': ' . rtrim( $reason, '. ' ) . '. Contact the school office.' : '. Please contact the school office for details.' );
+			$text = $name . "'s application (Ref " . $ref . ') was not approved'
+				. ( $reason !== '' ? ': ' . rtrim( $reason, '. ' ) . '.' : '.' );
+			$tail = ' Visit the school office for help.';
 			break;
 
 		case 'enrolled':
 			$section = trim( (string) ( $app['section'] ?? '' ) );
-			$text = $name . ' is now ENROLLED' . ( $section !== '' ? ' in section ' . $section : '' ) . '. Welcome to ' . SMARTCAMPUS_SMS_SCHOOL . '!';
+			$year = trim( (string) ( $app['school_year'] ?? '' ) );
+			$starts = $day( $app['classes_begin'] ?? '' );
+			$text = $name . ' is ENROLLED' . ( $year !== '' ? ' for SY ' . $year : '' ) . ( $section !== '' ? ', section ' . $section : '' ) . '.'
+				. ( $starts !== '' ? ' Classes start ' . $starts . '.' : ' Welcome to ' . SMARTCAMPUS_SMS_SCHOOL . '!' );
 			break;
 
 		default:
@@ -76,9 +92,18 @@ function SmartCampusSmsText( string $template, array $app ): string
 	}
 
 	// School name first (also avoids Semaphore dropping messages that start with "TEST").
-	$text = SMARTCAMPUS_SMS_SCHOOL . ': ' . $text;
+	$text = SmartCampusSmsAscii( SMARTCAMPUS_SMS_SCHOOL . ': ' . $text );
+	$phone = SmartCampusSmsAscii( trim( (string) getenv( 'SCHOOL_PHONE' ) ) );
 
-	return substr( SmartCampusSmsAscii( $text ), 0, 160 );
+	foreach ( [ SmartCampusSmsAscii( $tail ), $phone !== '' ? ' Call ' . $phone : '' ] as $extra )
+	{
+		if ( $extra !== '' && strlen( $text . $extra ) <= 160 )
+		{
+			$text .= $extra;
+		}
+	}
+
+	return substr( $text, 0, 160 );
 }
 
 /**
@@ -163,7 +188,13 @@ function SmartCampusNotifyGuardian( $conn, int $application_id, string $template
 	{
 		$result = pg_query_params(
 			$conn,
-			'SELECT id, ref, first_name, learner_name, parent_contact FROM enrollment_applications WHERE id = $1',
+			// With the enrollment dates of its school year, so texts can say "by" and "start" dates.
+			'SELECT a.id, a.ref, a.first_name, a.learner_name, a.parent_contact, a.school_year,
+				p.enrollment_closes AS closes, p.classes_begin
+			FROM enrollment_applications a
+			LEFT JOIN LATERAL (SELECT enrollment_closes, classes_begin FROM enrollment_periods
+				WHERE school_year = a.school_year ORDER BY id DESC LIMIT 1) p ON true
+			WHERE a.id = $1',
 			[ $application_id ]
 		);
 		$app = $result ? pg_fetch_assoc( $result ) : false;

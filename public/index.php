@@ -434,6 +434,22 @@ a:hover { text-decoration-thickness: 2px; }
 .submission-error__icon { display: none; }
 .submission-success__title,
 .submission-error__title { font-size: 1.125rem; margin: 0 0 var(--space-2); }
+/* The reference number is the one thing to keep: large, easy to copy. */
+.submission-success__label { margin: 0; color: var(--text-soft); }
+.submission-success__ref {
+    margin: 0 0 var(--space-3);
+    font-family: var(--font-utility);
+    font-size: clamp(1.5rem, 6vw, 2rem);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+.submission-success__next { font-size: 1rem; margin: var(--space-3) 0 var(--space-1); }
+.submission-success__steps { margin: 0 0 var(--space-3); padding-left: var(--space-4); }
+.submission-success__steps li { margin-bottom: var(--space-1); }
+.submission-success__help { margin: 0 0 var(--space-2); }
+.submission-success__title:focus { outline: none; }
 
 /* News */
 

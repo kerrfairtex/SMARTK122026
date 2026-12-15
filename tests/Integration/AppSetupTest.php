@@ -672,6 +672,31 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('{$refA}', '{$refB}')");
     }
 
+    public function testStatusPageListsOnlyTheDocumentsStillNeeded(): void
+    {
+        require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusStatusCheck.fnc.php';
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, last_name, grade_level, parent_contact, status, enrollment_type, documents_received)
+            VALUES ('BATU-2026-880001', 'Ana', 'Go', 'Grade 7', '09170000001', 'enrolled', 'New', 'birth_certificate,report_card'),
+                   ('BATU-2026-880002', 'Ben', 'Go', 'Grade 7', '09170000002', 'enrolled', 'New', 'report_card'),
+                   ('BATU-2026-880003', 'Cy', 'Go', 'Grade 8', '09170000003', 'approved', 'Transferee', NULL),
+                   ('BATU-2026-880004', 'Di', 'Go', 'Grade 8', '09170000004', 'rejected', 'New', NULL)");
+        $status = static fn (string $ref): array => SmartCampusStatusForVerifiedRef(self::$conn, $ref);
+
+        $complete = $status('BATU-2026-880001');
+        $this->assertSame([[], false], [$complete['missing'], $complete['can_visit']], 'enrolled with everything in: no visit to book');
+
+        $this->assertSame([['PSA birth certificate'], true], [$status('BATU-2026-880002')['missing'], $status('BATU-2026-880002')['can_visit']]);
+        $this->assertSame(['PSA birth certificate', 'Report card (SF9)', 'Transfer credentials'], $status('BATU-2026-880003')['missing'], 'a transferee also brings credentials');
+        $this->assertSame([[], false], [$status('BATU-2026-880004')['missing'], $status('BATU-2026-880004')['can_visit']], 'rejected: nothing to bring');
+
+        $this->assertSame('The learner is enrolled, and the school has the required documents.', SmartCampusStatusNextStep('enrolled', false));
+        $this->assertStringContainsString('October 31', SmartCampusStatusNextStep('enrolled', true));
+        $this->assertStringContainsString('reviewing', SmartCampusStatusNextStep('under_review', false));
+        $this->assertSame('', SmartCampusStatusNextStep('something_else', false));
+
+        self::$db->exec("DELETE FROM enrollment_applications WHERE ref LIKE 'BATU-2026-88000%'");
+    }
+
     public function testFamiliesPickAVisitTimeForDocuments(): void
     {
         require_once dirname(__DIR__, 2) . '/ProgramFunctions/SmartCampusStatusCheck.fnc.php';

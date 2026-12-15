@@ -128,6 +128,7 @@ if ($statusResult !== null && $statusResult['can_visit']) {
 // Map status for display. The tone picks colour + icon so a rejection
 // never looks like good news; the word itself always carries the meaning.
 $displayStatus = '';
+$nextStep = '';
 $statusTone = 'pending';
 if ($statusResult) {
     $statusTone = match ($statusResult['status']) {
@@ -135,14 +136,9 @@ if ($statusResult) {
         'rejected' => 'bad',
         default => 'pending',
     };
-    switch ($statusResult['status']) {
-        case 'submitted': $displayStatus = 'Submitted'; break;
-        case 'under_review': $displayStatus = 'Under Review'; break;
-        case 'approved': $displayStatus = 'Approved'; break;
-        case 'rejected': $displayStatus = 'Rejected'; break;
-        case 'enrolled': $displayStatus = 'Enrolled'; break;
-        default: $displayStatus = ucfirst(str_replace('_', ' ', $statusResult['status']));
-    }
+    // The same names staff see in the app.
+    $displayStatus = \SmartCampus\App\Enrollment::STATUSES[$statusResult['status']] ?? ucfirst(str_replace('_', ' ', $statusResult['status']));
+    $nextStep = SmartCampusStatusNextStep($statusResult['status'], $statusResult['missing'] !== []);
 }
 
 ?><!doctype html>
@@ -190,6 +186,7 @@ if ($statusResult) {
     .status-badge--bad { color: var(--reef-coral); }
     .status-badge--pending { color: var(--sand); }
     .error { color: var(--sand); margin-top: var(--space-3); padding-left: var(--space-2); border-left: 4px solid var(--reef-coral); font-weight: 600; }
+    .status-next { margin: var(--space-2) 0 0; color: var(--sand); }
     .hint { margin: var(--space-1) 0 0; font-size: 0.875rem; color: var(--foam); }
     .input-short { max-width: 8ch; }
     .visit h2 { font-family: var(--font-display); font-size: 1.125rem; margin-bottom: var(--space-2); }
@@ -234,6 +231,9 @@ if ($statusResult) {
             <span aria-hidden="true"><?= ['good' => '&#10003;', 'bad' => '&#10005;', 'pending' => '&#9719;'][$statusTone] ?></span>
             <?= htmlspecialchars($displayStatus) ?>
           </div>
+          <?php if ($nextStep !== ''): ?>
+            <p class="status-next"><?= htmlspecialchars($nextStep) ?></p>
+          <?php endif; ?>
           <?php if (!empty($statusResult['reason'])): ?>
             <div class="status-label" style="margin-top: var(--space-3);">Reason</div>
             <div class="status-value"><?= htmlspecialchars($statusResult['reason']) ?></div>
@@ -248,7 +248,7 @@ if ($statusResult) {
             <?php if ($visitNote !== null): ?>
               <p class="visit-note" role="status"><?= htmlspecialchars($visitNote) ?></p>
             <?php endif; ?>
-            <p>Bring the learner's PSA birth certificate and report card (SF9), and transfer credentials if transferring.
+            <p>Still needed: <?= htmlspecialchars(implode(', ', $statusResult['missing'])) ?>.
               <?= $statusResult['visit'] !== null ? 'Your time: <strong>' . htmlspecialchars($statusResult['visit']) . '</strong>.' : 'Pick a time so you don\'t have to wait in line.' ?></p>
             <?php if ($openSlots !== []): ?>
               <form method="post" action="/enroll_status.php">
@@ -277,7 +277,7 @@ if ($statusResult) {
       <?php endif; ?>
     </div>
     
-    <a href="/" class="back-link">&larr; Back to Enrollment</a>
+    <a href="/#admissions" class="back-link">&larr; Back to Enrollment</a>
   </div>
 </body>
 </html>

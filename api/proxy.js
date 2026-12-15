@@ -18,7 +18,7 @@
  * Everything else is proxied to Render:
  *   - /index.php (landing page — needs PHP execution)
  *   - /login.php (RosarioSIS login — needs PHP execution)
- *   - /privacy.php, /contact_api.php, etc.
+ *   - /privacy.php, /enroll_api.php, etc.
  *
  * @package SmartCampus
  */

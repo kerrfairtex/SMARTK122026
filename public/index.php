@@ -557,29 +557,24 @@ main li { text-align: justify; hyphens: auto; }
 .form-page__title { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem); margin: var(--space-3) 0; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* Footer */
+/* Footer: small, centred, a few short lines, no bold. */
 
 .site-footer {
     background: var(--teal-band);
     color: var(--sand);
     padding: var(--space-5) 0 var(--space-4);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-align: center;
 }
 .site-footer a { color: var(--sand); }
-.site-footer h2 { font-family: var(--font-body); font-size: 1rem; margin-bottom: var(--space-1); }
-.site-footer p { margin: 0 0 var(--space-1); }
-.site-footer .container { text-align: center; }
-.footer-grid { display: grid; gap: var(--space-4); justify-items: center; }
-.footer-label { font-weight: 600; }
-.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-4); list-style: none; margin: 0; padding: 0; }
-.footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
-.footer-base {
-    margin-top: var(--space-4);
-    padding-top: var(--space-3);
-    border-top: 1px solid rgba(237, 230, 214, 0.2);
-    color: rgba(237, 230, 214, 0.8);
-    font-size: 0.875rem;
-}
+.site-footer p { margin: 0; }
+.footer-name { font-family: var(--font-body); font-size: 1rem; font-weight: 400; margin: 0 0 var(--space-1); }
+.footer-soft { color: rgba(237, 230, 214, 0.8); }
+.footer-row { display: flex; flex-wrap: wrap; justify-content: center; list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.footer-row li + li::before { content: "\00B7"; margin: 0 var(--space-2); color: rgba(237, 230, 214, 0.6); }
+.footer-row a { display: inline-flex; align-items: center; min-height: 44px; }
+.footer-copy { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid rgba(237, 230, 214, 0.2); }
 
 @media print {
     .top-nav { display: none; }
@@ -984,25 +979,23 @@ main li { text-align: justify; hyphens: auto; }
 
     <footer class="site-footer on-dark" id="contact">
         <div class="container">
-            <div class="footer-grid">
-                <div>
-                    <h2>Batu-Batu National High School</h2>
-                    <p>Public high school, Grades 7 to 12.</p>
-                    <p>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM, Philippines. <a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener">Open the map</a></p>
-                </div>
-                <div>
-                    <h2>Contact</h2>
-                    <p><span class="footer-label">Email:</span> <a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></p>
-                    <p><span class="footer-label">Phone:</span> <a href="tel:+63629924151">(062) 992-4151</a>, through the DepEd Tawi-Tawi Schools Division Office</p>
-                </div>
-            </div>
-            <div class="footer-base">
-                <ul class="footer-links">
-                    <li><a href="/citizens_charter.php">Citizen&rsquo;s Charter</a></li>
-                    <li><a href="/privacy.php">Privacy and accessibility</a></li>
-                </ul>
-                <p>&copy; 2026 Batu-Batu National High School</p>
-            </div>
+            <h2 class="footer-name">Batu-Batu National High School</h2>
+            <p class="footer-soft">Public high school, Grades 7 to 12</p>
+            <p class="footer-soft">Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM</p>
+
+            <ul class="footer-row" aria-label="Contact">
+                <li><a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></li>
+                <li><a href="tel:+63629924151">(062) 992-4151</a></li>
+            </ul>
+            <p class="footer-soft">Phone via the DepEd Tawi-Tawi Division Office</p>
+
+            <ul class="footer-row" aria-label="More">
+                <li><a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener">Map</a></li>
+                <li><a href="/citizens_charter.php">Citizen&rsquo;s Charter</a></li>
+                <li><a href="/privacy.php">Privacy</a></li>
+            </ul>
+
+            <p class="footer-copy footer-soft">&copy; 2026 Batu-Batu National High School</p>
         </div>
     </footer>
 

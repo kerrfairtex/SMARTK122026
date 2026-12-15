@@ -162,10 +162,10 @@ if ($statusResult) {
   <meta property="og:description" content="Check your application with the reference number and the last 4 digits of the guardian's mobile number.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://smartcampk12.onrender.com/enroll_status.php">
-  <meta property="og:image" content="https://smartcampk12.onrender.com/assets/images/og-school-1200x630.jpg">
+  <meta property="og:image" content="https://smartcampk12.onrender.com/assets/images/og-seal-1200x630.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Teachers and staff in front of Batu-Batu National High School.">
+  <meta property="og:image:alt" content="The seal of Batu-Batu National High School.">
   <meta property="og:site_name" content="SmartCampus K-12">
   <meta property="og:locale" content="en_PH">
   <meta name="twitter:card" content="summary_large_image">

@@ -550,7 +550,7 @@ final class AppSetupTest extends TestCase
 
         $done = $admin->handle('enrollment', ['view' => 'new'], $valid, true, $session);
         $this->assertArrayHasKey('redirect', $done);
-        $this->assertStringContainsString('Walk-in application saved. Reference BATU-', $session['flash']['text']);
+        $this->assertMatchesRegularExpression('/Walk-in application saved\. Reference 2627-\d{4}-\d{6}-\d{2}/', $session['flash']['text']);
         $row = self::$db->query("SELECT * FROM enrollment_applications WHERE last_name = 'O''Neil'")->fetch(PDO::FETCH_ASSOC);
         $this->assertSame(
             ['walk_in', 1, 'submitted', '2026-2027', '123456789012', 'Rhea O\'Neil', 'birth_certificate,report_card', 'birth_certificate,report_card', 'Mother'],

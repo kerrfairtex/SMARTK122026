@@ -240,15 +240,20 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 .top-nav__toggle-label {
-    display: none;
+    display: inline-flex;
     align-items: center;
-    min-height: 44px;
-    padding: 0 var(--space-3);
+    justify-content: center;
+    width: 44px;
+    height: 44px;
     border: 1px solid rgba(237, 230, 214, 0.5);
     border-radius: var(--radius-2);
-    font-weight: 600;
     cursor: pointer;
 }
+.top-nav__toggle-label svg { width: 24px; height: 24px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.top-nav__toggle-label .icon-close,
+.top-nav__toggle-input:checked + .top-nav__toggle-label .icon-open { display: none; }
+.top-nav__toggle-input:checked + .top-nav__toggle-label .icon-close { display: block; }
 .top-nav__toggle-input:focus-visible + .top-nav__toggle-label { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 .top-nav__links { display: flex; align-items: center; gap: var(--space-1); }
@@ -273,19 +278,17 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .top-nav__link--signin:hover { background: rgba(255, 255, 255, 0.12); }
 
-@media (max-width: 767px) {
-    .top-nav__toggle-label { display: inline-flex; }
-    .top-nav__links {
-        display: none;
-        flex-direction: column;
-        align-items: stretch;
-        width: 100%;
-        padding-bottom: var(--space-2);
-    }
-    .top-nav__toggle-input:checked ~ .top-nav__links { display: flex; }
-    .top-nav__link { border-bottom: 1px solid rgba(237, 230, 214, 0.15); }
-    .top-nav__link--signin { justify-content: center; margin: var(--space-2) 0 0; }
+/* The menu stays behind the hamburger button at every width. */
+.top-nav .top-nav__links {
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    padding-bottom: var(--space-2);
 }
+.top-nav__toggle-input:checked ~ .top-nav__links { display: flex; }
+.top-nav .top-nav__link { border-bottom: 1px solid rgba(237, 230, 214, 0.15); }
+.top-nav .top-nav__link--signin { justify-content: center; margin: var(--space-2) 0 0; }
 
 /* Hero: light, like a service start page; the title and one clear action. */
 
@@ -306,7 +309,12 @@ a:hover { text-decoration-thickness: 2px; }
     line-height: 1.05;
     letter-spacing: -0.01em;
     margin-bottom: var(--space-3);
+    text-align: center;
 }
+
+/* Body text is justified; the header and footer keep their own alignment. */
+main p,
+main li { text-align: justify; hyphens: auto; }
 
 
 .notice {
@@ -315,6 +323,7 @@ a:hover { text-decoration-thickness: 2px; }
     border-left: 4px solid var(--teal);
     background: var(--teal-tint);
     max-width: 34rem;
+    margin-inline: auto;
 }
 .notice p { margin: 0; }
 .notice strong { color: var(--ink); }
@@ -518,7 +527,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 
 /* Step-by-step guides (How it works) */
-.guides { display: grid; gap: var(--space-2); max-width: 48rem; }
+.guides { display: grid; gap: var(--space-2); max-width: 48rem; margin-inline: auto; }
 .guide { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-2); }
 .guide summary {
     display: flex;
@@ -595,7 +604,11 @@ a:hover { text-decoration-thickness: 2px; }
         </a>
 
         <input type="checkbox" id="navToggle" class="top-nav__toggle-input">
-        <label for="navToggle" class="top-nav__toggle-label" aria-expanded="false">Menu</label>
+        <label for="navToggle" class="top-nav__toggle-label" aria-expanded="false">
+            <span class="visually-hidden">Menu</span>
+            <svg class="icon-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+            <svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+        </label>
 
         <div class="top-nav__links">
             <a class="top-nav__link" href="/enroll"<?= $formPage ? ' aria-current="page"' : '' ?>>Enroll</a>
@@ -645,7 +658,7 @@ a:hover { text-decoration-thickness: 2px; }
                                 <li><strong>Check and submit.</strong> Read your answers, and use <em>Back</em> to fix any. Tick the box to agree to the privacy notice, then press <em>Submit Application</em>.</li>
                             </ol>
                             <p>Press <em>Next</em> to move to the following step. If an answer is missing or not in the right format, the form says what to fix before you go on.</p>
-                            <p><strong>After you submit.</strong> Your reference number appears on screen, for example BATU-2026-123456. Write it down or take a screenshot. With it and the last 4 digits of the mobile number you can check the application on the <a href="/enroll_status.php">status page</a> and choose a visit time to bring the documents.</p>
+                            <p><strong>After you submit.</strong> Your reference number appears on screen, for example 2627-0012-150310-14 (school year, application number, date of birth, age). Write it down or take a screenshot. With it and the last 4 digits of the mobile number you can check the application on the <a href="/enroll_status.php">status page</a> and choose a visit time to bring the documents.</p>
                             <p class="guide__action"><a class="btn btn--primary" href="/enroll"><?= $formOpen ? 'Start the online form' : 'See when the online form opens' ?></a></p>
                         </div>
                     </details>

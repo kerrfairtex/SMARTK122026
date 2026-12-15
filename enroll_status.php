@@ -8,7 +8,7 @@
  * school still needs and the chosen visit time: never the learner's name,
  * birth date or parent details.
  *
- * Route: /enroll_status.php (?ref=BATU-2026-XXXXXX fills in the reference)
+ * Route: /enroll_status.php (?ref=2627-0012-150310-14 fills in the reference)
  * JSON API: POST /enroll_api.php?action=status with ref and phone_last4
  */
 
@@ -59,7 +59,7 @@ if (empty($_SESSION['csrf_token'])) {
 // The digits come by POST so they stay out of addresses and logs; the
 // reference may come in the link from the confirmation page.
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
-$ref = strtoupper(trim((string) ($isPost ? ($_POST['ref'] ?? '') : ($_GET['ref'] ?? ''))));
+$ref = \SmartCampus\App\ReferenceNumber::normalize((string) ($isPost ? ($_POST['ref'] ?? '') : ($_GET['ref'] ?? '')));
 $statusResult = null;
 $statusError = null;
 $visitNote = null;
@@ -109,7 +109,7 @@ if ($isPost) {
             $statusResult = $check['application'];
             $statusError = match ($check['result']) {
                 'found' => null,
-                'invalid' => 'Enter the reference number, like BATU-2026-123456, and the last 4 digits of the guardian\'s mobile number.',
+                'invalid' => 'Enter the reference number, like 2627-0012-150310-14, and the last 4 digits of the guardian\'s mobile number.',
                 'locked' => 'Too many tries. Please wait an hour, or contact the school office.',
                 default => 'No application matches that reference number and mobile number. Check both and try again.',
             };
@@ -215,7 +215,7 @@ if ($statusResult) {
         <div class="form-field">
           <label for="ref">Reference number</label>
           <input type="text" id="ref" name="ref" value="<?= htmlspecialchars($ref) ?>" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="ref-hint" required>
-          <p class="hint" id="ref-hint">From the confirmation page, for example BATU-2026-123456.</p>
+          <p class="hint" id="ref-hint">From the confirmation page, for example 2627-0012-150310-14.</p>
         </div>
         <div class="form-field">
           <label for="phone_last4">Last 4 digits of the guardian's mobile number</label>

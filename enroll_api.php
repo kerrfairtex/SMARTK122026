@@ -27,8 +27,10 @@ require_once __DIR__ . '/app/src/Session.php';
 require_once __DIR__ . '/app/src/Enrollment.php';
 require_once __DIR__ . '/app/src/BeefFields.php';
 require_once __DIR__ . '/app/src/ApplicationRules.php';
+require_once __DIR__ . '/app/src/ReferenceNumber.php';
 
 use SmartCampus\App\ApplicationRules;
+use SmartCampus\App\ReferenceNumber;
 use SmartCampus\App\BeefFields;
 use SmartCampus\App\Enrollment;
 
@@ -190,16 +192,6 @@ function sanitizeInput($data, $type = 'string') {
 }
 
 /**
- * Generate unique enrollment reference number.
- * Format: BATU-YYYY-XXXXXX (6-digit numeric, matching existing data)
- */
-function generateReferenceNumber() {
-    $year = date('Y');
-    $random_part = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-    return "BATU-{$year}-{$random_part}";
-}
-
-/**
  * The window open today (early registration or enrollment) and its school
  * year. A form that names another school year (an old page left open) is
  * refused.
@@ -340,22 +332,8 @@ function handleEnrollmentSubmission($data) {
         }
     }
 
-    // Generate unique reference number
-    $ref = generateReferenceNumber();
-
-    // Ensure ref uniqueness (retry on collision)
-    $attempts = 0;
-    while ($attempts < 5) {
-        $exists = pg_query_params($conn,
-            "SELECT id FROM kerrfairtex.enrollment_applications WHERE ref = $1",
-            [$ref]
-        );
-        if ($exists !== false && pg_num_rows($exists) === 0) {
-            break;
-        }
-        $ref = generateReferenceNumber();
-        $attempts++;
-    }
+    // School year, count, birthday and age (see ReferenceNumber)
+    $ref = ReferenceNumber::next($conn, $sanitized['school_year'], $sanitized['birth_date'], new DateTimeImmutable(date('Y-m-d')));
 
     // INSERT into enrollment_applications matching the LIVE schema
     $sql = "INSERT INTO kerrfairtex.enrollment_applications (
@@ -462,7 +440,7 @@ function getApplicationStatus($ref, $last4, $ip) {
     $check = SmartCampusStatusCheck(db_conn(), (string) $ref, (string) $last4, $ip);
 
     if ($check['result'] === 'invalid') {
-        throw new Exception("Give the reference number (BATU-YYYY-XXXXXX) and the last 4 digits of the guardian's mobile number.", 400);
+        throw new Exception("Give the reference number (like 2627-0012-150310-14) and the last 4 digits of the guardian's mobile number.", 400);
     }
 
     if ($check['result'] === 'locked') {

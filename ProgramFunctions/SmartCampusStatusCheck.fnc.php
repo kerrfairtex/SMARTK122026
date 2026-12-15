@@ -15,6 +15,7 @@
 
 require_once __DIR__ . '/SmartCampusVisitSlots.fnc.php';
 require_once dirname( __DIR__ ) . '/app/src/Enrollment.php';
+require_once dirname( __DIR__ ) . '/app/src/ReferenceNumber.php';
 
 use SmartCampus\App\Enrollment;
 
@@ -34,11 +35,11 @@ const SMARTCAMPUS_STATUS_REF_LIMIT = 10;
  */
 function SmartCampusStatusCheck( $conn, string $ref, string $last4, string $ip ): array
 {
-	$ref = strtoupper( trim( $ref ) );
+	$ref = \SmartCampus\App\ReferenceNumber::normalize( $ref );
 	$last4 = trim( $last4 );
 	$none = [ 'result' => 'invalid', 'application' => null ];
 
-	if ( ! preg_match( '/^BATU-\d{4}-\d{6}$/', $ref ) || ! preg_match( '/^\d{4}$/', $last4 ) )
+	if ( ! \SmartCampus\App\ReferenceNumber::isValid( $ref ) || ! preg_match( '/^\d{4}$/', $last4 ) )
 	{
 		return $none;
 	}

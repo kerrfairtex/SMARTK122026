@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SmartCampus\App;
 
+use DateTimeImmutable;
 use PgSql\Connection;
 use RuntimeException;
 
@@ -154,38 +155,30 @@ final class WalkInApplication
         $beef = BeefFields::params(BeefFields::values($form, $form['grade_level'], $form['address']));
         $beefPlaceholders = implode(', ', array_map(static fn (int $n): string => '$' . $n, range(23, 22 + count(BeefFields::COLUMNS))));
 
-        for ($attempt = 0; $attempt < 5; $attempt++) {
-            $ref = 'BATU-' . date('Y') . '-' . str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $ref = ReferenceNumber::next($this->conn, $schoolYear, $form['birth_date'], new DateTimeImmutable(date('Y-m-d')));
 
-            if ($this->one('SELECT 1 FROM enrollment_applications WHERE ref = $1', [$ref]) !== null) {
-                continue;
-            }
+        $row = $this->one(
+            "INSERT INTO enrollment_applications (
+                ref, learner_name, first_name, middle_name, last_name, name_suffix,
+                birth_date, sex, birthplace, address, grade_level, school_year, enrollment_type,
+                parent_name, parent_relationship, parent_contact, parent_email,
+                prev_school, last_grade, learner_ref_no, documents, documents_received,
+                status, source, created_by, created_at, consent_at, intake, " . implode(', ', BeefFields::COLUMNS) . "
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $21,
+                'submitted', 'walk_in', $22, NOW(), NOW(), \$" . (23 + count(BeefFields::COLUMNS)) . ", {$beefPlaceholders})
+            RETURNING id",
+            [
+                $ref, $name, $form['first_name'], $nullable($form['middle_name']), $form['last_name'], $nullable($form['name_suffix']),
+                $form['birth_date'], $form['sex'], $form['birthplace'], $form['address'], $form['grade_level'], $schoolYear, $form['enrollment_type'],
+                $form['parent_name'], $nullable($form['parent_relationship']), $form['parent_contact'], $nullable($form['parent_email']),
+                $form['prev_school'], $form['last_grade'], $nullable($form['lrn']), $documents,
+                $this->staffId,
+                ...$beef,
+                $intake,
+            ]
+        );
 
-            $row = $this->one(
-                "INSERT INTO enrollment_applications (
-                    ref, learner_name, first_name, middle_name, last_name, name_suffix,
-                    birth_date, sex, birthplace, address, grade_level, school_year, enrollment_type,
-                    parent_name, parent_relationship, parent_contact, parent_email,
-                    prev_school, last_grade, learner_ref_no, documents, documents_received,
-                    status, source, created_by, created_at, consent_at, intake, " . implode(', ', BeefFields::COLUMNS) . "
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $21,
-                    'submitted', 'walk_in', $22, NOW(), NOW(), \$" . (23 + count(BeefFields::COLUMNS)) . ", {$beefPlaceholders})
-                RETURNING id",
-                [
-                    $ref, $name, $form['first_name'], $nullable($form['middle_name']), $form['last_name'], $nullable($form['name_suffix']),
-                    $form['birth_date'], $form['sex'], $form['birthplace'], $form['address'], $form['grade_level'], $schoolYear, $form['enrollment_type'],
-                    $form['parent_name'], $nullable($form['parent_relationship']), $form['parent_contact'], $nullable($form['parent_email']),
-                    $form['prev_school'], $form['last_grade'], $nullable($form['lrn']), $documents,
-                    $this->staffId,
-                    ...$beef,
-                    $intake,
-                ]
-            );
-
-            return ['id' => (int) $row['id'], 'ref' => $ref];
-        }
-
-        throw new RuntimeException('Could not make a reference number. Please try again.');
+        return ['id' => (int) $row['id'], 'ref' => $ref];
     }
 
     /**

@@ -4,7 +4,8 @@
  *
  * Families check their application with the reference number and the last
  * 4 digits of the guardian's mobile number (see SmartCampusStatusCheck).
- * Only exposes status (and a rejection's reason): never the learner's name,
+ * Shows the status, the date sent, a rejection's reason, the documents the
+ * school still needs and the chosen visit time: never the learner's name,
  * birth date or parent details.
  *
  * Route: /enroll_status.php (?ref=BATU-2026-XXXXXX fills in the reference)
@@ -20,7 +21,7 @@ require_once __DIR__ . '/app/src/Http.php';
 require_once __DIR__ . '/app/src/Session.php';
 
 // Security headers
-header('Content-Security-Policy: default-src \'self\'; script-src \'self\' \'unsafe-inline\' https://accounts.google.com https://apis.google.com https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com https://cdn.ampproject.org; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; img-src \'self\' data: https:; connect-src \'self\'; frame-ancestors \'none\'; form-action \'self\'; base-uri \'self\'; object-src \'none\';');
+header('Content-Security-Policy: default-src \'self\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; img-src \'self\' data:; connect-src \'self\'; frame-ancestors \'none\'; form-action \'self\'; base-uri \'self\'; object-src \'none\';');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -87,8 +88,16 @@ if ($isPost) {
                     $visitNote = $statusResult['visit'] !== null ? 'Saved. Come in on ' . $statusResult['visit'] . '.' : 'Visit time cancelled.';
                 }
             } catch (RuntimeException $e) {
+                // A booking problem the family can act on (e.g. the time filled up).
                 $visitNote = $e->getMessage();
-                $statusResult = SmartCampusStatusForVerifiedRef(db_conn(), $ref);
+                try {
+                    $statusResult = SmartCampusStatusForVerifiedRef(db_conn(), $ref);
+                } catch (Throwable $again) {
+                    error_log('[SmartCampus] visit booking: ' . $again->getMessage());
+                    $statusResult = null;
+                    $visitNote = null;
+                    $statusError = 'Unable to save the visit time. Please try again.';
+                }
             } catch (Throwable $e) {
                 error_log('[SmartCampus] visit booking: ' . $e->getMessage());
                 $statusError = 'Unable to save the visit time. Please try again.';
@@ -199,7 +208,7 @@ if ($statusResult) {
   </style>
 </head>
 <body>
-  <div class="container">
+  <main class="container">
     <h1>Check Enrollment Status</h1>
     
     <div class="card">
@@ -278,6 +287,6 @@ if ($statusResult) {
     </div>
     
     <a href="/#admissions" class="back-link">&larr; Back to Enrollment</a>
-  </div>
+  </main>
 </body>
 </html>

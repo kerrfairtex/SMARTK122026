@@ -101,10 +101,18 @@ final class AppWebTest extends TestCase
         $this->assertStringNotContainsString('signed out', $html, 'an error takes its place');
     }
 
-    public function testClientIpUsesFirstValidForwardedAddress(): void
+    public function testClientIpPrefersTheHeaderCloudflareSets(): void
     {
-        $this->assertSame('203.0.113.5', Http::clientIp(['HTTP_X_FORWARDED_FOR' => '203.0.113.5, 10.0.0.1', 'REMOTE_ADDR' => '10.0.0.1']));
-        $this->assertSame('10.0.0.1', Http::clientIp(['HTTP_X_FORWARDED_FOR' => 'junk', 'REMOTE_ADDR' => '10.0.0.1']));
+        $this->assertSame('198.51.100.7', Http::clientIp(['HTTP_CF_CONNECTING_IP' => '198.51.100.7', 'HTTP_X_FORWARDED_FOR' => '203.0.113.5, 198.51.100.7', 'REMOTE_ADDR' => '10.0.0.1']));
+        $this->assertSame('198.51.100.8', Http::clientIp(['HTTP_TRUE_CLIENT_IP' => '198.51.100.8', 'REMOTE_ADDR' => '10.0.0.1']));
+        $this->assertSame('198.51.100.8', Http::clientIp(['HTTP_CF_CONNECTING_IP' => 'junk', 'HTTP_TRUE_CLIENT_IP' => '198.51.100.8']));
+    }
+
+    public function testAFakedForwardedAddressIsIgnored(): void
+    {
+        // The visitor sent the first entry; the proxy added the last one.
+        $this->assertSame('198.51.100.9', Http::clientIp(['HTTP_X_FORWARDED_FOR' => '203.0.113.5, 198.51.100.9', 'REMOTE_ADDR' => '10.0.0.1']));
+        $this->assertSame('10.0.0.1', Http::clientIp(['HTTP_X_FORWARDED_FOR' => '203.0.113.5, junk', 'REMOTE_ADDR' => '10.0.0.1']));
         $this->assertSame('10.0.0.1', Http::clientIp(['REMOTE_ADDR' => '10.0.0.1']));
     }
 

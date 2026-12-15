@@ -40,19 +40,29 @@ final class Http
     }
 
     /**
-     * Client IP, as the RosarioSIS login does: the first X-Forwarded-For
-     * entry when it is a valid IP (Render runs behind a proxy), else
-     * REMOTE_ADDR. It can be forged, so failed logins also count per username.
+     * The visitor's IP, for rate limits and the sign-in log.
+     *
+     * Render runs behind Cloudflare, which sets CF-Connecting-IP (or
+     * True-Client-IP) itself, so a visitor can't fake it. X-Forwarded-For
+     * can be faked: Render's proxy adds to what the visitor sent, so only its
+     * LAST entry (added by the proxy) is used, and only when the Cloudflare
+     * headers are missing. Failed sign-ins also count per username.
      *
      * @param array<string,mixed> $server
      */
     public static function clientIp(array $server): string
     {
-        $forwarded = trim(explode(',', (string) ($server['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
+        foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_TRUE_CLIENT_IP'] as $header) {
+            $ip = trim((string) ($server[$header] ?? ''));
+            if (filter_var($ip, FILTER_VALIDATE_IP)) {
+                return $ip;
+            }
+        }
 
-        return filter_var($forwarded, FILTER_VALIDATE_IP)
-            ? $forwarded
-            : (string) ($server['REMOTE_ADDR'] ?? '');
+        $forwarded = explode(',', (string) ($server['HTTP_X_FORWARDED_FOR'] ?? ''));
+        $last = trim((string) end($forwarded));
+
+        return filter_var($last, FILTER_VALIDATE_IP) ? $last : (string) ($server['REMOTE_ADDR'] ?? '');
     }
 
     /**

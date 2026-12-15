@@ -506,6 +506,10 @@ a:hover { text-decoration-thickness: 2px; }
 .event-item__body { margin: 0; color: var(--text-soft); font-size: 0.9375rem; }
 
 
+/* The enrollment form, shown when a link asks for it (see main.js). */
+.form-hidden #admissions { display: none; }
+#admissions h2:focus { outline: none; }
+
 /* How enrollment works */
 
 .steps-intro { max-width: var(--measure); margin: 0 0 var(--space-4); color: var(--ink-2); }
@@ -616,6 +620,8 @@ a:hover { text-decoration-thickness: 2px; }
 .h4 { font-size: 1rem; margin: 0 0 var(--space-3); }
     </style>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230A1420' stroke='%23F4B400' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23F4B400' stroke-width='1'/%3E%3Ctext x='16' y='20' font-size='10' text-anchor='middle' font-family='serif' font-weight='700' fill='%23F4B400'%3EB%3C/text%3E%3C/svg%3E">
+    <!-- The enrollment form stays hidden until asked for (a link to #admissions or #enroll-form). Without JavaScript it is always shown. -->
+    <script>if (!/^#(admissions|enroll-form)$/.test(location.hash)) document.documentElement.classList.add('form-hidden');</script>
 </head>
 <body>
     <a href="#main" class="skip-link">Skip to main content</a>
@@ -667,7 +673,7 @@ a:hover { text-decoration-thickness: 2px; }
                 <ol class="steps">
                     <li>
                         <h3>Submit the application</h3>
-                        <p>Fill in the online form below, or apply in person at the school office.</p>
+                        <p>Fill in the <a href="#admissions">online form</a>, or apply in person at the school office.</p>
                         <p class="steps__detail">You get a reference number. Keep it.</p>
                     </li>
                     <li>
@@ -691,7 +697,7 @@ a:hover { text-decoration-thickness: 2px; }
 
         <section id="admissions" class="section">
             <div class="container">
-                <h2><?= $yearLabel !== '' ? 'Enroll for ' . $yearLabel : 'Enroll' ?></h2>
+                <h2 tabindex="-1"><?= $yearLabel !== '' ? 'Enroll for ' . $yearLabel : 'Enroll' ?></h2>
                 <div class="enroll-grid">
                 <div>
                     <?php if ($formOpen) : ?>

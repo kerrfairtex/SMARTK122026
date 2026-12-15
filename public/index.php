@@ -565,29 +565,32 @@ main li { text-wrap: pretty; hyphens: auto; }
 .form-page__title { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem); margin: var(--space-3) 0; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* Footer: everything in one small, centred block of three lines. Each item
-   stays on one line, so a line can only break after a dot, never before one. */
+/* Footer: name, address and contact, then a small row with the
+   copyright and links. Centred, no bold. */
 
 .site-footer {
     background: var(--teal-band);
     color: rgba(237, 230, 214, 0.85);
-    padding: var(--space-4) 0;
+    padding: var(--space-4) 0 var(--space-3);
     font-size: 0.875rem;
-    line-height: 1.6;
+    line-height: 1.5;
     text-align: center;
 }
-.site-footer p { max-width: 52rem; margin: 0 auto; }
+.site-footer p { margin: 0; }
 .site-footer a { display: inline-block; padding: 10px 0; color: var(--sand); }
-.footer-item { white-space: nowrap; }
+.footer-name { color: var(--sand); font-size: 1rem; }
 .footer-dot { margin: 0 var(--space-2); color: rgba(237, 230, 214, 0.6); }
-
-/* Phones: exactly three small lines, each spread edge to edge (justified).
-   The longer details are left out so every line fits. */
+.footer-legal {
+    margin-top: var(--space-3) !important;
+    padding-top: var(--space-2);
+    border-top: 1px solid rgba(237, 230, 214, 0.2);
+    font-size: 0.8125rem;
+}
+.nowrap { white-space: nowrap; }
 @media (max-width: 599px) {
-    .site-footer { padding: var(--space-3) 0; font-size: clamp(0.5625rem, 2.85vw, 0.75rem); line-height: 1.4; }
-    .site-footer p { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
-    .site-footer a { padding: 8px 0; }
-    .footer-dot,
+    .site-footer { font-size: 0.8125rem; }
+    .footer-name { font-size: 0.9375rem; }
+    .footer-legal { font-size: 0.75rem; }
     .footer-wide { display: none; }
 }
 
@@ -994,9 +997,10 @@ main li { text-wrap: pretty; hyphens: auto; }
 
     <footer class="site-footer on-dark" id="contact">
         <div class="container">
-            <p><span class="footer-item">&copy; 2026 Batu-Batu National High School</span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><span class="footer-wide">Public high school, </span>Grades 7 to 12</span></p>
-            <p><span>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi<span class="footer-wide">, BARMM</span></span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener">Map</a></span></p>
-            <p><span class="footer-item"><a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="tel:+63629924151">(062) 992-4151</a><span class="footer-wide"> (DepEd Tawi-Tawi Division Office)</span></span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="/citizens_charter.php"><span class="footer-wide">Citizen&rsquo;s </span>Charter</a></span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="/privacy.php">Privacy</a></span></p>
+            <p class="footer-name">Batu-Batu National High School</p>
+            <p>Batu-Batu, Poblacion, Panglima Sugala, <span class="nowrap">Tawi-Tawi</span><span class="footer-wide">, BARMM, Philippines</span></p>
+            <p><a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a> <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="tel:+63629924151">(062) 992-4151</a><span class="footer-wide"> (DepEd Tawi-Tawi Division Office)</span></p>
+            <p class="footer-legal">&copy; 2026 <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/citizens_charter.php">Citizen&rsquo;s Charter</a> <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/privacy.php">Privacy</a></p>
         </div>
     </footer>
 

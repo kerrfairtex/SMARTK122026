@@ -107,6 +107,47 @@ final class AppAdminTest extends TestCase
         $this->assertSame([], $directory->search('%', null), 'wildcards are literal');
     }
 
+    public function testAdminPrintsAndDownloadsTheLearnerList(): void
+    {
+        $adminId = (int) self::$db->query("SELECT staff_id FROM staff WHERE username = 'admin' AND syear = 2026")->fetchColumn();
+        $pages = new AdminPages(self::$db, $adminId, self::SYEAR, new DateTimeImmutable('2026-12-15'));
+        $session = [];
+        $lrn = $this->lrnColumn();
+        // Bea is in the Sampaguita section (its advisory class); Carl's name looks like a formula.
+        self::$db->exec("UPDATE students SET {$lrn} = '111122223333' WHERE student_id = 2;
+            UPDATE students SET last_name = '=1+1' WHERE student_id = 3;
+            INSERT INTO course_subjects (syear, school_id, subject_id, title) VALUES (2026, 1, 701, 'Advisory');
+            INSERT INTO courses (syear, course_id, subject_id, school_id, title) VALUES (2026, 701, 701, 1, 'Advisory');
+            INSERT INTO course_periods (syear, school_id, course_period_id, course_id, title, short_name, marking_period_id, teacher_id)
+                SELECT 2026, 1, 701, 701, 'Advisory', 'Sampaguita', 1, staff_id FROM staff WHERE username = 'teacher' AND syear = 2026;
+            INSERT INTO schedule (syear, school_id, student_id, start_date, course_id, course_period_id) VALUES (2026, 1, 2, '2026-06-15', 701, 701)");
+
+        $directory = new StudentDirectory(self::$db, self::SYEAR);
+        $this->assertSame([1, 2, 3], array_map('intval', array_column($directory->roster(null), 'student_id')), 'by grade, then name');
+        $this->assertSame([3], array_map('intval', array_column($directory->roster(9), 'student_id')));
+        $this->assertContains(4, array_map('intval', array_column($directory->roster(null, true), 'student_id')));
+
+        $page = html_entity_decode($pages->handle('students', ['format' => 'print'], [], false, $session)['html'], ENT_QUOTES);
+        $this->assertStringContainsString('Learner list', $page);
+        $this->assertStringContainsString('All grade levels, enrolled this school year', $page);
+        $this->assertStringContainsString('Dela Cruz, Bea', $page);
+        $this->assertStringContainsString('Sampaguita', $page);
+        $this->assertStringContainsString('111122223333', $page);
+        $this->assertStringNotContainsString('Old, Dan', $page, 'not enrolled this year');
+
+        $csv = $pages->handle('students', ['format' => 'csv', 'grade' => '8'], [], false, $session)['download'];
+        $this->assertStringEndsWith('.csv', $csv['name']);
+        $this->assertStringContainsString('"Name (Last, First, Middle)",LRN,Sex,"Grade level",Section', $csv['body']);
+        $this->assertStringContainsString('"Dela Cruz, Bea",111122223333', $csv['body']);
+        $this->assertStringNotContainsString('Carl', $csv['body'], 'grade 8 only');
+
+        $all = $pages->handle('students', ['format' => 'csv'], [], false, $session)['download']['body'];
+        $this->assertStringContainsString("\"'=1+1, Carl\"", $all, 'a formula-looking name is kept as text');
+
+        self::$db->exec('DELETE FROM schedule WHERE course_period_id = 701; DELETE FROM course_periods WHERE course_period_id = 701;
+            DELETE FROM courses WHERE course_id = 701; DELETE FROM course_subjects WHERE subject_id = 701');
+    }
+
     public function testStudentValidationAndUpdate(): void
     {
         $directory = new StudentDirectory(self::$db, self::SYEAR);

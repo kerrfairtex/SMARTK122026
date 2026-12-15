@@ -786,6 +786,40 @@ final class AppSetupTest extends TestCase
         self::$db->exec("DELETE FROM enrollment_applications WHERE ref = 'BB-0041'");
     }
 
+    public function testAdminPrintsAndDownloadsTheApplicationList(): void
+    {
+        self::$db->exec("INSERT INTO enrollment_applications (ref, first_name, middle_name, last_name, learner_name, grade_level, learner_ref_no, enrollment_type, status) VALUES
+            ('BB-PL1', 'Zoe', 'Ma', 'Abad', NULL, 'Grade 10', '400000000101', 'New', 'approved'),
+            ('BB-PL2', 'Yan', NULL, 'Cruz', NULL, 'Grade 7', NULL, 'Transferee', 'approved'),
+            ('BB-PL3', NULL, NULL, NULL, 'Old Form Name', 'Grade 7', NULL, 'New', 'approved'),
+            ('BB-PL4', 'Xia', NULL, 'Bello', NULL, 'Grade 7', NULL, 'New', 'submitted')");
+        $admin = new SetupPages(self::$db, self::$conn, self::SYEAR, null, 1);
+        $session = [];
+
+        $this->assertSame(['BB-PL2', 'BB-PL3', 'BB-PL1'], array_column((new Enrollment(self::$conn))->printList('approved', 'BB-PL'), 'ref'), 'Grade 7 before Grade 10, then by name');
+
+        $page = html_entity_decode($admin->handle('enrollment', ['status' => 'approved', 'q' => 'BB-PL', 'format' => 'print'], [], false, $session)['html'], ENT_QUOTES);
+        $this->assertStringContainsString('Enrollment list', $page);
+        $this->assertStringContainsString('Status: Approved, matching "BB-PL"', $page);
+        $this->assertStringContainsString('Abad, Zoe Ma', $page);
+        $this->assertStringContainsString('Old Form Name', $page);
+        $this->assertStringContainsString('400000000101', $page);
+        $this->assertStringNotContainsString('Bello', $page, 'submitted is not on the Approved list');
+        $this->assertStringContainsString('Print list', $admin->handle('enrollment', [], [], false, $session)['html']);
+
+        $csv = $admin->handle('enrollment', ['status' => 'approved', 'q' => 'BB-PL', 'format' => 'csv'], [], false, $session)['download'];
+        $this->assertStringStartsWith("\xEF\xBB\xBF\"Name (Last, First, Middle)\",LRN,Grade,Type,Status,Applied,Reference", $csv['body']);
+        $this->assertSame(4, substr_count($csv['body'], "\n"), 'header and three approved learners');
+
+        // Teachers see the screen list, not the admin print.
+        $teacher = new SetupPages(self::$db, self::$conn, self::SYEAR, self::TEACHER);
+        $teacherPage = $teacher->handle('enrollment', ['status' => 'approved', 'format' => 'csv'], [], false, $session);
+        $this->assertArrayNotHasKey('download', $teacherPage);
+        $this->assertStringNotContainsString('Print list', $teacherPage['html']);
+
+        self::$db->exec("DELETE FROM enrollment_applications WHERE ref LIKE 'BB-PL_'");
+    }
+
     public function testAdminClearsOldApplicationsThatDidNotEnroll(): void
     {
         self::$db->exec("INSERT INTO enrollment_applications (ref, learner_name, first_name, last_name, birth_date, address, grade_level, sex, school_year, parent_name, parent_contact, religion, status, created_at, student_id)

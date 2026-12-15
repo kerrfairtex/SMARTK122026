@@ -172,6 +172,48 @@ final class Enrollment
      */
     public function applications(string $status, string $query, string $followUp = '', string $intake = ''): array
     {
+        [$where, $params] = $this->filters($status, $query, $followUp, $intake);
+
+        return $this->rows(
+            "SELECT id, ref, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', first_name, last_name)), ''), learner_name, '') AS name, purged_at IS NOT NULL AS purged,
+                COALESCE(grade_level, '') AS grade_level, COALESCE(status, '') AS status, COALESCE(enrollment_type, '') AS enrollment_type,
+                COALESCE(documents_received, '') AS documents_received,  student_id, created_at, lis_encoded_at IS NOT NULL AS in_lis, intake
+            FROM enrollment_applications WHERE " . $where . '
+            ORDER BY ' . (self::isQueue($status) ? 'created_at ASC, id ASC' : 'created_at DESC, id DESC') . ' LIMIT ' . self::LIMIT,
+            $params
+        );
+    }
+
+    /**
+     * The same applications as applications(), all of them, for printing:
+     * sorted by grade (7 before 10) and then by name.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function printList(string $status, string $query, string $followUp = '', string $intake = ''): array
+    {
+        [$where, $params] = $this->filters($status, $query, $followUp, $intake);
+
+        return $this->rows(
+            "SELECT ref, COALESCE(last_name, '') AS last_name, COALESCE(first_name, '') AS first_name,
+                COALESCE(middle_name, '') AS middle_name, COALESCE(learner_name, '') AS learner_name,
+                COALESCE(learner_ref_no, '') AS lrn, purged_at IS NOT NULL AS purged,
+                COALESCE(grade_level, '') AS grade_level, COALESCE(status, '') AS status,
+                COALESCE(enrollment_type, '') AS enrollment_type, created_at
+            FROM enrollment_applications WHERE " . $where . "
+            ORDER BY NULLIF(regexp_replace(COALESCE(grade_level, ''), '[^0-9]', '', 'g'), '')::int NULLS LAST,
+                grade_level, lower(COALESCE(NULLIF(last_name, ''), learner_name, '')), lower(COALESCE(first_name, '')), id",
+            $params
+        );
+    }
+
+    /**
+     * WHERE clause and parameters for the list filters.
+     *
+     * @return array{0:string, 1:list<string>}
+     */
+    private function filters(string $status, string $query, string $followUp, string $intake): array
+    {
         $params = [];
         $where = [isset(self::FOLLOW_UPS[$followUp]) ? self::followUpSql($followUp) : 'TRUE'];
 
@@ -192,14 +234,7 @@ final class Enrollment
                 . " OR ref ILIKE \${$n} OR learner_ref_no ILIKE \${$n})";
         }
 
-        return $this->rows(
-            "SELECT id, ref, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', first_name, last_name)), ''), learner_name, '') AS name, purged_at IS NOT NULL AS purged,
-                COALESCE(grade_level, '') AS grade_level, COALESCE(status, '') AS status, COALESCE(enrollment_type, '') AS enrollment_type,
-                COALESCE(documents_received, '') AS documents_received,  student_id, created_at, lis_encoded_at IS NOT NULL AS in_lis, intake
-            FROM enrollment_applications WHERE " . implode(' AND ', $where) . '
-            ORDER BY ' . (self::isQueue($status) ? 'created_at ASC, id ASC' : 'created_at DESC, id DESC') . ' LIMIT ' . self::LIMIT,
-            $params
-        );
+        return [implode(' AND ', $where), $params];
     }
 
     /** Statuses staff work through, so their list shows the oldest first. */

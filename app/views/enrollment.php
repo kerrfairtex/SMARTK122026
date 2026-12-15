@@ -72,6 +72,15 @@ use SmartCampus\App\View;
     <button type="submit" class="button button-quiet">Search</button>
 </form>
 
+<?php if ($admin) : ?>
+    <?php $listParams = ['status' => $status, 'follow' => $followUp, 'q' => $query, 'intake' => $intake]; ?>
+    <p class="actions">
+        <a class="button button-quiet" href="<?= View::e(TeacherPages::url('enrollment', $listParams + ['format' => 'print'])) ?>">Print list</a>
+        <a class="button button-quiet" href="<?= View::e(TeacherPages::url('enrollment', $listParams + ['format' => 'csv'])) ?>">Download CSV (Excel)</a>
+        <span class="muted small">Everyone on this tab and search (the screen shows up to 100), sorted by grade and name.</span>
+    </p>
+<?php endif; ?>
+
 <?php if ($applications === []) : ?>
     <div class="panel empty">
         <p><?= $query !== '' ? 'No applications match your search.' : ($followUp === 'documents' ? 'No enrolled learner is missing a required document.' : ($followUp === 'lis' ? 'Every enrolled learner is marked as encoded in LIS.' : 'No applications here.')) ?></p>

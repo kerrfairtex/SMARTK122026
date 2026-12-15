@@ -34,7 +34,7 @@ final class SetupPages
      * @param array<string,mixed> $get
      * @param array<string,mixed> $post
      * @param array<string,mixed> $session
-     * @return array{html?:string, redirect?:string}
+     * @return array{html?:string, redirect?:string, download?:array{name:string, type:string, body:string}}
      */
     public function handle(string $page, array $get, array $post, bool $isPost, array &$session): array
     {
@@ -62,7 +62,7 @@ final class SetupPages
      * @param array<string,mixed> $get
      * @param array<string,mixed> $post
      * @param array<string,mixed> $session
-     * @return array{html?:string, redirect?:string}
+     * @return array{html?:string, redirect?:string, download?:array{name:string, type:string, body:string}}
      */
     private function enrollment(array $get, array $post, bool $isPost, array &$session, string $csrf): array
     {
@@ -99,6 +99,11 @@ final class SetupPages
             $query = mb_substr(trim(TeacherPages::stringParam($get, 'q')), 0, 100);
             $intake = TeacherPages::stringParam($get, 'intake') === 'early_registration' ? 'early_registration' : '';
             $unit = TeacherPages::stringParam($get, 'trend') === 'month' ? 'month' : 'week';
+            $format = TeacherPages::stringParam($get, 'format');
+
+            if (($format === 'print' || $format === 'csv') && $this->teacherId === null) {
+                return $this->applicationList($enrollment, $status, $query, $followUp, $intake, $format === 'csv');
+            }
 
             try {
                 $trend = TrendChart::build($enrollment->trend($unit, self::TREND_PERIODS), $unit);
@@ -196,6 +201,71 @@ final class SetupPages
         }
 
         return ['html' => $this->applicationPage($enrollment, $sensitive, $application, $csrf, null)];
+    }
+
+    /**
+     * Admins: every application on the chosen tab and search, to print or download.
+     *
+     * @return array{html?:string, download?:array{name:string, type:string, body:string}}
+     */
+    private function applicationList(Enrollment $enrollment, string $status, string $query, string $followUp, string $intake, bool $csv): array
+    {
+        $filter = $followUp !== '' ? Enrollment::FOLLOW_UPS[$followUp]
+            : ($status !== '' ? 'Status: ' . Enrollment::STATUSES[$status] : 'All applications');
+        $filter .= ($intake !== '' ? ', early registration only' : '') . ($query !== '' ? ', matching "' . $query . '"' : '');
+        $headers = ['Name (Last, First, Middle)', 'LRN', 'Grade', 'Type', 'Status', 'Applied', 'Reference'];
+        $rows = [];
+
+        foreach ($enrollment->printList($status, $query, $followUp, $intake) as $row) {
+            $rows[] = [
+                self::listName($row),
+                (string) $row['lrn'],
+                (string) $row['grade_level'],
+                Enrollment::typeLabel((string) $row['enrollment_type']),
+                Enrollment::STATUSES[$row['status']] ?? (string) $row['status'],
+                Format::date((string) $row['created_at']),
+                (string) $row['ref'],
+            ];
+        }
+
+        $title = 'Enrollment list';
+        $today = $this->today();
+
+        if ($csv) {
+            return ['download' => CsvFile::build($title . ' ' . $filter . ' ' . $today, array_merge([$headers], $rows))];
+        }
+
+        $keep = ['status' => $status, 'follow' => $followUp, 'q' => $query, 'intake' => $intake];
+
+        return ['html' => View::render('print-list', [
+            'title' => $title,
+            'filter' => $filter,
+            'school' => (new DepEdForms($this->conn))->school()['name'],
+            'printed' => Format::date($today),
+            'headers' => $headers,
+            'rows' => $rows,
+            'csvUrl' => TeacherPages::url('enrollment', $keep + ['format' => 'csv']),
+            'backUrl' => TeacherPages::url('enrollment', $keep),
+            'backLabel' => 'Enrollment',
+        ])];
+    }
+
+    /**
+     * "Last, First Middle", or the single name an older application has.
+     *
+     * @param array<string,mixed> $row
+     */
+    private static function listName(array $row): string
+    {
+        if ($row['purged'] === 't') {
+            return 'Details cleared';
+        }
+
+        if ($row['last_name'] === '' && $row['first_name'] === '') {
+            return $row['learner_name'] !== '' ? (string) $row['learner_name'] : 'No name';
+        }
+
+        return trim($row['last_name'] . ', ' . $row['first_name'] . ' ' . $row['middle_name'], ', ');
     }
 
     /**

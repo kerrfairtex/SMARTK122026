@@ -30,7 +30,7 @@ final class AdminPages
      * @param array<string,mixed> $get
      * @param array<string,mixed> $post
      * @param array<string,mixed> $session
-     * @return array{html?:string, redirect?:string}
+     * @return array{html?:string, redirect?:string, download?:array{name:string, type:string, body:string}}
      */
     public function handle(string $page, array $get, array $post, bool $isPost, array &$session): array
     {
@@ -54,7 +54,7 @@ final class AdminPages
      * @param array<string,mixed> $get
      * @param array<string,mixed> $post
      * @param array<string,mixed> $session
-     * @return array{html?:string, redirect?:string}
+     * @return array{html?:string, redirect?:string, download?:array{name:string, type:string, body:string}}
      */
     private function students(array $get, array $post, bool $isPost, array &$session, string $csrf): array
     {
@@ -65,6 +65,11 @@ final class AdminPages
             $query = mb_substr(trim(TeacherPages::stringParam($get, 'q')), 0, 100);
             $gradeId = TeacherPages::intParam($get, 'grade');
             $everyone = TeacherPages::stringParam($get, 'all') === '1';
+            $format = TeacherPages::stringParam($get, 'format');
+
+            if ($format === 'print' || $format === 'csv') {
+                return $this->studentList($directory, $gradeId, $everyone, $format === 'csv');
+            }
 
             return ['html' => View::render('admin-students', [
                 'students' => $directory->search($query, $gradeId, $everyone),
@@ -339,6 +344,59 @@ final class AdminPages
             'errors' => $errors,
             'csrf' => $csrf,
         ])];
+    }
+
+    /**
+     * All learners (one grade or every grade) to print or download.
+     *
+     * @return array{html?:string, download?:array{name:string, type:string, body:string}}
+     */
+    private function studentList(StudentDirectory $directory, ?int $gradeId, bool $everyone, bool $csv): array
+    {
+        $grades = array_column($directory->gradeLevels(), 'title', 'id');
+        $gradeId = $gradeId !== null && isset($grades[$gradeId]) ? $gradeId : null;
+        $filter = ($gradeId === null ? 'All grade levels' : (string) $grades[$gradeId])
+            . ($everyone ? ', including learners not enrolled this school year' : ', enrolled this school year');
+        $headers = ['Name (Last, First, Middle)', 'LRN', 'Sex', 'Grade level', 'Section'];
+        $rows = [];
+
+        foreach ($directory->roster($gradeId, $everyone) as $student) {
+            $rows[] = [
+                trim($student['last_name'] . ', ' . $student['first_name'] . ' ' . $student['middle_name']),
+                (string) $student['lrn'],
+                (string) $student['gender'],
+                $student['enrolled'] ? (string) $student['grade_level'] : 'Not enrolled',
+                (string) $student['section'],
+            ];
+        }
+
+        $title = 'Learner list';
+
+        if ($csv) {
+            return ['download' => CsvFile::build($title . ' ' . $filter . ' ' . $this->today->format('Y-m-d'), array_merge([$headers], $rows))];
+        }
+
+        $keep = ['grade' => $gradeId, 'all' => $everyone ? '1' : null];
+
+        return ['html' => View::render('print-list', [
+            'title' => $title,
+            'filter' => $filter,
+            'school' => $this->schoolName(),
+            'printed' => Format::date($this->today->format('Y-m-d')),
+            'headers' => $headers,
+            'rows' => $rows,
+            'csvUrl' => TeacherPages::url('students', $keep + ['format' => 'csv']),
+            'backUrl' => TeacherPages::url('students', $keep),
+            'backLabel' => 'Students',
+        ])];
+    }
+
+    private function schoolName(): string
+    {
+        $statement = $this->db->prepare('SELECT COALESCE(title, \'\') FROM schools WHERE id = :id AND syear = :syear');
+        $statement->execute([':id' => $this->schoolId(), ':syear' => $this->syear]);
+
+        return (string) $statement->fetchColumn();
     }
 
     /**

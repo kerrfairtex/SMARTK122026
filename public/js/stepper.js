@@ -45,9 +45,13 @@
         steps.forEach(function (s, i) {
             s.hidden = (i !== n);
         });
-        // No Back on the first step: there is nothing to go back to.
+        // No Back on the first step, and on the last step Submit in place of Next.
         var back = wizard.querySelector('[data-wizard-prev]');
+        var next = wizard.querySelector('[data-wizard-next]');
+        var submit = wizard.querySelector('#wizardSubmit');
         if (back) back.hidden = n === 0;
+        if (next) next.hidden = n === total - 1;
+        if (submit) submit.hidden = n !== total - 1;
         if (progress) {
             var pct = total > 1 ? ((n + 1) / total) * 100 : 0;
             progress.style.setProperty('--progress', pct + '%');

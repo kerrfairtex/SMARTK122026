@@ -30,12 +30,11 @@
     }
 
     // ---------- Wizard (the enrollment form, one step at a time) ----------
-    // Schema: data-step panels, .wizard__step indicators, .wizard__progress bar
+    // Schema: data-wizard-step panels and a .wizard__progress bar
     var wizard = document.querySelector('.wizard');
     if (!wizard) return;
 
     var steps = Array.prototype.slice.call(wizard.querySelectorAll('[data-wizard-step]'));
-    var dots = Array.prototype.slice.call(wizard.querySelectorAll('.wizard__step'));
     var progress = wizard.querySelector('.wizard__progress');
     var current = 0;
     var total = steps.length;
@@ -46,12 +45,11 @@
         steps.forEach(function (s, i) {
             s.hidden = (i !== n);
         });
-        dots.forEach(function (d, i) {
-            d.classList.toggle('wizard__step--active', i === n);
-            d.classList.toggle('wizard__step--done', i < n);
-        });
+        // No Back on the first step: there is nothing to go back to.
+        var back = wizard.querySelector('[data-wizard-prev]');
+        if (back) back.hidden = n === 0;
         if (progress) {
-            var pct = total > 1 ? (n / (total - 1)) * 100 : 0;
+            var pct = total > 1 ? ((n + 1) / total) * 100 : 0;
             progress.style.setProperty('--progress', pct + '%');
         }
     }
@@ -307,19 +305,6 @@
         if (heading) { heading.tabIndex = -1; heading.focus(); }
     });
     if (prevBtn) prevBtn.addEventListener('click', function () { show(current - 1); });
-
-    // Mark a step done once nothing in it has a problem.
-    steps.forEach(function (panel, i) {
-        var dot = dots[i];
-        if (!dot) return;
-        panel.addEventListener('change', function () {
-            var fine = Array.prototype.every.call(panel.querySelectorAll('[required]'), function (r) {
-                if (r.matches(':disabled')) return true;
-                return r.type === 'checkbox' ? r.checked : (r.value && r.value.trim() !== '');
-            });
-            if (fine) dot.classList.add('wizard__step--done');
-        });
-    });
 
     show(0);
 })();

@@ -136,6 +136,8 @@ body {
 }
 
 img { display: block; max-width: 100%; height: auto; }
+/* Hidden stays hidden, even on elements styled as grid or flex. */
+[hidden] { display: none !important; }
 
 h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 
@@ -347,55 +349,24 @@ main li { text-wrap: pretty; hyphens: auto; }
 
 .enroll-grid { display: grid; gap: var(--space-3); align-items: start; }
 .enroll-grid .section__intro:last-child { margin-bottom: 0; }
+/* The short intro beside the form: justifying it would leave wide gaps. */
+.enroll-grid .section__intro { text-align: start; }
+[data-wizard-step] > .h4 { margin-bottom: var(--space-1); }
+[data-wizard-step] > .h4 + .form-note { margin-bottom: var(--space-3); }
 .enroll-grid .wizard { margin-top: 0; }
 @media (min-width: 864px) {
     .enroll-grid { grid-template-columns: 1fr 1.5fr; gap: var(--space-5); }
     .enroll-grid .wizard { margin-top: 0; }
 }
 
-.wizard {
-    max-width: 44rem;
-    margin-top: var(--space-4);
-    padding: var(--space-4);
-    background: var(--field);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-3);
-    box-shadow: var(--shadow-1);
+.wizard { max-width: 44rem; margin-top: var(--space-4); }
+/* A thin bar shows progress through the six steps. */
+.wizard__progress {
+    height: 4px;
+    margin-bottom: var(--space-3);
+    border-radius: 2px;
+    background: linear-gradient(var(--teal), var(--teal)) no-repeat 0 0 / max(var(--progress, 0%), 1rem) 100%, var(--line);
 }
-.wizard__progress { display: none; }
-
-.wizard__steps {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    max-width: 20rem;
-    margin-bottom: var(--space-4);
-}
-.wizard__steps::before {
-    content: "";
-    position: absolute;
-    left: 1rem;
-    right: 1rem;
-    top: 50%;
-    border-top: 2px solid var(--line);
-}
-
-.wizard__step {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border: 2px solid var(--line);
-    border-radius: 50%;
-    background: var(--page);
-    color: var(--text-soft);
-    font-size: 0.875rem;
-    font-weight: 600;
-}
-.wizard__step--done { border-color: var(--teal); color: var(--teal); }
-.wizard__step--active { border-color: var(--teal); background: var(--teal); color: var(--surface); }
 
 .form-field { display: grid; gap: var(--space-1); margin-bottom: var(--space-3); }
 .form-field label { font-weight: 600; }
@@ -427,7 +398,7 @@ main li { text-wrap: pretty; hyphens: auto; }
 
 .form-note { color: var(--text-soft); font-size: 0.875rem; margin: 0; }
 /* BEEF questions: a question with its yes/no and detail grouped. */
-.form-group { border: 0; padding: 0; min-width: 0; }
+.form-group { border: 0; padding: 0; margin: 0 0 var(--space-3); min-width: 0; }
 .form-group legend { font-weight: 600; padding: 0; margin-bottom: var(--space-1); }
 .form-group label:has(input[type="radio"]),
 .form-group label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 400; }
@@ -701,27 +672,18 @@ main li { text-wrap: pretty; hyphens: auto; }
                 <div class="enroll-grid">
                 <div>
                     <?php if ($formOpen) : ?>
-                    <p class="section__intro"><?= $early ? 'This is early registration: it saves the learner\'s place, and the school confirms enrollment later. ' : '' ?>Fill in the form in six short steps. Nothing is paid online: the school will contact you to complete enrollment.</p>
+                    <p class="section__intro"><?= $early ? 'This is early registration: it saves the learner\'s place, and the school confirms enrollment later. ' : '' ?>Six short steps, about 10 minutes. Nothing is paid online.</p>
                     <?php elseif ($window['state'] === 'upcoming') : ?>
                     <p class="section__intro">The online form opens on <?= $longDate($window['opens']) ?><?= $early ? ' for early registration' : '' ?>. You can also enroll in person at the school.</p>
                     <?php else : ?>
                     <p class="section__intro">The online form is closed. To enroll now, visit the school or contact the registrar.</p>
                     <?php endif; ?>
-                    <p class="section__intro">Prepare the learner's PSA birth certificate, latest report card (SF9) and, if transferring, transfer credentials. You can also bring them to the school.</p>
                     <p class="section__intro">Already applied? <a href="/enroll_status.php">Check your application status</a>.</p>
                 </div>
 
                 <?php if ($formOpen) : ?>
                 <div class="wizard" id="enroll-form">
-                    <div class="wizard__progress" style="--progress: 0%;"></div>
-                    <div class="wizard__steps" aria-hidden="true">
-                        <div class="wizard__step wizard__step--active">1</div>
-                        <div class="wizard__step">2</div>
-                        <div class="wizard__step">3</div>
-                        <div class="wizard__step">4</div>
-                        <div class="wizard__step">5</div>
-                        <div class="wizard__step">6</div>
-                    </div>
+                    <div class="wizard__progress" style="--progress: 16.67%;" aria-hidden="true"></div>
 
                     <form id="wizardForm" novalidate>
                         <div data-wizard-step="0">

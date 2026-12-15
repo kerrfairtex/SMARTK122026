@@ -289,17 +289,17 @@ main li { text-wrap: pretty; hyphens: auto; }
 
 /* Enrollment form */
 
-.enroll-grid { display: grid; gap: var(--space-3); align-items: start; }
+/* One centred column at every width: the intro, then the form. */
+#admissions > .container { width: min(100% - 2rem, 44rem); }
+.enroll-grid { display: grid; gap: var(--space-3); }
 .enroll-grid .section__intro:last-child { margin-bottom: 0; }
-/* The short intro beside the form: justifying it would leave wide gaps. */
-.enroll-grid .section__intro { text-align: start; }
+/* The short intro: justifying it would leave wide gaps. */
+.enroll-grid .section__intro,
+.wizard p,
+.wizard li { text-align: start; }
 [data-wizard-step] > .h4 { margin-bottom: var(--space-1); }
 [data-wizard-step] > .h4 + .form-note { margin-bottom: var(--space-3); }
 .enroll-grid .wizard { margin-top: 0; }
-@media (min-width: 864px) {
-    .enroll-grid { grid-template-columns: 1fr 1.5fr; gap: var(--space-5); }
-    .enroll-grid .wizard { margin-top: 0; }
-}
 
 .wizard { max-width: 44rem; margin-top: var(--space-4); }
 /* A thin bar shows progress through the six steps. */

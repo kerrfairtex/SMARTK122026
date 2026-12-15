@@ -346,6 +346,8 @@ main li { text-wrap: pretty; hyphens: auto; }
 /* Enrollment form */
 
 .enroll-grid { display: grid; gap: var(--space-3); align-items: start; }
+.enroll-grid .section__intro:last-child { margin-bottom: 0; }
+.enroll-grid .wizard { margin-top: 0; }
 @media (min-width: 864px) {
     .enroll-grid { grid-template-columns: 1fr 1.5fr; gap: var(--space-5); }
     .enroll-grid .wizard { margin-top: 0; }

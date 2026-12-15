@@ -40,7 +40,7 @@ $services = [
         'steps' => [
             ['Fill out the online enrollment form on this website, or the enrollment form at the school office.', 'Records the application and gives a reference number.', '10 minutes'],
             ['Bring the documents to the school office. You can pick a visit time on the status page.', 'Checks the documents and the LRN.', '15 minutes'],
-            ['Check the application status online with the reference number and the last 4 digits of the guardian\'s mobile number.', 'Approves the application, encodes the learner and assigns a section.', '1 working day'],
+            ['Check the application status online with the reference number.', 'Approves the application, encodes the learner and assigns a section.', '1 working day'],
         ],
         'fee' => 'None',
         'total' => '1 working day after complete requirements',

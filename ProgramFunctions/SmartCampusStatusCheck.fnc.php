@@ -3,12 +3,11 @@
  * The public application status check (enroll_status.php and
  * enroll_api.php?action=status).
  *
- * A reference number alone is not enough: it is printed on slips and sent
- * by text, so anyone who sees one could look the learner up. The family
- * also gives the last 4 digits of the guardian's mobile number. A wrong
- * reference and wrong digits get the same answer, so the check never says
- * which references exist. Failed tries are limited per network address and
- * per reference, because 4 digits could otherwise be guessed.
+ * The reference number alone opens the application: the school chose this
+ * on 2026-12-16, knowing the number is built from public facts (school year,
+ * a running count, birthday and age) and so can be guessed. Unknown numbers
+ * are limited per network address to slow guessing. Never shows the
+ * learner's or parents' details.
  *
  * @package SmartCampus
  */
@@ -22,9 +21,6 @@ use SmartCampus\App\Enrollment;
 /** Failed tries allowed per hour from one network address. */
 const SMARTCAMPUS_STATUS_IP_LIMIT = 20;
 
-/** Failed tries allowed per hour for one reference number. */
-const SMARTCAMPUS_STATUS_REF_LIMIT = 10;
-
 /**
  * Look up an application for its family.
  *
@@ -33,33 +29,25 @@ const SMARTCAMPUS_STATUS_REF_LIMIT = 10;
  * @return array{result:string, application:?array{id:int, ref:string, status:string, created_at:string, reason:?string, visit:?string, visit_slot_id:?int, missing:list<string>, can_visit:bool}}
  *         result: found | not_found | invalid | locked.
  */
-function SmartCampusStatusCheck( $conn, string $ref, string $last4, string $ip ): array
+function SmartCampusStatusCheck( $conn, string $ref, string $ip ): array
 {
 	$ref = \SmartCampus\App\ReferenceNumber::normalize( $ref );
-	$last4 = trim( $last4 );
-	$none = [ 'result' => 'invalid', 'application' => null ];
 
-	if ( ! \SmartCampus\App\ReferenceNumber::isValid( $ref ) || ! preg_match( '/^\d{4}$/', $last4 ) )
+	if ( ! \SmartCampus\App\ReferenceNumber::isValid( $ref ) )
 	{
-		return $none;
+		return [ 'result' => 'invalid', 'application' => null ];
 	}
 
-	if ( SmartCampusStatusFailures( 'ip|' . $ip ) >= SMARTCAMPUS_STATUS_IP_LIMIT
-		|| SmartCampusStatusFailures( 'ref|' . $ref ) >= SMARTCAMPUS_STATUS_REF_LIMIT )
+	if ( SmartCampusStatusFailures( 'ip|' . $ip ) >= SMARTCAMPUS_STATUS_IP_LIMIT )
 	{
 		return [ 'result' => 'locked', 'application' => null ];
 	}
 
 	$row = SmartCampusStatusRow( $conn, $ref );
-	$digits = $row ? preg_replace( '/\D/', '', (string) $row['parent_contact'] ) : '';
 
-	// Compared in constant time; a missing application compares against a dummy.
-	$matches = hash_equals( strlen( $digits ) >= 4 ? substr( $digits, -4 ) : 'none', $last4 );
-
-	if ( ! $row || ! $matches )
+	if ( ! $row )
 	{
 		SmartCampusStatusFailed( 'ip|' . $ip );
-		SmartCampusStatusFailed( 'ref|' . $ref );
 
 		return [ 'result' => 'not_found', 'application' => null ];
 	}
@@ -68,8 +56,8 @@ function SmartCampusStatusCheck( $conn, string $ref, string $last4, string $ip )
 }
 
 /**
- * The application of a reference the family already proved in this
- * session (see enroll_status.php), without asking for the digits again.
+ * The application of a reference already looked up in this session
+ * (see enroll_status.php), for booking a visit time.
  *
  * @param resource|\PgSql\Connection $conn
  * @return array{id:int, ref:string, status:string, created_at:string, reason:?string, visit:?string, visit_slot_id:?int, missing:list<string>, can_visit:bool}|null
@@ -89,7 +77,7 @@ function SmartCampusStatusRow( $conn, string $ref ): ?array
 {
 	$result = pg_query_params(
 		$conn,
-		'SELECT a.id, a.ref, a.status, a.created_at, a.decision_note, a.parent_contact, a.purged_at,
+		'SELECT a.id, a.ref, a.status, a.created_at, a.decision_note, a.purged_at,
 			a.enrollment_type, a.documents_received, a.visit_slot_id, v.visit_date, v.starts_at
 		FROM enrollment_applications a
 		LEFT JOIN enrollment_visit_slots v ON v.id = a.visit_slot_id

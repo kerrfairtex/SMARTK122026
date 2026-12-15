@@ -240,8 +240,7 @@ function handleEnrollmentSubmission($data) {
         throw new Exception($sexProblem, 400);
     }
 
-    // A Philippine mobile number: it gets the SMS updates and its last 4
-    // digits open the status check. Stored as 09XXXXXXXXX.
+    // A Philippine mobile number, for the school to call. Stored as 09XXXXXXXXX.
     $mobile = SmartCampusNormalizeMobile((string) $data['pcontact']);
     if ($mobile === null) {
         throw new Exception('Mobile number: enter a Philippine mobile number like 0917 123 4567.', 400);
@@ -433,14 +432,14 @@ function getEnrollmentConfiguration() {
 }
 
 /**
- * Application status for its family: the reference number and the last 4
- * digits of the guardian's mobile number (SmartCampusStatusCheck).
+ * Application status for its family, by reference number
+ * (SmartCampusStatusCheck).
  */
-function getApplicationStatus($ref, $last4, $ip) {
-    $check = SmartCampusStatusCheck(db_conn(), (string) $ref, (string) $last4, $ip);
+function getApplicationStatus($ref, $ip) {
+    $check = SmartCampusStatusCheck(db_conn(), (string) $ref, $ip);
 
     if ($check['result'] === 'invalid') {
-        throw new Exception("Give the reference number (like 2627-0012-150310-14) and the last 4 digits of the guardian's mobile number.", 400);
+        throw new Exception("Give the reference number, like 2627-0012-150310-14.", 400);
     }
 
     if ($check['result'] === 'locked') {
@@ -602,13 +601,13 @@ function handleRequest() {
                 break;
 
         case 'status':
-                // POST only: the phone digits stay out of addresses and logs.
+                // POST only, like the status page form.
                 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-                    throw new Exception('Use POST with ref and phone_last4.', 405);
+                    throw new Exception('Use POST with ref.', 405);
                 }
                 $body = json_decode((string) file_get_contents('php://input'), true);
                 $body = is_array($body) ? $body : $_POST;
-                $result = getApplicationStatus($body['ref'] ?? '', $body['phone_last4'] ?? '', \SmartCampus\App\Http::clientIp($_SERVER));
+                $result = getApplicationStatus($body['ref'] ?? '', \SmartCampus\App\Http::clientIp($_SERVER));
                 http_response_code($result['success'] ? 200 : 404);
                 echo json_encode($result);
                 break;

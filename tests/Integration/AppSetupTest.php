@@ -642,32 +642,21 @@ final class AppSetupTest extends TestCase
             VALUES ('{$refA}', 'Ria', 'Tan', 'Grade 7', '+63 917 123 4567', 'rejected', 'Grade 7 is full'),
                    ('{$refB}', 'Rio', 'Tan', 'Grade 7', 'none', 'submitted', NULL)");
 
-        $found = SmartCampusStatusCheck(self::$conn, ' ' . strtolower($refA) . ' ', '4567', $ip);
+        $found = SmartCampusStatusCheck(self::$conn, ' ' . strtolower($refA) . ' ', $ip);
         $this->assertSame('found', $found['result'], 'lower case and spaces are fine');
         $this->assertSame([$refA, 'rejected', 'Grade 7 is full'], [$found['application']['ref'], $found['application']['status'], $found['application']['reason']]);
         $this->assertArrayNotHasKey('first_name', $found['application'], 'never the learner\'s details');
+        $this->assertSame('found', SmartCampusStatusCheck(self::$conn, $refB, $ip)['result'], 'the reference number alone is enough');
 
-        // Wrong digits and an unknown reference look the same.
-        $this->assertSame(['result' => 'not_found', 'application' => null], SmartCampusStatusCheck(self::$conn, $refA, '1234', $ip));
-        $this->assertSame(['result' => 'not_found', 'application' => null], SmartCampusStatusCheck(self::$conn, 'BATU-2026-999999', '4567', $ip));
-        $this->assertSame('invalid', SmartCampusStatusCheck(self::$conn, $refB, 'none', $ip)['result'], 'letters are not digits');
-        $this->assertSame('not_found', SmartCampusStatusCheck(self::$conn, $refB, '0000', $ip)['result'], 'no phone on file: nothing matches');
-        $this->assertSame('invalid', SmartCampusStatusCheck(self::$conn, $refA, '45678', $ip)['result']);
-        $this->assertSame('invalid', SmartCampusStatusCheck(self::$conn, 'BB-0001', '4567', $ip)['result']);
+        $this->assertSame(['result' => 'not_found', 'application' => null], SmartCampusStatusCheck(self::$conn, 'BATU-2026-999999', $ip . '-x'));
+        $this->assertSame('invalid', SmartCampusStatusCheck(self::$conn, 'BB-0001', $ip)['result']);
 
-        // Too many wrong tries for one reference: locked for the hour, even with the right digits.
-        $other = $ip . '-b';
-        for ($i = 0; $i < SMARTCAMPUS_STATUS_REF_LIMIT; $i++) {
-            SmartCampusStatusCheck(self::$conn, $refA, sprintf('%04d', $i), $other . $i);
-        }
-        $this->assertSame('locked', SmartCampusStatusCheck(self::$conn, $refA, '4567', $ip . '-c')['result']);
-
-        // And for one address, across references.
+        // Too many unknown numbers from one address: locked for the hour, even for a real one.
         $busy = $ip . '-d';
         for ($i = 0; $i < SMARTCAMPUS_STATUS_IP_LIMIT; $i++) {
-            SmartCampusStatusCheck(self::$conn, sprintf('BATU-2025-%06d', random_int(0, 999999)), '0000', $busy);
+            SmartCampusStatusCheck(self::$conn, sprintf('BATU-2025-%06d', random_int(0, 999999)), $busy);
         }
-        $this->assertSame('locked', SmartCampusStatusCheck(self::$conn, $refB, '0000', $busy)['result']);
+        $this->assertSame('locked', SmartCampusStatusCheck(self::$conn, $refB, $busy)['result']);
 
         self::$db->exec("DELETE FROM enrollment_applications WHERE ref IN ('{$refA}', '{$refB}')");
     }

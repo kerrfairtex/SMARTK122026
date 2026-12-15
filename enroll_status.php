@@ -2,14 +2,14 @@
 /**
  * Public Enrollment Application Status
  *
- * Families check their application with the reference number and the last
- * 4 digits of the guardian's mobile number (see SmartCampusStatusCheck).
+ * Families check their application with the reference number alone
+ * (see SmartCampusStatusCheck).
  * Shows the status, the date sent, a rejection's reason, the documents the
  * school still needs and the chosen visit time: never the learner's name,
  * birth date or parent details.
  *
  * Route: /enroll_status.php (?ref=2627-0012-150310-14 fills in the reference)
- * JSON API: POST /enroll_api.php?action=status with ref and phone_last4
+ * JSON API: POST /enroll_api.php?action=status with ref
  */
 
 declare(strict_types=1);
@@ -105,13 +105,13 @@ if ($isPost) {
         }
     } else {
         try {
-            $check = SmartCampusStatusCheck(db_conn(), $ref, (string) ($_POST['phone_last4'] ?? ''), \SmartCampus\App\Http::clientIp($_SERVER));
+            $check = SmartCampusStatusCheck(db_conn(), $ref, \SmartCampus\App\Http::clientIp($_SERVER));
             $statusResult = $check['application'];
             $statusError = match ($check['result']) {
                 'found' => null,
-                'invalid' => 'Enter the reference number, like 2627-0012-150310-14, and the last 4 digits of the guardian\'s mobile number.',
+                'invalid' => 'Enter the reference number, like 2627-0012-150310-14.',
                 'locked' => 'Too many tries. Please wait an hour, or contact the school office.',
-                default => 'No application matches that reference number and mobile number. Check both and try again.',
+                default => 'No application has that reference number. Check it and try again.',
             };
 
             if ($statusResult !== null) {
@@ -159,7 +159,7 @@ if ($statusResult) {
   <link rel="canonical" href="https://smartcampk12.onrender.com/enroll_status.php">
   <meta name="description" content="Check your enrollment application at Batu-Batu National High School with the reference number and the guardian's mobile number.">
   <meta property="og:title" content="Check enrollment status | Batu-Batu National High School">
-  <meta property="og:description" content="Check your application with the reference number and the last 4 digits of the guardian's mobile number.">
+  <meta property="og:description" content="Check your application with the reference number.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://smartcampk12.onrender.com/enroll_status.php">
   <meta property="og:image" content="https://smartcampk12.onrender.com/assets/images/og-seal-1200x630.jpg">
@@ -217,11 +217,6 @@ if ($statusResult) {
           <label for="ref">Reference number</label>
           <input type="text" id="ref" name="ref" value="<?= htmlspecialchars($ref) ?>" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="ref-hint" required>
           <p class="hint" id="ref-hint">For example, 2627-0012-150310-14</p>
-        </div>
-        <div class="form-field">
-          <label for="phone_last4">Last 4 digits of the guardian's mobile number</label>
-          <input type="text" id="phone_last4" name="phone_last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="input-short" aria-describedby="phone-hint" required>
-          <p class="hint" id="phone-hint">For 0917 123 4567, enter 4567</p>
         </div>
         <button type="submit" class="btn btn--primary">Check status</button>
       </form>

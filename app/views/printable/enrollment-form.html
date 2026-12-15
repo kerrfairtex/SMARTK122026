@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!--
+  Blank enrollment form for families who enroll at the school office (walk-in).
+  Same questions as the online form (public/index.php, /enroll), so staff can
+  type it straight into "Add walk-in application".
+
+  This file is the source. The download is public/forms/enrollment-form.pdf:
+  after changing this file, rebuild it with app/views/printable/build-pdf.sh.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Enrollment form — Batu-Batu National High School</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 12mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #111; font: 10pt/1.35 Arial, Helvetica, sans-serif; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; padding-bottom: 2.5mm; border-bottom: 1.5pt solid #111; }
+  h1 { margin: 0; font-size: 15pt; }
+  .school { margin: 0; font-size: 10pt; }
+  .sy { margin: 0; white-space: nowrap; }
+  .intro { margin: 2.5mm 0 0; font-size: 9pt; color: #333; }
+  section { margin-top: 4mm; break-inside: avoid; }
+  h2 { margin: 0 0 1.5mm; padding: 1mm 2mm; font-size: 10.5pt; background: #e9e9e9; }
+  .row { display: flex; gap: 4mm; margin-bottom: 2.2mm; }
+  .field { flex: 1; min-width: 0; }
+  .field .label { display: block; font-size: 8.5pt; color: #333; }
+  .line { display: block; height: 6.5mm; border-bottom: 0.75pt solid #111; }
+  .w2 { flex: 2; } .w3 { flex: 3; } .w05 { flex: 0.6; }
+  .choices { margin: 0 0 2.2mm; }
+  .choices .label { font-size: 8.5pt; color: #333; }
+  .choices span.opt { display: inline-block; margin: 0.8mm 5mm 0 0; white-space: nowrap; }
+  .box { display: inline-block; width: 3.3mm; height: 3.3mm; margin-right: 1.3mm; border: 0.75pt solid #111; vertical-align: -0.4mm; }
+  .boxes { display: inline-flex; gap: 0.8mm; vertical-align: middle; }
+  .boxes i { display: inline-block; width: 5mm; height: 6mm; border: 0.75pt solid #111; }
+  .note { margin: 0 0 2mm; font-size: 8.5pt; color: #333; }
+  .consent { margin: 0 0 4mm; font-size: 9pt; }
+  .sign { display: flex; gap: 8mm; }
+  .office { margin-top: 5mm; padding: 2.5mm 3mm; border: 0.75pt dashed #555; }
+  .office h2 { background: none; padding: 0; }
+  footer { margin-top: 3mm; font-size: 8pt; color: #444; text-align: center; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Enrollment form</h1>
+      <p class="school">Batu-Batu National High School &middot; School ID 305053</p>
+    </div>
+    <p class="sy">School year: 20____ &ndash; 20____</p>
+  </header>
+  <p class="intro">Fill in this form at home, then bring it to the school office with the documents in part 5. Write clearly in capital letters. Questions marked (optional) may be left blank.</p>
+
+  <section>
+    <h2>1. Learner</h2>
+    <div class="row">
+      <div class="field"><span class="label">Last name</span><span class="line"></span></div>
+      <div class="field"><span class="label">First name</span><span class="line"></span></div>
+      <div class="field"><span class="label">Middle name (optional)</span><span class="line"></span></div>
+      <div class="field w05"><span class="label">Suffix (optional)</span><span class="line"></span></div>
+    </div>
+    <div class="row">
+      <div class="field w2"><span class="label">Learner Reference Number (LRN), 12 digits, on the report card (optional)</span>
+        <span class="boxes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="field"><span class="label">Date of birth (day / month / year)</span><span class="line"></span></div>
+    </div>
+    <div class="choices"><span class="label">Sex</span><br>
+      <span class="opt"><span class="box"></span>Male</span><span class="opt"><span class="box"></span>Female</span></div>
+    <div class="row">
+      <div class="field"><span class="label">Birthplace (municipality or city, province)</span><span class="line"></span></div>
+      <div class="field"><span class="label">Home address</span><span class="line"></span></div>
+    </div>
+    <div class="choices"><span class="label">The learner is</span><br>
+      <span class="opt"><span class="box"></span>New to this school (for example, entering Grade 7)</span>
+      <span class="opt"><span class="box"></span>Transferring from another school</span><br>
+      <span class="opt"><span class="box"></span>Returning after a break (balik-aral)</span>
+      <span class="opt"><span class="box"></span>Already studying here, moving up a grade</span></div>
+    <div class="choices"><span class="label">Grade level to enroll</span><br>
+      <span class="opt"><span class="box"></span>Grade 7</span><span class="opt"><span class="box"></span>Grade 8</span><span class="opt"><span class="box"></span>Grade 9</span><span class="opt"><span class="box"></span>Grade 10</span><span class="opt"><span class="box"></span>Grade 11</span><span class="opt"><span class="box"></span>Grade 12</span></div>
+    <div class="choices"><span class="label">Grade 11 or 12 only: semester and track</span><br>
+      <span class="opt"><span class="box"></span>First semester</span><span class="opt"><span class="box"></span>Second semester</span>
+      <span class="opt"><span class="box"></span>Academic</span><span class="opt"><span class="box"></span>Technical-Professional (Tech-Pro)</span></div>
+    <div class="row"><div class="field"><span class="label">Strand or elective (optional)</span><span class="line"></span></div></div>
+  </section>
+
+  <section>
+    <h2>2. About the learner (all optional)</h2>
+    <div class="row">
+      <div class="field"><span class="label">PSA birth certificate number</span><span class="line"></span></div>
+      <div class="field"><span class="label">Mother tongue</span><span class="line"></span></div>
+      <div class="field"><span class="label">Religion</span><span class="line"></span></div>
+    </div>
+    <div class="row">
+      <div class="field"><span class="label">IP community? &nbsp;<span class="box"></span>Yes <span class="box"></span>No &nbsp; If yes, which one</span><span class="line"></span></div>
+      <div class="field"><span class="label">4Ps beneficiary? &nbsp;<span class="box"></span>Yes <span class="box"></span>No &nbsp; If yes, household ID</span><span class="line"></span></div>
+    </div>
+    <div class="row">
+      <div class="field"><span class="label">Permanent address &nbsp;<span class="box"></span>Same as the home address &nbsp; or write it here</span><span class="line"></span></div>
+    </div>
+    <div class="row">
+      <div class="field"><span class="label">Disability or special education need? &nbsp;<span class="box"></span>Yes <span class="box"></span>No &nbsp; If yes, tell us briefly</span><span class="line"></span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Parent or guardian</h2>
+    <div class="row">
+      <div class="field w2"><span class="label">Parent or guardian name</span><span class="line"></span></div>
+      <div class="field"><span class="label">Relationship to the learner</span><span class="line"></span></div>
+    </div>
+    <div class="row">
+      <div class="field"><span class="label">Mobile number</span><span class="line"></span></div>
+      <div class="field w2"><span class="label">Email (optional)</span><span class="line"></span></div>
+    </div>
+    <p class="note">For the learner's DepEd record (optional):</p>
+    <div class="row">
+      <div class="field w2"><span class="label">Father's name</span><span class="line"></span></div>
+      <div class="field"><span class="label">Father's mobile number</span><span class="line"></span></div>
+    </div>
+    <div class="row">
+      <div class="field w2"><span class="label">Mother's maiden name</span><span class="line"></span></div>
+      <div class="field"><span class="label">Mother's mobile number</span><span class="line"></span></div>
+    </div>
+    <div class="row">
+      <div class="field w2"><span class="label">Legal guardian's name, if not a parent</span><span class="line"></span></div>
+      <div class="field"><span class="label">Guardian's mobile number</span><span class="line"></span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Previous school</h2>
+    <p class="note">Needed for a transferee or a returning learner. Leave blank if the learner has never been to school.</p>
+    <div class="row">
+      <div class="field w2"><span class="label">Previous school</span><span class="line"></span></div>
+      <div class="field"><span class="label">Last grade completed</span><span class="line"></span></div>
+    </div>
+    <div class="row">
+      <div class="field"><span class="label">Last school year completed (optional)</span><span class="line"></span></div>
+      <div class="field"><span class="label">Last school's DepEd School ID, 6 digits (optional)</span><span class="line"></span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>5. Documents to bring</h2>
+    <div class="choices">
+      <span class="opt"><span class="box"></span>PSA birth certificate</span>
+      <span class="opt"><span class="box"></span>Report card (SF9)</span>
+      <span class="opt"><span class="box"></span>Transfer credentials (transferees)</span>
+      <span class="opt"><span class="box"></span>Other required documents</span>
+    </div>
+    <p class="note">Missing a document? The learner may be enrolled first and bring it until 31 October of the school year (DepEd Order No. 017, s. 2025).</p>
+  </section>
+
+  <section>
+    <h2>6. Agreement</h2>
+    <p class="consent">I am the learner's parent or guardian, the information is true, and I agree to the school using it for enrollment and the learner's DepEd record (Data Privacy Act, RA 10173). Religion, IP, 4Ps and disability answers are seen only by administrators and the learner's adviser.</p>
+    <div class="sign">
+      <div class="field w2"><span class="label">Signature over printed name of parent or guardian</span><span class="line"></span></div>
+      <div class="field"><span class="label">Date</span><span class="line"></span></div>
+    </div>
+  </section>
+
+  <div class="office">
+    <h2>For school use</h2>
+    <div class="row">
+      <div class="field"><span class="label">Reference number</span><span class="line"></span></div>
+      <div class="field"><span class="label">Entered by</span><span class="line"></span></div>
+      <div class="field"><span class="label">Date entered</span><span class="line"></span></div>
+    </div>
+  </div>
+
+  <footer>Batu-Batu National High School &middot; batubatucampus@gmail.com &middot; (062) 992-4151 (DepEd Tawi-Tawi Division Office)</footer>
+</body>
+</html>

@@ -480,6 +480,20 @@ main li { text-wrap: pretty; hyphens: auto; }
 .submission-success__steps li { margin-bottom: var(--space-1); }
 .submission-success__help { margin: 0 0 var(--space-2); }
 .submission-success__title:focus { outline: none; }
+.submission-success__copy { margin: 0 0 var(--space-3); }
+
+/* The family's copy of the application (Download a copy): printed alone. */
+.print-copy { display: none; }
+@media print {
+    .printing-copy body { background: #fff; }
+    .printing-copy body > *:not(.print-copy) { display: none !important; }
+    .printing-copy .print-copy { display: block; color: #000; font-size: 11pt; }
+    .print-copy__school { margin: 0; }
+    .print-copy__title { margin: 0 0 4pt; font-family: var(--font-display); font-size: 18pt; }
+    .print-copy__meta { margin: 0 0 10pt; font-weight: 600; }
+    .print-copy .answers__group { break-inside: avoid; }
+    .print-copy__note { margin-top: 10pt; }
+}
 
 /* News */
 
@@ -642,7 +656,7 @@ main li { text-wrap: pretty; hyphens: auto; }
                                 <li><strong>Check and submit.</strong> Read your answers, and use <em>Back</em> to fix any. Tick the box to agree to the privacy notice, then press <em>Submit Application</em>.</li>
                             </ol>
                             <p>Press <em>Next</em> to move to the following step. If an answer is missing or not in the right format, the form says what to fix before you go on.</p>
-                            <p><strong>After you submit.</strong> Your reference number appears on screen, for example 2627-0012-150310-14 (school year, application number, date of birth, age). Write it down or take a screenshot. With it and the last 4 digits of the mobile number you can check the application on the <a href="/enroll_status.php">status page</a> and choose a visit time to bring the documents.</p>
+                            <p><strong>After you submit.</strong> Your reference number appears on screen, for example 2627-0012-150310-14 (school year, application number, date of birth, age). Write it down or take a screenshot. Press <em>Download a copy</em> to save your answers as a PDF.</p>
                             <p class="guide__action"><a class="guide__link" href="/enroll"><em>Online Form</em></a></p>
                         </div>
                     </details>
@@ -651,13 +665,15 @@ main li { text-wrap: pretty; hyphens: auto; }
                         <div class="guide__body">
                             <p>For families without internet, or for late enrollment after the online form has closed.</p>
                             <ol class="guide__steps">
+                                <li><strong>Fill in the form first.</strong> Download the enrollment form below, print it and fill it in at home. It has the same questions as the online form.</li>
                                 <li><strong>Go to the school office</strong> (registrar), Monday to Friday, 8:00 AM to 5:00 PM, except holidays.</li>
-                                <li><strong>Bring</strong> the learner's PSA birth certificate, latest report card (SF9), transfer credentials for a transferee, the LRN if the learner has one, and the parent or guardian's mobile number.</li>
-                                <li><strong>Answer the enrollment questions.</strong> Staff enter the application with you: the same questions as the online form. They record the documents you brought.</li>
-                                <li><strong>Keep the reference number</strong> staff give you. Use it, with the last 4 digits of the mobile number, to check the application on the <a href="/enroll_status.php">status page</a>.</li>
-                                <li><strong>The school reviews and enrolls</strong> the learner and assigns a section. Check the status page or ask at the office.</li>
+                                <li><strong>Bring</strong> the filled-in form, the learner's PSA birth certificate, latest report card (SF9), and transfer credentials for a transferee.</li>
+                                <li><strong>Staff enter the application</strong> from your form and record the documents you brought. No printer? Staff ask the same questions at the office.</li>
+                                <li><strong>Keep the reference number</strong> staff give you.</li>
+                                <li><strong>The school reviews and enrolls</strong> the learner and assigns a section. Ask at the office for updates.</li>
                             </ol>
                             <p>Missing a document? A learner may be enrolled first and bring the missing documents until 31 October of the school year (DepEd Order No. 017, s. 2025).</p>
+                            <p class="guide__action"><a class="guide__link" href="/public/forms/enrollment-form.pdf" download="Batu-Batu NHS enrollment form.pdf"><em>Enrollment Form (PDF)</em></a></p>
                         </div>
                     </details>
                 </div>
@@ -672,7 +688,9 @@ main li { text-wrap: pretty; hyphens: auto; }
                 <div class="enroll-grid">
                 <div>
                     <?php if ($formOpen) : ?>
-                    <p class="section__intro"><?= $early ? 'This is early registration: it saves the learner\'s place, and the school confirms enrollment later. ' : '' ?>Six short steps, about 10 minutes. Nothing is paid online.</p>
+                    <?php if ($early) : ?>
+                    <p class="section__intro">This is early registration: it saves the learner's place, and the school confirms enrollment later.</p>
+                    <?php endif; ?>
                     <?php elseif ($window['state'] === 'upcoming') : ?>
                     <p class="section__intro">The online form opens on <?= $longDate($window['opens']) ?><?= $early ? ' for early registration' : '' ?>. You can also enroll in person at the school.</p>
                     <?php else : ?>

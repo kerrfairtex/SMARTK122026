@@ -568,14 +568,6 @@ details.deped { max-width: var(--measure); margin-top: var(--space-4); border-to
 details.deped summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; color: var(--teal); }
 details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
 
-/* Sign-in band */
-
-.signin { background: var(--teal-tint); }
-.signin .container { display: grid; gap: var(--space-3); align-items: center; }
-@media (min-width: 864px) { .signin .container { grid-template-columns: 1fr auto; } }
-.signin h2 { margin-bottom: var(--space-2); }
-.signin p { margin: 0; }
-.signin .btn--primary { justify-self: start; }
 
 /* Contact */
 
@@ -610,7 +602,7 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
 }
 
 @media print {
-    .top-nav, .signin, .site-footer .footer-a11y { display: none; }
+    .top-nav, .site-footer .footer-a11y { display: none; }
     .hero { background: none; color: var(--ink); border: 0; }
 }
 
@@ -1053,16 +1045,6 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                     <p>Maka-Diyos (God-loving), Maka-tao (people-oriented), Makakalikasan (nature-loving), Makabansa (nation-loving).</p>
                     <p class="small soft">Source: <a href="https://www.deped.gov.ph/about-deped/vision-mission-core-values-and-mandate" target="_blank" rel="noopener">DepEd Vision, Mission, Core Values and Mandate</a>.</p>
                 </details>
-            </div>
-        </section>
-
-        <section class="section signin" aria-labelledby="signin-title">
-            <div class="container">
-                <div>
-                    <h2 id="signin-title">Students, teachers and staff</h2>
-                    <p>Sign in to SmartCampus to see grades, attendance, class schedules and announcements.</p>
-                </div>
-                <a href="/app/" class="btn btn--primary">Sign in to SmartCampus</a>
             </div>
         </section>
 

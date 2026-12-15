@@ -21,7 +21,9 @@ $school = [
     'id' => '305053',
     'address' => 'Barangay Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM',
     'phone' => '(062) 992-4151',
-    'email' => 'batubatucampus@gmail.com',
+    'phone_link' => '+63629924151',
+    // The SmartCampus team's address (website and online form), not the school's.
+    'team_email' => 'batubatucampus@gmail.com',
     'hours' => 'Monday to Friday, 8:00 AM – 5:00 PM (except holidays)',
 ];
 
@@ -30,14 +32,20 @@ $services = [
         'title' => 'Enrollment of learners (new, transferee, returning)',
         'who' => 'Learners and their parents or guardians',
         'requirements' => [
-            'PSA birth certificate (for new learners)',
-            'Report card (SF9) from the last school attended, if any',
+            'PSA birth certificate',
+            'Report card (SF9) from the last school attended',
+            'Transfer credentials (transferees only)',
             'Learner Reference Number (LRN), if the learner already has one',
+            'A learner may be enrolled first and bring missing documents until 31 October of the school year (DepEd Order No. 017, s. 2025).',
         ],
         'steps' => [
             ['Fill out the online enrollment form on this website, or the enrollment form at the school office.', 'Records the application and gives a reference number.', '10 minutes'],
-            ['Present the requirements at the school office (or upload them online).', 'Checks the documents and the LRN.', '15 minutes'],
-            ['Check the application status online with the reference number.', 'Approves the application, encodes the learner and assigns a section.', '1 working day'],
+            ['Bring the documents to the school office. You can pick a visit time on the status page.', 'Checks the documents and the LRN.', '15 minutes'],
+            ['Check the application status online with the reference number and the last 4 digits of the guardian\'s mobile number.', 'Approves the application, encodes the learner and assigns a section.', '1 working day'],
+        ],
+        'links' => [
+            ['/#enroll-form', 'Online enrollment form'],
+            ['/enroll_status.php', 'Check application status'],
         ],
         'fee' => 'None',
         'total' => '1 working day after complete requirements',
@@ -124,6 +132,8 @@ table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 0.9
 th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--foam-overlay-16); }
 th { color: var(--foam); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
 td.time { white-space: nowrap; font-family: var(--font-utility); font-size: 0.85rem; }
+.links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); list-style: none; padding: 0; margin: var(--space-3) 0 0; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; }
 .note { color: var(--foam); font-size: 0.85rem; border-top: 1px solid var(--foam-overlay-16); padding-top: var(--space-3); }
 a:focus-visible { outline: 2px solid var(--sun-gold); outline-offset: 2px; }
 @media print { body { background: #fff; color: #111; } .service, .facts { background: none; border-color: #999; } a { color: #111; } .home { display: none; } }
@@ -140,7 +150,7 @@ a:focus-visible { outline: 2px solid var(--sun-gold); outline-offset: 2px; }
     <span><b>School ID</b><?php echo cc_h($school['id']); ?></span>
     <span><b>Office hours</b><?php echo cc_h($school['hours']); ?></span>
     <span><b>Address</b><?php echo cc_h($school['address']); ?></span>
-    <span><b>Contact</b><?php echo cc_h($school['phone']); ?> &middot; <a href="mailto:<?php echo cc_h($school['email']); ?>"><?php echo cc_h($school['email']); ?></a></span>
+    <span><b>Contact</b><a href="tel:<?php echo cc_h($school['phone_link']); ?>"><?php echo cc_h($school['phone']); ?></a></span>
   </div>
 
   <?php foreach ($services as $i => $service): ?>
@@ -168,15 +178,21 @@ a:focus-visible { outline: 2px solid var(--sun-gold); outline-offset: 2px; }
           </tbody>
         </table>
       </div>
+      <?php if (!empty($service['links'])): ?>
+        <ul class="links">
+          <?php foreach ($service['links'] as [$href, $label]): ?><li><a href="<?php echo cc_h($href); ?>"><?php echo cc_h($label); ?></a></li><?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
     </section>
   <?php endforeach; ?>
 
   <section class="service" aria-labelledby="feedback">
     <h2 id="feedback">Feedback and complaints</h2>
     <ul>
-      <li>Talk to the school office, write to <a href="mailto:<?php echo cc_h($school['email']); ?>"><?php echo cc_h($school['email']); ?></a>, or call <?php echo cc_h($school['phone']); ?>.</li>
+      <li>Talk to the school office or call <a href="tel:<?php echo cc_h($school['phone_link']); ?>"><?php echo cc_h($school['phone']); ?></a>.</li>
       <li>Concerns not resolved by the school may be raised with the Schools Division Office of Tawi-Tawi.</li>
       <li>Government service complaints may also be reported to the 8888 Citizens' Complaint Hotline.</li>
+      <li>Problems with the website or the online form: email the SmartCampus project team at <a href="mailto:<?php echo cc_h($school['team_email']); ?>"><?php echo cc_h($school['team_email']); ?></a>. The team runs this website and is not part of the school.</li>
     </ul>
   </section>
 

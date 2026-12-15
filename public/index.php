@@ -46,7 +46,6 @@ $earlyWho = 'It is for learners entering Grade 7 or Grade 11 and for transferees
       "description": "A public K-12 national high school in Panglima Sugala, Tawi-Tawi, BARMM, serving the Batu-Batu community since 1982.",
       "url": "https://smartcampk12.onrender.com/",
       "telephone": "(062) 992-4151",
-      "email": "batubatucampus@gmail.com",
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "Barangay Batu-Batu, Poblacion",

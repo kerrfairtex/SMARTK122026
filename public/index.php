@@ -492,34 +492,19 @@ main li { text-wrap: pretty; hyphens: auto; }
 .form-page__title { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem); margin: var(--space-3) 0; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* Footer: name, address and contact, then a small row with the
-   copyright and links. Centred, no bold. */
+/* Footer: one small centred row with the copyright and links. */
 
 .site-footer {
     background: var(--teal-band);
     color: rgba(237, 230, 214, 0.85);
-    padding: var(--space-4) 0 var(--space-3);
-    font-size: 0.875rem;
+    padding: var(--space-2) 0;
+    font-size: 0.8125rem;
     line-height: 1.5;
     text-align: center;
 }
 .site-footer p { margin: 0; }
 .site-footer a { display: inline-block; padding: 10px 0; color: var(--sand); }
-.footer-name { color: var(--sand); font-size: 1rem; }
 .footer-dot { margin: 0 var(--space-2); color: rgba(237, 230, 214, 0.6); }
-.footer-legal {
-    margin-top: var(--space-3) !important;
-    padding-top: var(--space-2);
-    border-top: 1px solid rgba(237, 230, 214, 0.2);
-    font-size: 0.8125rem;
-}
-.nowrap { white-space: nowrap; }
-@media (max-width: 599px) {
-    .site-footer { font-size: 0.8125rem; }
-    .footer-name { font-size: 0.9375rem; }
-    .footer-legal { font-size: 0.75rem; }
-    .footer-wide { display: none; }
-}
 
 @media print {
     .top-nav { display: none; }
@@ -902,10 +887,7 @@ main li { text-wrap: pretty; hyphens: auto; }
 
     <footer class="site-footer on-dark" id="contact">
         <div class="container">
-            <p class="footer-name">Batu-Batu National High School</p>
-            <p>Batu-Batu, Poblacion, Panglima Sugala, <span class="nowrap">Tawi-Tawi</span><span class="footer-wide">, BARMM, Philippines</span></p>
-            <p><a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a> <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="tel:+63629924151">(062) 992-4151</a><span class="footer-wide"> (DepEd Tawi-Tawi Division Office)</span></p>
-            <p class="footer-legal">&copy; 2026 <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/citizens_charter.php">Citizen&rsquo;s Charter</a> <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/privacy.php">Privacy</a> <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/app/"><em>Sign in</em></a></p>
+            <p>&copy; 2026 <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/citizens_charter.php">Citizen&rsquo;s Charter</a> <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/privacy.php">Privacy</a> <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/app/"><em>Sign in</em></a></p>
         </div>
     </footer>
 

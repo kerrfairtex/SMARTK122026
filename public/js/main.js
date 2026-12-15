@@ -125,15 +125,11 @@
     }
 })();
 
-// --- PWA Service Worker Registration ---
+// --- PWA service worker (offline copy of the homepage) ---
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function() {
-    navigator.serviceWorker.register('/pwabuilder-sw.js')
-      .then(function(registration) {
-        console.log('SW registered:', registration.scope);
-      })
-      .catch(function(error) {
-        console.log('SW registration failed:', error);
-      });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/pwabuilder-sw.js').catch(function () {
+      // Offline support is optional; the site works without it.
+    });
   });
 }

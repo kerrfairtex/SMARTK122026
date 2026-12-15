@@ -1,110 +1,120 @@
 <?php
 /**
- * Privacy & Accessibility — public page policy.
- * This is a static policy page for the Batu-Batu public website.
+ * Privacy & Accessibility — static policy page for the public website.
+ *
+ * Contacts match the homepage: the school for records and Data Privacy Act
+ * requests, the SmartCampus team (email) for the website.
+ *
+ * @package SmartCampus
  */
-$school_name = 'Batu-Batu National High School';
-$school_id = '305053';
-$project_phone = '09637130812';
-$project_email = 'info@batu-batunhs.edu.ph';
-$project_facebook = 'https://www.facebook.com/SMARTCAMPK12';
+
+declare(strict_types=1);
+
+header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'none'");
+header('X-Frame-Options: DENY');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+
+$school = [
+    'name' => 'Batu-Batu National High School',
+    'id' => '305053',
+    'address' => 'Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM',
+    'phone' => '(062) 992-4151',
+    'phone_link' => '+63629924151',
+];
+$teamEmail = 'batubatucampus@gmail.com';
+
+function pp_h(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy &amp; Accessibility — <?php echo htmlspecialchars($school_name); ?></title>
-    <style>
-        :root{
-            --navy-deep:#0c1e3a; --navy-light:#16294a; --accent:#0ea5b7; --gray-300:#cbd5e1; --gray-500:#94a3b8; --white:#f8fafc;
-        }
-        *{box-sizing:border-box;}
-        body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--navy-deep);color:var(--gray-300);line-height:1.6;}
-        .wrap{max-width:820px;margin:0 auto;padding:3rem 1.5rem;}
-        h1{color:var(--white);font-size:1.8rem;}
-        h2{color:var(--white);font-size:1.25rem;margin-top:2rem;border-left:4px solid var(--accent);padding-left:0.75rem;}
-        p,li{font-size:0.95rem;}
-        a{color:var(--accent);}
-        .home{display:inline-block;margin-bottom:1.5rem;color:var(--accent);text-decoration:none;}
-        .card{background:var(--navy-light);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:1.25rem 1.5rem;margin:1rem 0;}
-        .foot{margin-top:2.5rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.06);font-size:0.8rem;color:var(--gray-500);}
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy and accessibility — <?php echo pp_h($school['name']); ?></title>
+<meta name="description" content="How the <?php echo pp_h($school['name']); ?> website and online enrollment handle personal information, and how to ask for access or correction.">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ink-deep); color: var(--sand); font-family: var(--font-body); line-height: 1.6; }
+.wrap { max-width: 48rem; margin: 0 auto; padding: var(--space-4) var(--space-3) var(--space-5); }
+a { color: var(--sun-gold); }
+a:focus-visible { outline: 2px solid var(--sun-gold); outline-offset: 2px; }
+.home { display: inline-flex; align-items: center; min-height: 44px; }
+h1 { font-family: var(--font-display); font-size: clamp(1.6rem, 4vw, 2.2rem); margin: var(--space-2) 0; }
+h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0 0 var(--space-3); }
+.lead { color: var(--foam); margin: 0 0 var(--space-4); }
+.card { background: var(--ink-overlay-40); border: 1px solid var(--foam-overlay-16); border-radius: var(--radius-2); padding: var(--space-4); margin-bottom: var(--space-4); }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+ul { padding-left: 1.2rem; }
+.foot { color: var(--foam); font-size: 0.875rem; border-top: 1px solid var(--foam-overlay-16); padding-top: var(--space-3); }
+@media print { body { background: #fff; color: #111; } .card { background: none; border-color: #999; } a { color: #111; } .home { display: none; } }
+</style>
 </head>
 <body>
 <div class="wrap">
-    <a class="home" href="index.php">&larr; Back to Batu-Batu</a>
-    <h1>Privacy &amp; Accessibility</h1>
-    <p>This page explains how the Batu-Batu public website and the SmartCampus K&ndash;12 enrollment portal handle information. It applies to the public website only.</p>
+  <a class="home" href="/">&larr; Back to homepage</a>
+  <h1>Privacy and accessibility</h1>
+  <p class="lead">How this website and the online enrollment form handle personal information, and how to reach us.</p>
 
-    <h2>What we do not publish</h2>
-    <div class="card">
-        <p>To protect learners and families, the public website does <strong>not</strong> expose:</p>
-        <ul>
-            <li>Student names, student phone numbers, or student IDs</li>
-            <li>Parent or guardian phone numbers</li>
-            <li>Learner records, grades, or academic history</li>
-            <li>Application documents or uploaded files</li>
-            <li>Private staff or faculty personal numbers (without authorization)</li>
-            <li>Private Facebook profiles</li>
-        </ul>
-        <p>Student, parent, and staff information stays inside the authenticated SmartCampus system, which requires a valid account and role-based access.</p>
-    </div>
+  <section class="card" aria-labelledby="published">
+    <h2 id="published">What the public website never shows</h2>
+    <ul>
+      <li>Learner names, phone numbers, IDs or records, including grades</li>
+      <li>Parent or guardian phone numbers</li>
+      <li>Application documents</li>
+      <li>Staff personal numbers</li>
+    </ul>
+    <p>Learner, parent and staff information stays inside SmartCampus, which needs a school account and shows each person only what their role allows.</p>
+  </section>
 
-    <h2>Enrollment applications</h2>
-    <div class="card">
-        <p>When you submit an enrollment application through this site, the information you provide is stored in the SmartCampus database: the learner's name, birth date, sex, birthplace, address, grade level, school year and enrollment type; the parent or guardian's name, phone number and email; and the learner's previous school and last grade completed. It also asks the other questions on DepEd's Basic Education Enrollment Form, all optional except the Senior High track: PSA birth certificate number, mother tongue, religion, Indigenous Peoples community, 4Ps, permanent address, the father's, mother's and guardian's names and numbers, disability, and the last school year and School ID. Application <strong>status</strong> is the only detail shown when you look up your own reference number. Documents, parent contact numbers, and full records are not returned by the public status check.</p>
-        <p><strong>Why we ask, and your agreement.</strong> The school uses this information only to enroll the learner and to keep their DepEd record (the Learner Information System and school forms such as SF1). The form asks the parent or guardian to agree to this before it is sent; at the school office, staff read this notice and record the agreement.</p>
-        <p><strong>Who sees it.</strong> School staff who handle enrollment. Religion, Indigenous Peoples community, 4Ps, disability and the PSA certificate number are sensitive personal information: only administrators and the learner's class adviser can open them, and every opening is recorded.</p>
-        <p><strong>How long we keep it.</strong> If the learner is not enrolled, the application's personal details are cleared one year after it was made; only the reference number, grade, school year and status remain, for counts. When the learner is enrolled, the details become part of their school record.</p>
-        <p>You can check an application only with the exact reference number you received. Authorized school administrators review applications through the authenticated system. When an application is accepted and the learner is enrolled, these details become part of the learner's school record, including the guardian as an emergency contact.</p>
-    </div>
+  <section class="card" aria-labelledby="applications">
+    <h2 id="applications">Enrollment applications</h2>
+    <p><strong>What we keep.</strong> The learner's name, birth date, sex, birthplace, address, grade level, school year and enrollment type; the parent or guardian's name, mobile number and email; and the learner's previous school and last grade completed. The form also asks the other questions on DepEd's Basic Education Enrollment Form, all optional except the Senior High track: PSA birth certificate number, mother tongue, religion, Indigenous Peoples community, 4Ps, permanent address, the father's, mother's and guardian's names and numbers, disability, and the last school year and School ID.</p>
+    <p><strong>Why we ask, and your agreement.</strong> The school uses this information only to enroll the learner and to keep their DepEd record (the Learner Information System and school forms such as SF1). The form asks the parent or guardian to agree before it is sent; at the school office, staff read this notice and record the agreement.</p>
+    <p><strong>Who sees it.</strong> School staff who handle enrollment. Religion, Indigenous Peoples community, 4Ps, disability and the PSA certificate number are sensitive personal information: only administrators and the learner's class adviser can open them, and every opening is recorded.</p>
+    <p><strong>Checking an application.</strong> The status check needs the reference number and the last 4 digits of the guardian's mobile number. It shows the status, the date the application was sent, the reason if it was not accepted, which documents the school still needs, and the time chosen for a school visit. It never shows names, numbers or other details.</p>
+    <p><strong>How long we keep it.</strong> If the learner is not enrolled, the application's personal details are cleared one year after it was made; only the reference number, grade, school year and status remain, for counts. When the learner is enrolled, the details become part of their school record, including the guardian as an emergency contact.</p>
+    <p><strong>Where it is stored.</strong> The SmartCampus database is hosted with Supabase on Amazon Web Services in Tokyo, Japan, and the website runs on Render.</p>
+  </section>
 
-    <h2>Contact messages</h2>
-    <div class="card">
-        <p>Messages sent through the "Contact the SmartCampus Team" form reach the SmartCampus project team (technology and website support). They are <strong>not</strong> a substitute for official school or DepEd channels. For enrollment decisions, learner records, and school administrative matters, contact the school or the appropriate DepEd office.</p>
-    </div>
-
+  <section class="card" aria-labelledby="data-privacy">
     <h2 id="data-privacy">Your rights under the Data Privacy Act</h2>
-    <div class="card">
-        <p>Personal information collected through this site is processed in line with the Data Privacy Act of 2012 (Republic Act No. 10173). As a data subject, you have the right to:</p>
-        <ul>
-            <li>be informed about how your personal information is collected and used;</li>
-            <li>access the personal information held about you or your child;</li>
-            <li>correct information that is inaccurate or incomplete;</li>
-            <li>object to processing, or ask for information to be blocked or erased when it is no longer needed or was processed unlawfully;</li>
-            <li>obtain a copy of your information in a commonly used electronic format (data portability);</li>
-            <li>file a complaint with the National Privacy Commission, and claim damages where applicable.</li>
-        </ul>
-        <p>To exercise any of these rights, contact the school using the details below. A parent or guardian may make the request on behalf of a learner who is a minor.</p>
-        <p><strong>Where information is stored.</strong> The SmartCampus database is hosted with Supabase on Amazon Web Services in the Tokyo, Japan region, and the website runs on Render. Access to stored records requires a school staff account.</p>
-    </div>
+    <p>Personal information is processed in line with the Data Privacy Act of 2012 (Republic Act No. 10173). You have the right to:</p>
+    <ul>
+      <li>be told how your personal information is collected and used;</li>
+      <li>see the information held about you or your child;</li>
+      <li>correct information that is wrong or incomplete;</li>
+      <li>object to its use, or ask for it to be blocked or erased when it is no longer needed or was used unlawfully;</li>
+      <li>get a copy in a common electronic format;</li>
+      <li>complain to the National Privacy Commission, and claim damages where applicable.</li>
+    </ul>
+    <p>To use any of these rights, contact the school (below). A parent or guardian may ask on behalf of a learner who is a minor.</p>
+  </section>
 
+  <section class="card" aria-labelledby="accessibility">
     <h2 id="accessibility">Accessibility</h2>
-    <div class="card">
-        <p>We aim to make this site usable for everyone, including users on low-bandwidth connections common in island communities:</p>
-        <ul>
-            <li>Responsive layout that works on phones and small screens</li>
-            <li>High-contrast text and clear headings</li>
-            <li>Enrollment designed for intermittent connectivity — you can save progress and submit later, or visit the school office for assistance</li>
-            <li>Plain-language content and a "Who should I contact?" guide</li>
-        </ul>
-        <p>If you encounter a barrier, contact the SmartCampus project team and we will work to address it.</p>
-    </div>
+    <ul>
+      <li>Works on phones and small screens, and loads on slow connections.</li>
+      <li>&ldquo;High contrast&rdquo; and &ldquo;Larger text&rdquo; buttons at the bottom of the homepage.</li>
+      <li>Clear headings, labelled form fields and high-contrast text.</li>
+      <li>If the online form is hard to use, the school office can enroll the learner in person.</li>
+    </ul>
+    <p>If something on the site stops you, email the SmartCampus team and we will fix it.</p>
+  </section>
 
-    <h2>Contact</h2>
-    <div class="card">
-        <p><strong>SmartCampus K&ndash;12 Project Contact</strong><br>
-        Batu-Batu National High School — Project Contact<br>
-        <a href="tel:<?php echo htmlspecialchars($project_phone); ?>"><?php echo htmlspecialchars($project_phone); ?></a><br>
-        <a href="mailto:<?php echo htmlspecialchars($project_email); ?>"><?php echo htmlspecialchars($project_email); ?></a><br>
-        <a href="<?php echo htmlspecialchars($project_facebook); ?>" target="_blank" rel="noopener">Facebook</a></p>
-        <p>For official school matters: <?php echo htmlspecialchars($school_name); ?> (School ID <?php echo htmlspecialchars($school_id); ?>), Batu-Batu, Panglima Sugala, Tawi-Tawi, or the DepEd Schools Division Office &ndash; Tawi-Tawi.</p>
-    </div>
+  <section class="card" aria-labelledby="contact">
+    <h2 id="contact">Contact</h2>
+    <p><strong>Learner records, enrollment decisions and privacy requests:</strong> <?php echo pp_h($school['name']); ?>, through the DepEd Tawi-Tawi Schools Division Office, <a href="tel:<?php echo pp_h($school['phone_link']); ?>"><?php echo pp_h($school['phone']); ?></a>.</p>
+    <p><strong>The website and the online form:</strong> SmartCampus project team, <a href="mailto:<?php echo pp_h($teamEmail); ?>"><?php echo pp_h($teamEmail); ?></a>. The team runs this website and is not part of the school.</p>
+  </section>
 
-    <div class="foot">
-        &copy; 2026 SmartCampus K&ndash;12 &bull; <?php echo htmlspecialchars($school_name); ?> (School ID <?php echo htmlspecialchars($school_id); ?>) &bull; Batu-Batu, Panglima Sugala, Tawi-Tawi, BARMM
-    </div>
+  <p class="foot"><?php echo pp_h($school['name']); ?> (School ID <?php echo pp_h($school['id']); ?>), <?php echo pp_h($school['address']); ?>. See also the <a href="/citizens_charter.php">Citizen&rsquo;s Charter</a>.</p>
 </div>
 </body>
 </html>

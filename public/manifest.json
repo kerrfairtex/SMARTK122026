@@ -1,12 +1,12 @@
 {
   "name": "SMARTCAMP-K12",
   "short_name": "SMARTCAMP",
-  "description": "Batu-Batu National High School - Student Information System",
+  "description": "Batu-Batu National High School: school website, online enrollment and SmartCampus sign-in.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#0A1420",
+  "theme_color": "#0A1420",
   "orientation": "portrait",
   "icons": [
     {

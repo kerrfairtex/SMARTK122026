@@ -88,7 +88,7 @@ use SmartCampus\App\View;
         <input type="hidden" name="action" value="<?= $followUp === 'lis' ? 'bulk-lis' : 'bulk-documents' ?>">
     <?php endif; ?>
     <div class="table-scroll" role="region" aria-label="Applications" tabindex="0">
-        <table class="table">
+        <table class="table table-stack">
             <thead>
                 <tr><?php if ($bulk) : ?><th scope="col"><span class="visually-hidden">Select</span></th><?php endif; ?><th scope="col">Learner</th><th scope="col">Grade</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Documents checked</th><th scope="col">Applied</th><th scope="col">Reference</th></tr>
             </thead>
@@ -107,9 +107,9 @@ use SmartCampus\App\View;
                         <th scope="row">
                             <a href="<?= View::e(TeacherPages::url('enrollment', ['id' => $application['id']])) ?>"><?= View::e((string) $application['name'] ?: (($application['purged'] ?? 'f') === 't' ? 'Details cleared' : 'No name')) ?></a>
                         </th>
-                        <td><?= View::e((string) $application['grade_level']) ?></td>
-                        <td><?= View::e(Enrollment::typeLabel((string) $application['enrollment_type'])) ?></td>
-                        <td>
+                        <td data-label="Grade"><?= View::e((string) $application['grade_level']) ?></td>
+                        <td data-label="Type"><?= View::e(Enrollment::typeLabel((string) $application['enrollment_type'])) ?></td>
+                        <td data-label="Status">
                             <span class="tag <?= Enrollment::statusTone((string) $application['status']) ?>"><?= View::e(Enrollment::STATUSES[$application['status']] ?? (string) $application['status']) ?></span>
                             <?php if (($application['intake'] ?? null) === 'early_registration') : ?>
                                 <span class="tag tag-quiet">Early registration</span>
@@ -121,9 +121,9 @@ use SmartCampus\App\View;
                                 ]))) ?></span>
                             <?php endif; ?>
                         </td>
-                        <td class="num"><?= count(Enrollment::documentKeys((string) $application['documents_received'])) ?> of <?= count(Enrollment::DOCUMENTS) ?></td>
-                        <td><?= View::e(Format::date((string) $application['created_at'])) ?></td>
-                        <td class="num"><?= View::e((string) $application['ref']) ?></td>
+                        <td class="num" data-label="Documents checked"><?= count(Enrollment::documentKeys((string) $application['documents_received'])) ?> of <?= count(Enrollment::DOCUMENTS) ?></td>
+                        <td data-label="Applied"><?= View::e(Format::date((string) $application['created_at'])) ?></td>
+                        <td class="num" data-label="Reference"><?= View::e((string) $application['ref']) ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

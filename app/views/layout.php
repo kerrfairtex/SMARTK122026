@@ -25,8 +25,10 @@ use SmartCampus\App\View;
         <span>SmartCampus K-12</span>
     </a>
     <div class="account">
-        <span class="muted small"><?= View::e($user['first_name']) ?> · <?= View::e(Roles::label($user['role'])) ?></span>
-        <a class="small" href="./?page=password">Change password</a>
+        <span class="account-who">
+            <span class="muted small"><?= View::e($user['first_name']) ?> · <?= View::e(Roles::label($user['role'])) ?></span>
+            <a class="small" href="./?page=password">Change password</a>
+        </span>
         <form method="post" action="./?page=logout">
             <input type="hidden" name="<?= Csrf::FIELD ?>" value="<?= View::e($csrf) ?>">
             <button type="submit" class="button button-quiet">Sign out</button>

@@ -18,6 +18,7 @@ use PDO;
 use PgSql\Connection;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use SmartCampus\App\ApplicationRetention;
 use SmartCampus\App\Db;
 use SmartCampus\App\Enrollment;
 use SmartCampus\App\View;
@@ -58,9 +59,10 @@ final class EnrollmentLiveSchemaTest extends TestCase
             self::$db->exec(self::migration($number));
         }
 
-        // The live table predates 004 and lacks these columns.
+        // The live table predates 004 and lacks these columns (notes: found
+        // 2026-12-16, when migration 026 failed on every deploy because of it).
         self::$db->exec('ALTER TABLE enrollment_applications DROP COLUMN updated_at, DROP COLUMN parent_relationship,
-            DROP COLUMN parent_address, DROP COLUMN prev_school_address, DROP COLUMN prev_sy');
+            DROP COLUMN parent_address, DROP COLUMN prev_school_address, DROP COLUMN prev_sy, DROP COLUMN notes');
 
         // Later additive migrations run on every deploy, like on the live site.
         foreach (['020', '021', '022', '023', '025', '026', '027', '029', '030'] as $number) {
@@ -141,6 +143,29 @@ final class EnrollmentLiveSchemaTest extends TestCase
         $this->assertStringContainsString('Walk-in application entered by ', View::render('enrollment-application', [
             'application' => (new Enrollment(self::$conn))->find($saved['id']), 'sections' => [], 'matches' => [], 'csrf' => 'x', 'admin' => true, 'preferred' => [],
         ]));
+    }
+
+    public function testEnrollmentListAndClearingWorkOnTheLiveTable(): void
+    {
+        // Migrate.php re-runs every file on each start: 026 must keep applying.
+        self::$db->exec(self::migration('026'));
+
+        self::$db->exec("INSERT INTO enrollment_applications (ref, learner_name, status, created_at)
+            VALUES ('BB-0301', 'Old Applicant', 'rejected', NOW() - INTERVAL '400 days')");
+        $enrollment = new Enrollment(self::$conn);
+
+        // What the admin Enrollment page loads (it failed live without 026's columns).
+        $this->assertContains('BB-0301', array_column($enrollment->applications('', ''), 'ref'));
+        $this->assertGreaterThanOrEqual(1, $enrollment->counts()['rejected'] ?? 0);
+        $enrollment->followUpCounts();
+
+        $retention = new ApplicationRetention(self::$conn);
+        $today = date('Y-m-d');
+        $this->assertGreaterThanOrEqual(1, $retention->due($today));
+        $this->assertGreaterThanOrEqual(1, $retention->clear($today), 'clearing sets notes and the other columns to NULL');
+        $this->assertSame([null, true], array_values(self::$db->query(
+            "SELECT learner_name, purged_at IS NOT NULL FROM enrollment_applications WHERE ref = 'BB-0301'"
+        )->fetch(PDO::FETCH_NUM)));
     }
 
     public function testOldStatusSpellingsGetTheirButtonsBack(): void

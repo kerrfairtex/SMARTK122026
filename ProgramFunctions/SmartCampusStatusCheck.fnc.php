@@ -14,6 +14,9 @@
  */
 
 require_once __DIR__ . '/SmartCampusVisitSlots.fnc.php';
+require_once dirname( __DIR__ ) . '/app/src/Enrollment.php';
+
+use SmartCampus\App\Enrollment;
 
 /** Failed tries allowed per hour from one network address. */
 const SMARTCAMPUS_STATUS_IP_LIMIT = 20;
@@ -26,7 +29,7 @@ const SMARTCAMPUS_STATUS_REF_LIMIT = 10;
  *
  * @param resource|\PgSql\Connection $conn
  * @param string $ip The caller's address, for counting failed tries.
- * @return array{result:string, application:?array{id:int, ref:string, status:string, created_at:string, reason:?string, visit:?string, visit_slot_id:?int, can_visit:bool}}
+ * @return array{result:string, application:?array{id:int, ref:string, status:string, created_at:string, reason:?string, visit:?string, visit_slot_id:?int, missing:list<string>, can_visit:bool}}
  *         result: found | not_found | invalid | locked.
  */
 function SmartCampusStatusCheck( $conn, string $ref, string $last4, string $ip ): array
@@ -68,7 +71,7 @@ function SmartCampusStatusCheck( $conn, string $ref, string $last4, string $ip )
  * session (see enroll_status.php), without asking for the digits again.
  *
  * @param resource|\PgSql\Connection $conn
- * @return array{id:int, ref:string, status:string, created_at:string, reason:?string, visit:?string, visit_slot_id:?int, can_visit:bool}|null
+ * @return array{id:int, ref:string, status:string, created_at:string, reason:?string, visit:?string, visit_slot_id:?int, missing:list<string>, can_visit:bool}|null
  */
 function SmartCampusStatusForVerifiedRef( $conn, string $ref ): ?array
 {
@@ -86,7 +89,7 @@ function SmartCampusStatusRow( $conn, string $ref ): ?array
 	$result = pg_query_params(
 		$conn,
 		'SELECT a.id, a.ref, a.status, a.created_at, a.decision_note, a.parent_contact, a.purged_at,
-			a.visit_slot_id, v.visit_date, v.starts_at
+			a.enrollment_type, a.documents_received, a.visit_slot_id, v.visit_date, v.starts_at
 		FROM enrollment_applications a
 		LEFT JOIN enrollment_visit_slots v ON v.id = a.visit_slot_id
 		WHERE a.ref = $1',
@@ -105,10 +108,16 @@ function SmartCampusStatusRow( $conn, string $ref ): ?array
  * What a family may see: never the learner's or parents' details.
  *
  * @param array<string,?string> $row
- * @return array{id:int, ref:string, status:string, created_at:string, reason:?string, visit:?string, visit_slot_id:?int, can_visit:bool}
+ * @return array{id:int, ref:string, status:string, created_at:string, reason:?string, visit:?string, visit_slot_id:?int, missing:list<string>, can_visit:bool}
  */
 function SmartCampusStatusShape( array $row ): array
 {
+	$active = $row['purged_at'] === null && in_array( $row['status'], SMARTCAMPUS_VISIT_STATUSES, true );
+	// Required documents the school hasn't checked yet, by name.
+	$missing = $active
+		? array_map( static fn ( string $key ): string => Enrollment::DOCUMENTS[ $key ], Enrollment::missingDocuments( $row ) )
+		: [];
+
 	return [
 		'id' => (int) $row['id'],
 		'ref' => (string) $row['ref'],
@@ -118,9 +127,28 @@ function SmartCampusStatusShape( array $row ): array
 		'reason' => $row['status'] === 'rejected' && trim( (string) $row['decision_note'] ) !== '' ? (string) $row['decision_note'] : null,
 		'visit' => $row['visit_date'] !== null ? SmartCampusVisitLabel( (string) $row['visit_date'], (string) $row['starts_at'] ) : null,
 		'visit_slot_id' => $row['visit_slot_id'] !== null ? (int) $row['visit_slot_id'] : null,
-		// Cleared after a year (migration 026): nothing more to book.
-		'can_visit' => $row['purged_at'] === null && in_array( $row['status'], SMARTCAMPUS_VISIT_STATUSES, true ),
+		'missing' => $missing,
+		// Cleared after a year (migration 026), or enrolled with every
+		// document in: nothing to bring, so no visit to book.
+		'can_visit' => $active && $missing !== [],
 	];
+}
+
+/**
+ * What happens next, in the words of the SMS updates.
+ */
+function SmartCampusStatusNextStep( string $status, bool $documentsMissing ): string
+{
+	return match ( $status )
+	{
+		'submitted', 'under_review' => 'The school is reviewing the application. We will text you when it changes.',
+		'approved' => 'Bring the documents to the school to complete enrollment.',
+		'enrolled' => $documentsMissing
+			? 'The learner is enrolled. Bring the missing documents to the school by October 31.'
+			: 'The learner is enrolled, and the school has the required documents.',
+		'rejected' => 'Visit or contact the school office if you have questions.',
+		default => '',
+	};
 }
 
 /** Counter file for this hour (names hashed: no addresses or references on disk). */

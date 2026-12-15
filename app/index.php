@@ -76,8 +76,16 @@ if ($page === 'login') {
             }
 
             if ($result !== null && $result->status === LoginResult::OK) {
+                // Back to the page they asked for before signing in, if their
+                // role has that page; otherwise Home.
+                $returnTo = is_string($_SESSION['return_to'] ?? null) ? $_SESSION['return_to'] : '';
+                unset($_SESSION['return_to']);
+                parse_str((string) parse_url($returnTo, PHP_URL_QUERY), $asked);
+                if (!is_string($asked['page'] ?? null) || ($asked['page'] !== 'password' && Menu::find($result->user['role'], $asked['page']) === null)) {
+                    $returnTo = '';
+                }
                 Session::signIn($result->user);
-                Http::redirect('./?page=home');
+                Http::redirect($returnTo !== '' ? $returnTo : './?page=home');
             }
 
             if ($result !== null) {
@@ -105,6 +113,9 @@ if ($page === 'logout') {
 }
 
 if (!$user) {
+    if (!$isPost) {
+        $_SESSION['return_to'] = Http::returnTo($_GET);
+    }
     Http::redirect('./?page=login');
 }
 

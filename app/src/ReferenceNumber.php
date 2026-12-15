@@ -13,9 +13,9 @@ use RuntimeException;
  * 2627-0012-150310-14 = school year 2026-2027, the 12th application of that
  * school year, born 15 March 2010, aged 14 on the day of applying.
  *
- * The school chose this format. The last 4 digits of the guardian's mobile
- * number are still asked before any status is shown (SmartCampusStatusCheck),
- * because the number itself can be worked out from public facts.
+ * The school chose this format, and chose to let the number alone open the
+ * status page (SmartCampusStatusCheck), knowing it can be worked out from
+ * public facts.
  *
  * Older applications keep their BATU-YYYY-NNNNNN numbers, and both are accepted.
  */

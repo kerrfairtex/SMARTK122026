@@ -560,7 +560,7 @@ main li { text-wrap: pretty; hyphens: auto; }
                             <ol class="guide__steps">
                                 <li><strong>Learner.</strong> First, middle and last name (and suffix, if any); the LRN, a 12-digit number on the report card (leave it blank if the learner has never been enrolled in a Philippine school); date of birth as day, month and year; sex; birthplace; home address; whether the learner is new, transferring, returning after a break or already studying here; and the grade level. For Grade 11 or 12, also choose the semester and the track.</li>
                                 <li><strong>About the learner.</strong> DepEd's enrollment questions: PSA birth certificate number, mother tongue, religion, Indigenous Peoples community, 4Ps household ID, permanent address and any disability or special education need. All are optional: answer what you know.</li>
-                                <li><strong>Parent or guardian.</strong> Their name and mobile number. Remember the last 4 digits: you need them to check the application. Email and the father's, mother's and legal guardian's details are optional.</li>
+                                <li><strong>Parent or guardian.</strong> Their name and mobile number. Email and the father's, mother's and legal guardian's details are optional.</li>
                                 <li><strong>Previous school.</strong> The last grade the learner completed. Transferees and returning learners also give the previous school's name. The last school year and the school's 6-digit DepEd School ID are optional.</li>
                                 <li><strong>Documents.</strong> Tick the documents you already have. Nothing is uploaded: you bring them to the school.</li>
                                 <li><strong>Check and submit.</strong> Read your answers, and use <em>Back</em> to fix any. Tick the box to agree to the privacy notice, then press <em>Submit Application</em>.</li>
@@ -766,7 +766,7 @@ main li { text-wrap: pretty; hyphens: auto; }
                             </div>
                             <div class="form-field">
                                 <label for="pcontact">Mobile number</label>
-                                <p class="form-note" id="pcontact-hint">A Philippine mobile number, for example 0917 123 4567. You need its last 4 digits to check the application status.</p>
+                                <p class="form-note" id="pcontact-hint">A Philippine mobile number, for example 0917 123 4567.</p>
                                 <input type="tel" id="pcontact" name="pcontact" maxlength="20" required inputmode="tel" autocomplete="tel" aria-describedby="pcontact-hint" data-check="mobile" data-error="Enter a mobile number like 0917 123 4567">
                             </div>
                             <div class="form-field">

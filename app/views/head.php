@@ -11,4 +11,4 @@ use SmartCampus\App\View;
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/css/tokens.css">
-<link rel="stylesheet" href="/app/assets/app.css">
+<link rel="stylesheet" href="/app/assets/app.css?v=<?= substr((string) md5_file(dirname(__DIR__) . '/assets/app.css'), 0, 8) ?>">

@@ -183,7 +183,19 @@ label {
     text-align: left;
 }
 
+/* Compact: no empty space between the lines of text in the card. */
+.login-card h1 { margin: 0; line-height: 1.15; }
+.login-card p { margin: 0; line-height: 1.35; }
+.login-card .alert,
+.login-card .notice { margin: var(--space-2) 0 0; }
+.login-card form { margin-top: var(--space-3); gap: var(--space-1); }
+.login-card form label:not(:first-of-type) { margin-top: var(--space-2); }
+.login-card .stack .button { margin-top: var(--space-3); }
+.login-card .small { margin-top: var(--space-2); }
+
 .login-logo {
+    display: block;
+    margin: 0 auto var(--space-2);
     border-radius: 50%;
 }
 

@@ -26,7 +26,9 @@ require_once __DIR__ . '/app/src/Http.php';
 require_once __DIR__ . '/app/src/Session.php';
 require_once __DIR__ . '/app/src/Enrollment.php';
 require_once __DIR__ . '/app/src/BeefFields.php';
+require_once __DIR__ . '/app/src/ApplicationRules.php';
 
+use SmartCampus\App\ApplicationRules;
 use SmartCampus\App\BeefFields;
 use SmartCampus\App\Enrollment;
 
@@ -102,7 +104,7 @@ function sanitizeInput($data, $type = 'string') {
         }, $data);
     }
 
-    if (empty($data) && $type !== 'date' && $type !== 'boolean') {
+    if (empty($data) && $type !== 'boolean') {
         return $data;
     }
 
@@ -123,29 +125,6 @@ function sanitizeInput($data, $type = 'string') {
             $sanitized = trim((string)$data);
             if (!filter_var($sanitized, FILTER_VALIDATE_EMAIL)) {
                 throw new Exception("Invalid email format");
-            }
-            return $sanitized;
-
-        case 'phone':
-            $sanitized = preg_replace('/[^0-9+()\-\s]/', '', (string)$data);
-            if (!preg_match('/^\+?[\d\s\-\(\)]{10,}$/', $sanitized)) {
-                throw new Exception("Invalid phone format. Please enter a valid phone number.");
-            }
-            return $sanitized;
-
-        case 'date':
-            $timestamp = strtotime((string)$data);
-            if ($timestamp === false) {
-                throw new Exception("Invalid date format. Expected YYYY-MM-DD.");
-            }
-            $sanitized = date('Y-m-d', $timestamp);
-            $today = date('Y-m-d');
-            if ($sanitized > $today) {
-                throw new Exception("Date of birth cannot be in the future.");
-            }
-            $min_age_date = date('Y-m-d', strtotime('-25 years'));
-            if ($sanitized < $min_age_date) {
-                throw new Exception("Student age appears too old for current enrollment period.");
             }
             return $sanitized;
 
@@ -253,17 +232,27 @@ function handleEnrollmentSubmission($data) {
         throw new Exception('Submission rejected.');
     }
 
-    // Required fields (from the public form after rename)
-    $required_fields = [
-        'first_name', 'last_name', 'birth_date', 'laddress',
-        'sex', 'birthplace', 'grade_level',
-        'etype', 'pname', 'pcontact', 'plastgrade'
-    ];
+    // Text, filled in where required, not too long: the form's own rules.
+    $shapeProblem = ApplicationRules::shapeProblem($data);
+    if ($shapeProblem !== '') {
+        throw new Exception($shapeProblem, 400);
+    }
 
-    foreach ($required_fields as $field) {
-        if (!isset($data[$field]) || empty($data[$field])) {
-            throw new Exception("Missing required field: " . $field);
-        }
+    $birthProblem = ApplicationRules::birthDateProblem(trim((string) $data['birth_date']), new DateTimeImmutable(date('Y-m-d')));
+    if ($birthProblem !== '') {
+        throw new Exception($birthProblem, 400);
+    }
+
+    $sexProblem = ApplicationRules::sexProblem(trim((string) $data['sex']));
+    if ($sexProblem !== '') {
+        throw new Exception($sexProblem, 400);
+    }
+
+    // A Philippine mobile number: it gets the SMS updates and its last 4
+    // digits open the status check. Stored as 09XXXXXXXXX.
+    $mobile = SmartCampusNormalizeMobile((string) $data['pcontact']);
+    if ($mobile === null) {
+        throw new Exception('Mobile number: enter a Philippine mobile number like 0917 123 4567.', 400);
     }
 
     // Sanitize and validate all input
@@ -273,7 +262,7 @@ function handleEnrollmentSubmission($data) {
     $sanitized['last_name']       = sanitizeInput($data['last_name'], 'string');
     $sanitized['middle_name']     = !empty($data['middle_name']) ? sanitizeInput($data['middle_name'], 'string') : null;
     $sanitized['name_suffix']     = !empty($data['name_suffix']) ? sanitizeInput($data['name_suffix'], 'string') : null;
-    $sanitized['birth_date']      = sanitizeInput($data['birth_date'], 'date');
+    $sanitized['birth_date']      = trim((string) $data['birth_date']);
     $sanitized['laddress']        = sanitizeInput($data['laddress'], 'string');
     $sanitized['sex']             = sanitizeInput($data['sex'], 'string');
     $sanitized['birthplace']      = sanitizeInput($data['birthplace'], 'string');
@@ -281,7 +270,7 @@ function handleEnrollmentSubmission($data) {
     $sanitized['school_year']     = empty($data['school_year']) ? '' : sanitizeInput($data['school_year'], 'school_year');
     $sanitized['etype']           = sanitizeInput($data['etype'], 'enrollment_type');
     $sanitized['pname']           = sanitizeInput($data['pname'], 'string');
-    $sanitized['pcontact']        = sanitizeInput($data['pcontact'], 'phone');
+    $sanitized['pcontact']        = $mobile;
     $sanitized['pschool']         = sanitizeInput($data['pschool'] ?? '', 'string');
     $sanitized['plastgrade']      = sanitizeInput($data['plastgrade'], 'grade_or_text');
 
@@ -702,8 +691,7 @@ function handleRequest() {
         $msg = $e->getMessage();
         if ($e->getCode() >= 400 && $e->getCode() < 600) {
             $code = (int)$e->getCode();
-        } elseif (strpos($msg, 'Missing required') !== false ||
-            strpos($msg, 'Invalid') !== false ||
+        } elseif (strpos($msg, 'Invalid') !== false ||
             strpos($msg, 'No enrollment period') !== false ||
             strpos($msg, 'not currently open') !== false ||
             strpos($msg, 'Rate limit') !== false ||

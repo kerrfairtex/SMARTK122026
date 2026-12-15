@@ -1,10 +1,11 @@
-/* SmartCampus K12 app. Colours, fonts and spacing come from /css/tokens.css. */
+/* SmartCampus K12 app. Colours, fonts and spacing come from /css/tokens.css.
+   Light only: neutral surfaces, teal for actions and the current page, gold
+   only in the focus ring, status colours only on tags and alerts. */
 
 :root {
-    --panel: #0F1D2C;
-    --panel-raised: #14263A;
-    --border: #1F3247;
-    --muted: #9DB0B4;
+    --panel: var(--surface);
+    --panel-raised: var(--surface-hover);
+    --border: var(--line);
     --touch: 44px;
 }
 
@@ -16,8 +17,8 @@
 
 body {
     margin: 0;
-    background: var(--ink-deep);
-    color: var(--sand);
+    background: var(--paper);
+    color: var(--ink);
     font-family: var(--font-body);
     font-size: 1rem;
     line-height: 1.5;
@@ -31,13 +32,14 @@ h1 {
 }
 
 a {
-    color: var(--sun-gold);
+    color: var(--teal);
 }
 
 a:focus-visible,
 button:focus-visible,
 input:focus-visible {
-    outline: 3px solid var(--sun-gold);
+    outline: 3px solid var(--ink);
+    box-shadow: 0 0 0 2px var(--gold);
     outline-offset: 2px;
 }
 
@@ -54,8 +56,8 @@ input:focus-visible {
     left: var(--space-2);
     top: -100px;
     padding: var(--space-2) var(--space-3);
-    background: var(--sun-gold);
-    color: var(--ink-deep);
+    background: var(--gold);
+    color: var(--ink);
     border-radius: var(--radius-2);
 }
 
@@ -73,21 +75,25 @@ input:focus-visible {
     padding: 0 var(--space-4);
     border: 0;
     border-radius: var(--radius-2);
-    background: var(--sun-gold);
-    color: var(--ink-deep);
+    background: var(--teal);
+    color: var(--surface);
     font: 600 1rem var(--font-body);
     text-decoration: none;
     cursor: pointer;
 }
 
 .button:hover {
-    filter: brightness(1.08);
+    background: var(--teal-hover);
+}
+
+.button-quiet:hover {
+    background: var(--surface-hover);
 }
 
 .button-quiet {
-    background: transparent;
-    color: var(--sand);
-    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
     padding: 0 var(--space-3);
 }
 
@@ -96,11 +102,11 @@ input[type="password"] {
     width: 100%;
     min-height: var(--touch);
     padding: 0 var(--space-3);
-    /* --muted, not --border: field edges need 3:1 contrast (WCAG 1.4.11). */
-    border: 1px solid var(--muted);
+    /* --line-strong, not --border: field edges need 3:1 contrast (WCAG 1.4.11). */
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius-2);
-    background: var(--ink-deep);
-    color: var(--sand);
+    background: var(--surface);
+    color: var(--ink);
     font: 1rem var(--font-body);
 }
 
@@ -119,20 +125,23 @@ label {
 
 .alert {
     padding: var(--space-3);
-    border: 1px solid var(--reef-coral);
+    border: 1px solid var(--danger);
     border-left-width: 4px;
     border-radius: var(--radius-2);
-    background: var(--panel-raised);
+    background: var(--danger-tint);
 }
 
 .tag {
     display: inline-block;
     padding: 0 var(--space-2);
     border-radius: var(--radius-4);
-    background: var(--sun-gold-overlay-12);
-    color: var(--sun-gold);
-    font-family: var(--font-utility);
-    font-size: 0.75rem;
+    background: var(--sand);
+    color: var(--ink-2);
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.6;
+    white-space: nowrap;
 }
 
 .panel {
@@ -166,7 +175,7 @@ label {
     border: 1px solid var(--border);
     border-radius: var(--radius-3);
     background: var(--panel);
-    box-shadow: var(--elev-2);
+    box-shadow: var(--shadow-2);
     text-align: center;
 }
 
@@ -196,7 +205,7 @@ label {
     align-items: center;
     gap: var(--space-2);
     min-height: var(--touch);
-    color: var(--sand);
+    color: var(--ink);
     font-family: var(--font-display);
     font-size: 1.125rem;
     font-weight: 600;
@@ -237,7 +246,7 @@ label {
     min-height: var(--touch);
     padding: 0 var(--space-3);
     border-radius: var(--radius-2);
-    color: var(--sand);
+    color: var(--ink);
     text-decoration: none;
     white-space: nowrap;
 }
@@ -247,8 +256,8 @@ label {
 }
 
 .menu a[aria-current="page"] {
-    background: var(--sun-gold);
-    color: var(--ink-deep);
+    background: var(--teal-tint);
+    color: var(--teal);
     font-weight: 600;
 }
 
@@ -273,13 +282,13 @@ label {
     border: 1px solid var(--border);
     border-radius: var(--radius-3);
     background: var(--panel);
-    color: var(--sand);
+    color: var(--ink);
     text-decoration: none;
 }
 
 .card:hover {
     background: var(--panel-raised);
-    border-color: var(--sun-gold);
+    border-color: var(--teal);
 }
 
 .card-title {
@@ -403,7 +412,8 @@ h2 {
 
 .num {
     text-align: right;
-    font-family: var(--font-utility);
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -466,7 +476,8 @@ h2 {
 }
 
 .stat-value {
-    font-family: var(--font-utility);
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
     font-size: 1.75rem;
     font-variant-numeric: tabular-nums;
 }
@@ -477,13 +488,30 @@ h2 {
 }
 
 .stat-alert {
-    border-color: var(--reef-coral);
+    border-color: var(--danger);
+    background: var(--danger-tint);
+}
+
+/* Status tags: a tinted background with dark text of the same hue, always
+   beside the status word (never colour alone, WCAG 1.4.1). */
+.tag-info {
+    background: var(--teal-tint);
+    color: var(--teal);
+}
+
+.tag-success {
+    background: var(--success-tint);
+    color: var(--success);
+}
+
+.tag-warning {
+    background: var(--warning-tint);
+    color: var(--warning);
 }
 
 .tag-alert {
-    background: transparent;
-    border: 1px solid var(--reef-coral);
-    color: var(--sand);
+    background: var(--danger-tint);
+    color: var(--danger);
 }
 
 /* A second, quieter tag beside the status (e.g. "Early registration"). */
@@ -517,10 +545,10 @@ input[type="number"] {
     width: 100%;
     min-height: var(--touch);
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--muted);
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius-2);
-    background: var(--ink-deep);
-    color: var(--sand);
+    background: var(--surface);
+    color: var(--ink);
     font: 1rem var(--font-body);
 }
 
@@ -530,14 +558,15 @@ textarea {
 
 select:focus-visible,
 textarea:focus-visible {
-    outline: 3px solid var(--sun-gold);
+    outline: 3px solid var(--ink);
+    box-shadow: 0 0 0 2px var(--gold);
     outline-offset: 2px;
 }
 
 .notice {
     padding: var(--space-3);
-    border: 1px solid var(--tide-teal);
-    border-left: 4px solid var(--sun-gold);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--teal);
     border-radius: var(--radius-2);
     background: var(--panel-raised);
 }
@@ -546,8 +575,18 @@ textarea:focus-visible {
     margin: 0;
 }
 
-.button-danger {
-    border-color: var(--reef-coral);
+/* Destructive actions: solid red (white text 6.0:1), or red outline when quiet. */
+.button-danger,
+.button-danger:hover {
+    background: var(--danger);
+    color: var(--surface);
+}
+
+.button-quiet.button-danger,
+.button-quiet.button-danger:hover {
+    border-color: var(--danger);
+    background: var(--surface);
+    color: var(--danger);
 }
 
 .actions {
@@ -573,7 +612,7 @@ textarea:focus-visible {
 .row-link {
     display: grid;
     gap: var(--space-1);
-    color: var(--sand);
+    color: var(--ink);
     text-decoration: none;
 }
 
@@ -623,19 +662,20 @@ textarea:focus-visible {
     align-items: center;
     min-height: var(--touch);
     padding: 0 var(--space-3);
-    border: 1px solid var(--muted);
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius-4);
     cursor: pointer;
 }
 
 .choice input:checked + span {
-    background: var(--sun-gold);
-    border-color: var(--sun-gold);
-    color: var(--ink-deep);
+    background: var(--teal);
+    border-color: var(--teal);
+    color: var(--surface);
 }
 
 .choice input:focus-visible + span {
-    outline: 3px solid var(--sun-gold);
+    outline: 3px solid var(--ink);
+    box-shadow: 0 0 0 2px var(--gold);
     outline-offset: 2px;
 }
 
@@ -644,7 +684,7 @@ textarea:focus-visible {
     bottom: 0;
     margin: 0;
     padding: var(--space-3) 0;
-    background: var(--ink-deep);
+    background: var(--paper);
 }
 
 @media (min-width: 640px) {
@@ -676,19 +716,20 @@ textarea:focus-visible {
     padding: 0 var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--radius-4);
-    color: var(--sand);
+    color: var(--ink);
     text-decoration: none;
 }
 
 .tabs a[aria-current="page"] {
-    background: var(--sun-gold);
-    border-color: var(--sun-gold);
-    color: var(--ink-deep);
+    background: var(--teal);
+    border-color: var(--teal);
+    color: var(--surface);
     font-weight: 600;
 }
 
 .tabs a:focus-visible {
-    outline: 3px solid var(--sun-gold);
+    outline: 3px solid var(--ink);
+    box-shadow: 0 0 0 2px var(--gold);
     outline-offset: 2px;
 }
 
@@ -721,7 +762,8 @@ textarea:focus-visible {
     max-width: 30rem;
     height: auto;
     overflow: visible;
-    font-family: var(--font-utility);
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
     /* In viewBox units: the chart shrinks on phones, so the text starts larger (~12px on screen). */
     font-size: 15px;
 }
@@ -742,26 +784,26 @@ textarea:focus-visible {
 }
 
 .trend-area {
-    fill: var(--sun-gold);
+    fill: var(--teal);
     fill-opacity: 0.1;
 }
 
 .trend-line {
     fill: none;
-    stroke: var(--sun-gold);
+    stroke: var(--teal);
     stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
 }
 
 .trend-dot {
-    fill: var(--sun-gold);
+    fill: var(--teal);
     stroke: var(--panel);
     stroke-width: 2;
 }
 
 .trend-end {
-    fill: var(--sand);
+    fill: var(--ink);
     font-weight: 600;
 }
 
@@ -784,7 +826,7 @@ textarea:focus-visible {
 }
 
 .trend-point:focus-visible .trend-hit {
-    stroke: var(--sun-gold);
+    stroke: var(--teal);
     stroke-width: 2;
 }
 
@@ -799,7 +841,7 @@ textarea:focus-visible {
 }
 
 .trend-tip-value {
-    fill: var(--sand);
+    fill: var(--ink);
     font-weight: 600;
 }
 
@@ -812,7 +854,7 @@ textarea:focus-visible {
 }
 
 .trend-table > summary {
-    color: var(--sun-gold);
+    color: var(--teal);
     align-content: center;
 }
 
@@ -828,7 +870,7 @@ textarea:focus-visible {
 }
 
 .failing {
-    color: var(--reef-coral);
+    color: var(--danger);
 }
 
 .score-row {
@@ -840,17 +882,18 @@ textarea:focus-visible {
 
 .score-row input {
     text-align: right;
-    font-family: var(--font-utility);
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
 }
 
 .score-row input[aria-invalid="true"] {
-    border-color: var(--reef-coral);
+    border-color: var(--danger);
 }
 
 .field-error {
     grid-column: 1 / -1;
     margin: 0;
-    color: var(--reef-coral);
+    color: var(--danger);
     font-size: 0.875rem;
 }
 
@@ -866,7 +909,7 @@ textarea:focus-visible {
 .check input {
     width: 1.25rem;
     height: 1.25rem;
-    accent-color: var(--sun-gold);
+    accent-color: var(--teal);
 }
 
 .facts {
@@ -898,7 +941,8 @@ details > summary::-webkit-details-marker {
 }
 
 details > summary:focus-visible {
-    outline: 3px solid var(--sun-gold);
+    outline: 3px solid var(--ink);
+    box-shadow: 0 0 0 2px var(--gold);
     outline-offset: 2px;
 }
 
@@ -998,7 +1042,8 @@ details[open] > summary {
 
 .sheet-table .mark {
     text-align: center;
-    font-family: var(--font-utility);
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
 }
 
 .sheet-days th,
@@ -1067,14 +1112,14 @@ details[open] > summary {
     }
 }
 
-/* Enrollment window: gold = open, foam = opens later, coral = closed */
+/* Enrollment window: teal = open, grey = opens later, red = closed */
 
 .notice-upcoming {
-    border-left-color: var(--foam);
+    border-left-color: var(--line-strong);
 }
 
 .notice-closed {
-    border-left-color: var(--reef-coral);
+    border-left-color: var(--danger);
 }
 
 .notice p {
@@ -1137,7 +1182,7 @@ details[open] > summary {
 
 .reject > summary {
     align-items: center;
-    color: var(--reef-coral);
+    color: var(--danger);
     text-decoration: underline;
 }
 
@@ -1186,7 +1231,7 @@ details[open] > summary {
 }
 
 .attention li.attention-overdue {
-    border-left-color: var(--reef-coral);
+    border-left-color: var(--danger);
 }
 
 .attention a {
@@ -1196,12 +1241,12 @@ details[open] > summary {
 }
 
 .overdue-tag {
-    color: var(--reef-coral);
+    color: var(--danger);
     font-weight: 600;
     font-size: 0.875rem;
 }
 
-/* Learners per grade: thin sun-gold bars, rounded at the data end. */
+/* Learners per grade: thin teal bars, rounded at the data end. */
 .grade-bars {
     margin: 0;
 }
@@ -1218,7 +1263,8 @@ details[open] > summary {
     max-width: 30rem;
     height: auto;
     overflow: visible;
-    font-family: var(--font-utility);
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
     font-size: 15px;
 }
 
@@ -1237,11 +1283,11 @@ details[open] > summary {
 }
 
 .grade-bar {
-    fill: var(--sun-gold);
+    fill: var(--teal);
 }
 
 .grade-value {
-    fill: var(--sand);
+    fill: var(--ink);
     font-weight: 600;
 }
 
@@ -1255,7 +1301,7 @@ details[open] > summary {
 }
 
 .grade-row:focus-visible .grade-hit {
-    stroke: var(--sun-gold);
+    stroke: var(--teal);
     stroke-width: 2;
 }
 
@@ -1274,7 +1320,7 @@ details[open] > summary {
 /* Student home: this year's enrollment */
 
 .enrolled {
-    border-left: 4px solid var(--sun-gold);
+    border-left: 4px solid var(--success);
 }
 
 .enrolled h2 {
@@ -1308,7 +1354,7 @@ details[open] > summary {
 /* Users: remove access (destructive, so coral and folded away) */
 
 .danger-zone {
-    border-left: 4px solid var(--reef-coral);
+    border-left: 4px solid var(--danger);
 }
 
 .walk-in .yes-no {
@@ -1332,7 +1378,7 @@ details[open] > summary {
     display: inline-block;
     margin-left: var(--space-2);
     padding: 0 var(--space-2);
-    border: 1px solid var(--sun-gold);
+    border: 1px solid var(--warning);
     border-radius: var(--radius-1);
     font-family: var(--font-body);
     font-size: 0.75rem;
@@ -1369,9 +1415,10 @@ details[open] > summary {
 .sms-preview {
     margin: var(--space-1) 0 0;
     padding: var(--space-2) var(--space-3);
-    border-left: 4px solid var(--sun-gold);
+    border-left: 4px solid var(--teal);
     background: var(--panel-raised);
-    font-family: var(--font-utility);
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
     font-size: 0.875rem;
     overflow-wrap: anywhere;
 }
@@ -1425,7 +1472,7 @@ details[open] > summary {
 .pick-box input {
     width: 1.25rem;
     height: 1.25rem;
-    accent-color: var(--sun-gold);
+    accent-color: var(--teal);
 }
 
 .bulk-actions {

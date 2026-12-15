@@ -31,6 +31,22 @@ final class Enrollment
     ];
 
     /**
+     * Tag tone per status, for the "tag tag-<tone>" class: new = info, in
+     * progress = warning, approved/enrolled = success, rejected = danger
+     * ("tag-alert"). Unknown statuses stay neutral.
+     */
+    public static function statusTone(string $status): string
+    {
+        return match ($status) {
+            'submitted' => 'tag-info',
+            'under_review' => 'tag-warning',
+            'approved', 'enrolled' => 'tag-success',
+            'rejected' => 'tag-alert',
+            default => '',
+        };
+    }
+
+    /**
      * The only status changes the app makes: from => [to, ...]. Every change
      * (and every button offering one) checks this table. "enrolled" from
      * "enrolled" covers old applications marked enrolled before the learner

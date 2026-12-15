@@ -110,7 +110,7 @@ use SmartCampus\App\View;
                         <td><?= View::e((string) $application['grade_level']) ?></td>
                         <td><?= View::e(Enrollment::typeLabel((string) $application['enrollment_type'])) ?></td>
                         <td>
-                            <span class="tag"><?= View::e(Enrollment::STATUSES[$application['status']] ?? (string) $application['status']) ?></span>
+                            <span class="tag <?= Enrollment::statusTone((string) $application['status']) ?>"><?= View::e(Enrollment::STATUSES[$application['status']] ?? (string) $application['status']) ?></span>
                             <?php if (($application['intake'] ?? null) === 'early_registration') : ?>
                                 <span class="tag tag-quiet">Early registration</span>
                             <?php endif; ?>

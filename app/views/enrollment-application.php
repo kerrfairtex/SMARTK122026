@@ -63,7 +63,7 @@ if ($beef !== []) {
 <h1><?= View::e($name !== '' ? $name : ($purged ? 'Application ' . $a['ref'] : 'Application')) ?></h1>
 <p><a href="<?= View::e(TeacherPages::url('enrollment')) ?>">← All applications</a></p>
 <p>
-    <span class="tag"><?= View::e(Enrollment::STATUSES[$status] ?? $status) ?></span>
+    <span class="tag <?= Enrollment::statusTone((string) $status) ?>"><?= View::e(Enrollment::STATUSES[$status] ?? $status) ?></span>
     <span class="muted small">Reference <?= View::e((string) $a['ref']) ?> · applied <?= View::e(Format::date((string) $a['created_at'])) ?></span>
 </p>
 <?php

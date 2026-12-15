@@ -22,9 +22,9 @@
 - Avoid heavy parallel processes.
 
 ## Design tokens (source of truth: public/css/tokens.css, served as /css/tokens.css)
-- Colors: --ink-deep #0A1420 (background), --tide-teal #0E4F4F, --sun-gold #F4B400 (primary/accent), --reef-coral #E8734A (alerts/destructive), --sand #EDE6D6 (text on dark), --foam #CFE8E4 (dividers/low emphasis). Staff panels: #0F1D2C / #14263A, borders #1F3247, muted text #9DB0B4. Text must meet WCAG AA (4.5:1).
-- Fonts: display --font-display (Fraunces), body --font-body (Inter), utility/numbers --font-utility (IBM Plex Mono).
-- Spacing / radius: --space-1..5 = 4/8/16/24/48px; --radius-1..4 = 2/6/12/24px; elevation --elev-1..3. Touch targets >= 44px.
+- Light, quiet palette (redesign 2026-12-15): page --paper, cards --surface, text --ink / --ink-2 / --muted, dividers --line, field borders --line-strong. ONE primary: --teal (buttons, links, current page; white text on it). --gold only for the focus ring (with an ink edge) and at most one highlight per screen — never white text on gold. Status only on tags/alerts, always with a word: --success / --warning / --danger with their -tint backgrounds. Legacy tokens (--ink-deep, --sun-gold, --reef-coral, --foam…) remain only for public pages not yet redesigned; don't use them in new work. Text must meet WCAG AA (4.5:1).
+- Fonts: --font-display (Fraunces) for page and section headings only; --font-body (Inter) for everything else, numbers with font-variant-numeric: tabular-nums.
+- Touch targets >= 44px.
 - New pages link /css/tokens.css and use var(--token) — no new hard-coded palettes.
 
 ## Stack: PHP + PostgreSQL

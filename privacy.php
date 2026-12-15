@@ -39,7 +39,7 @@ function pp_h(string $value): string
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap">
-<link rel="stylesheet" href="/css/page.css">
+<link rel="stylesheet" href="/css/page.css?v=<?= substr((string) md5_file(__DIR__ . '/public/css/page.css'), 0, 8) ?>">
 <style>
 .foot { color: var(--muted); font-size: 0.875rem; }
 </style>
@@ -47,7 +47,7 @@ function pp_h(string $value): string
 <body>
 <header class="site-header">
   <div class="site-header__inner">
-    <a href="/"><img src="/assets/images/seal-64.webp" width="32" height="32" alt=""> Batu-Batu National High School</a>
+    <a href="/"><img src="/assets/images/seal-216.webp" width="108" height="108" alt=""> Batu-Batu National High School</a>
   </div>
 </header>
 <main class="wrap" id="main">

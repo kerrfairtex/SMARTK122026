@@ -230,7 +230,7 @@ a:hover { text-decoration-thickness: 2px; }
     white-space: nowrap;
 }
 .top-nav__seal { display: inline-flex; flex: none; }
-.top-nav__seal img { width: 72px; height: 72px; border-radius: 50%; }
+.top-nav__seal img { width: 108px; height: 108px; border-radius: 50%; }
 .top-nav__brand { font-size: 1.125rem; }
 
 
@@ -523,7 +523,7 @@ main li { text-wrap: pretty; hyphens: auto; }
     <a href="#main" class="skip-link">Skip to main content</a>
 
     <header class="top-nav on-dark">
-        <a href="/" class="top-nav__seal"><img src="/assets/images/seal-144.webp" width="72" height="72" alt="Batu-Batu National High School, home"></a>
+        <a href="/" class="top-nav__seal"><img src="/assets/images/seal-216.webp" width="108" height="108" alt="Batu-Batu National High School, home"></a>
         <a href="/enroll" class="top-nav__brand">Enroll Now!</a>
     </header>
 

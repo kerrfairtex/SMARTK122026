@@ -171,7 +171,7 @@ if ($statusResult) {
   <meta name="twitter:card" content="summary_large_image">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/css/tokens.css">
-  <link rel="stylesheet" href="/css/page.css">
+  <link rel="stylesheet" href="/css/page.css?v=<?= substr((string) md5_file(__DIR__ . '/public/css/page.css'), 0, 8) ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -202,7 +202,7 @@ if ($statusResult) {
 <body>
   <header class="site-header">
     <div class="site-header__inner">
-      <a href="/"><img src="/assets/images/seal-64.webp" width="32" height="32" alt=""> Batu-Batu National High School</a>
+      <a href="/"><img src="/assets/images/seal-216.webp" width="108" height="108" alt=""> Batu-Batu National High School</a>
     </div>
   </header>
   <main class="wrap" id="main">

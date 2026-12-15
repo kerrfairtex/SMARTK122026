@@ -229,7 +229,9 @@ a:hover { text-decoration-thickness: 2px; }
     text-decoration: none;
     white-space: nowrap;
 }
-.top-nav__brand img { width: 36px; height: 36px; border-radius: 50%; }
+.top-nav__seal { display: inline-flex; flex: none; }
+.top-nav__seal img { width: 72px; height: 72px; border-radius: 50%; }
+.top-nav__brand { font-size: 1.125rem; }
 
 
 /* Hero: light, like a service start page; the title and one clear action. */
@@ -536,10 +538,8 @@ main li { text-wrap: pretty; hyphens: auto; }
     <a href="#main" class="skip-link">Skip to main content</a>
 
     <header class="top-nav on-dark">
-        <a href="<?= $home ?>#home" class="top-nav__brand">
-            <img src="/assets/images/seal-64.webp" width="36" height="36" alt="">
-            Batu-Batu NHS
-        </a>
+        <a href="/" class="top-nav__seal"><img src="/assets/images/seal-144.webp" width="72" height="72" alt="Batu-Batu National High School, home"></a>
+        <a href="/enroll" class="top-nav__brand">Enroll Now!</a>
     </header>
 
     <main id="main">

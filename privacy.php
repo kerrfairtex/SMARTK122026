@@ -39,26 +39,19 @@ function pp_h(string $value): string
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="/css/page.css">
 <style>
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--ink-deep); color: var(--sand); font-family: var(--font-body); line-height: 1.6; }
-.wrap { max-width: 48rem; margin: 0 auto; padding: var(--space-4) var(--space-3) var(--space-5); }
-a { color: var(--sun-gold); }
-a:focus-visible { outline: 2px solid var(--sun-gold); outline-offset: 2px; }
-.home { display: inline-flex; align-items: center; min-height: 44px; }
-h1 { font-family: var(--font-display); font-size: clamp(1.6rem, 4vw, 2.2rem); margin: var(--space-2) 0; }
-h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0 0 var(--space-3); }
-.lead { color: var(--foam); margin: 0 0 var(--space-4); }
-.card { background: var(--ink-overlay-40); border: 1px solid var(--foam-overlay-16); border-radius: var(--radius-2); padding: var(--space-4); margin-bottom: var(--space-4); }
-.card p:last-child, .card ul:last-child { margin-bottom: 0; }
-ul { padding-left: 1.2rem; }
-.foot { color: var(--foam); font-size: 0.875rem; border-top: 1px solid var(--foam-overlay-16); padding-top: var(--space-3); }
-@media print { body { background: #fff; color: #111; } .card { background: none; border-color: #999; } a { color: #111; } .home { display: none; } }
+.foot { color: var(--muted); font-size: 0.875rem; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <a class="home" href="/">&larr; Back to homepage</a>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a href="/"><img src="/assets/images/seal-64.webp" width="32" height="32" alt=""> Batu-Batu National High School</a>
+  </div>
+</header>
+<main class="wrap" id="main">
+  <a class="back" href="/">&larr; Back to homepage</a>
   <h1>Privacy and accessibility</h1>
   <p class="lead">How this website and the online enrollment form handle personal information, and how to reach us.</p>
 
@@ -115,6 +108,14 @@ ul { padding-left: 1.2rem; }
   </section>
 
   <p class="foot"><?php echo pp_h($school['name']); ?> (School ID <?php echo pp_h($school['id']); ?>), <?php echo pp_h($school['address']); ?>. See also the <a href="/citizens_charter.php">Citizen&rsquo;s Charter</a>.</p>
-</div>
+</main>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <a href="/">Home</a>
+    <a href="/enroll_status.php">Check application status</a>
+    <a href="/privacy.php">Privacy</a>
+    <a href="/citizens_charter.php">Citizen&rsquo;s Charter</a>
+  </div>
+</footer>
 </body>
 </html>

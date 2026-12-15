@@ -1,0 +1,107 @@
+/* Simple public pages (status check, privacy, citizen's charter, error pages).
+ * Same look as the home page: a light page with dark text, the deep-teal
+ * band only for the header, teal for links and the main button, gold only
+ * in the focus ring. Colours and fonts come from tokens.css. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.6 var(--font-body);
+    overflow-wrap: break-word;
+}
+
+a { color: var(--teal); text-underline-offset: 0.15em; }
+a:hover { color: var(--teal-hover); text-decoration-thickness: 2px; }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--gold); }
+
+h1, h2, h3 { line-height: 1.2; }
+h1 {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+}
+h2 { margin: 0 0 var(--space-3); font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; }
+p { margin: 0 0 var(--space-3); }
+
+/* Header band: the school's seal and name, linking home. */
+.site-header { background: var(--teal-band); color: var(--sand); }
+.site-header__inner { width: min(100% - 2rem, 60rem); margin-inline: auto; }
+.site-header a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 56px;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+}
+.site-header img { width: 32px; height: 32px; border-radius: 50%; }
+.site-header :focus-visible { outline-color: var(--gold); box-shadow: none; }
+
+.wrap { flex: 1; width: min(100% - 2rem, 48rem); margin: 0 auto; padding: var(--space-4) 0 var(--space-5); }
+.wrap--wide { width: min(100% - 2rem, 60rem); }
+
+.back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: var(--space-2); }
+.eyebrow { margin: 0; color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+.lead { color: var(--ink-2); font-size: 1.0625rem; margin-bottom: var(--space-4); }
+.muted { color: var(--muted); }
+
+.card {
+    margin-bottom: var(--space-4);
+    padding: var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-3);
+    box-shadow: var(--shadow-1);
+}
+.card > :last-child { margin-bottom: 0; }
+ul { padding-left: 1.25rem; }
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-2);
+    font: 600 1rem var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+}
+.btn--primary { background: var(--teal); color: var(--surface); }
+.btn--primary:hover { background: var(--teal-hover); color: var(--surface); }
+.btn--secondary { background: var(--surface); color: var(--teal); border-color: var(--line-strong); }
+.btn--secondary:hover { background: var(--surface-hover); }
+
+.site-footer {
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+.site-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    width: min(100% - 2rem, 60rem);
+    margin-inline: auto;
+    padding: var(--space-3) 0;
+}
+.site-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media print {
+    body { background: #fff; color: #000; }
+    .site-header, .site-footer, .back { display: none; }
+    .card { box-shadow: none; border-color: #999; }
+    a { color: #000; }
+}

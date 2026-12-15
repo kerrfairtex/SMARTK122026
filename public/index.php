@@ -131,7 +131,7 @@ body {
     margin: 0;
     background: var(--page);
     color: var(--text);
-    font: 1rem/1.6 var(--font-body);
+    font: 1rem/1.5 var(--font-body);
     overflow-wrap: break-word;
 }
 
@@ -296,7 +296,7 @@ a:hover { text-decoration-thickness: 2px; }
     background: var(--surface);
     color: var(--ink);
     border-bottom: 1px solid var(--line);
-    padding: var(--space-4) 0 var(--space-5);
+    padding: var(--space-4) 0;
 }
 
 .hero__grid { display: grid; gap: var(--space-4); align-items: center; }
@@ -312,18 +312,22 @@ a:hover { text-decoration-thickness: 2px; }
     text-align: center;
 }
 
-/* Body text is justified; the header and footer keep their own alignment. */
+/* Body text: left-aligned on phones, where justifying leaves wide gaps
+   between words; justified on wider screens. Header and footer keep their own. */
 main p,
-main li { text-align: justify; hyphens: auto; }
+main li { text-wrap: pretty; hyphens: auto; }
+@media (min-width: 768px) {
+    main p,
+    main li { text-align: justify; }
+}
 
 
 .notice {
-    margin: var(--space-4) 0;
+    margin: 0 auto;
     padding: var(--space-3);
     border-left: 4px solid var(--teal);
     background: var(--teal-tint);
     max-width: 34rem;
-    margin-inline: auto;
 }
 .notice p { margin: 0; }
 .notice strong { color: var(--ink); }
@@ -335,7 +339,7 @@ main li { text-align: justify; hyphens: auto; }
 
 /* Sections */
 
-.section { padding: var(--space-5) 0; border-top: 1px solid var(--line); }
+.section { padding: var(--space-4) 0; border-top: 1px solid var(--line); }
 .section:first-of-type { border-top: 0; }
 .section__intro { max-width: var(--measure); color: var(--text-soft); font-size: 1.0625rem; }
 

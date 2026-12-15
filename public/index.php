@@ -846,7 +846,6 @@ main li { text-wrap: pretty; hyphens: auto; }
                             <div class="form-field">
                                 <label><input type="checkbox" id="privacy_consent" name="privacy_consent" value="1" required data-error="Tick the box to agree to the privacy notice"> I am the learner's parent or guardian, the information is true, and I agree to the school using it as described above (Data Privacy Act, RA 10173).</label>
                             </div>
-                            <p>Nothing is paid online. The school will contact you to complete enrollment.</p>
                             <div id="wizardResult" class="wizard-result" role="status" aria-live="polite"></div>
                         </div>
 
@@ -855,7 +854,7 @@ main li { text-wrap: pretty; hyphens: auto; }
                         <div class="wizard__nav">
                             <button type="button" class="btn btn--ghost" data-wizard-prev>Back</button>
                             <button type="button" class="btn btn--primary" data-wizard-next>Next</button>
-                            <button type="submit" class="btn btn--primary" style="display: none;" id="wizardSubmit">Submit Application</button>
+                            <button type="submit" class="btn btn--primary" id="wizardSubmit" hidden>Submit Application</button>
                         </div>
                     </form>
                 </div>

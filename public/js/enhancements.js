@@ -249,13 +249,22 @@
             .then(function (res) {
                 if (!result) return;
                 if (res.ok && res.j.success && res.j.ref) {
+                    // Sent: lock the answers so the same application can't be
+                    // changed or sent twice, and say so on the step and button.
+                    wizardForm.querySelectorAll('input, select, textarea, button').forEach(function (f) { f.disabled = true; });
+                    var back = wizardForm.querySelector('[data-wizard-prev]');
+                    if (back) back.hidden = true;
+                    if (submitBtn) {
+                        submitBtn.classList.remove('btn--loading');
+                        submitBtn.textContent = 'Application submitted';
+                    }
+                    var stepHeading = wizardForm.querySelector('[data-wizard-step]:not([hidden]) > h3');
+                    if (stepHeading) stepHeading.textContent = 'Step 6 of 6: Application submitted';
                     result.innerHTML = '';
                     result.appendChild(confirmation(res.j));
                     // Move focus to the confirmation so screen readers announce it.
                     var heading = result.querySelector('h3');
                     if (heading) heading.focus();
-                    // Re-enable submit for another application
-                    resetSubmit();
                 } else {
                     resetSubmit();
                     // Build error state with actionable message
@@ -303,18 +312,6 @@
             };
             grade.addEventListener('change', toggleShs);
             toggleShs();
-        }
-
-        // Show submit button on the last step
-        var allSteps = wizardForm.querySelectorAll('[data-wizard-step]');
-        var lastStep = allSteps[allSteps.length - 1];
-        var submitBtn = document.getElementById('wizardSubmit');
-        if (lastStep && submitBtn) {
-            var obs = new MutationObserver(function () {
-                if (!lastStep.hidden) submitBtn.style.display = '';
-                else submitBtn.style.display = 'none';
-            });
-            obs.observe(lastStep, { attributes: true, attributeFilter: ['hidden'] });
         }
     }
 })();

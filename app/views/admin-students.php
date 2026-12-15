@@ -34,6 +34,13 @@ use SmartCampus\App\View;
     </label>
 </form>
 
+<?php $listParams = ['grade' => $gradeId, 'all' => $everyone ? '1' : null]; ?>
+<p class="actions">
+    <a class="button button-quiet" href="<?= View::e(TeacherPages::url('students', $listParams + ['format' => 'print'])) ?>">Print list</a>
+    <a class="button button-quiet" href="<?= View::e(TeacherPages::url('students', $listParams + ['format' => 'csv'])) ?>">Download CSV (Excel)</a>
+    <span class="muted small">Every learner in the chosen grade level (or all grades), with LRN and section. The name search is not applied.</span>
+</p>
+
 <?php if ($students === []) : ?>
     <div class="panel empty">
         <p><?= $query !== '' || $gradeId !== null ? 'No learners match your search.' : 'No learners are enrolled this school year yet.' ?></p>

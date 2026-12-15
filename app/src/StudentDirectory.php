@@ -18,6 +18,8 @@ final class StudentDirectory
     public const BIRTHDATE_COLUMN = 'custom_200000004';
     public const NAME_MAX = 50;
     private const LIMIT = 200;
+    /** The subject of a section's advisory class (SMARTCAMPUS_ADVISORY). */
+    private const ADVISORY = 'Advisory';
 
     /** @var array{lrn:?string, gender:?string, birthdate:?string}|null */
     private ?array $columns = null;
@@ -71,6 +73,54 @@ final class StudentDirectory
             ' . ($where === [] ? '' : 'WHERE ' . implode(' AND ', $where)) . '
             ORDER BY s.last_name, s.first_name, s.student_id
             LIMIT ' . self::LIMIT,
+            $params
+        );
+    }
+
+    /**
+     * Every learner enrolled this school year (or ever, with $everyone), in
+     * one grade or all, with their section, for printing: no row limit,
+     * sorted by grade, section and name.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function roster(?int $gradeId, bool $everyone = false): array
+    {
+        $params = [':syear' => $this->syear, ':syear2' => $this->syear, ':advisory' => self::ADVISORY];
+        $where = [];
+
+        if (!$everyone) {
+            $where[] = 'e.student_id IS NOT NULL';
+        }
+
+        if ($gradeId !== null) {
+            $where[] = 'e.grade_id = :grade';
+            $params[':grade'] = $gradeId;
+        }
+
+        return $this->rows(
+            'SELECT s.student_id, s.last_name, s.first_name, COALESCE(s.middle_name, \'\') AS middle_name,
+                ' . $this->select('lrn') . ', ' . $this->select('gender') . ',
+                COALESCE(g.title, \'\') AS grade_level, COALESCE(sec.section, \'\') AS section,
+                e.student_id IS NOT NULL AS enrolled
+            FROM students s
+            LEFT JOIN LATERAL (
+                SELECT se.student_id, se.grade_id FROM student_enrollment se
+                WHERE se.student_id = s.student_id AND se.syear = :syear
+                ORDER BY se.start_date DESC NULLS LAST LIMIT 1
+            ) e ON TRUE
+            LEFT JOIN school_gradelevels g ON g.id = e.grade_id
+            LEFT JOIN LATERAL (
+                SELECT cp.short_name AS section FROM schedule sch
+                JOIN course_periods cp ON cp.course_period_id = sch.course_period_id
+                JOIN courses c ON c.course_id = cp.course_id
+                JOIN course_subjects cs ON cs.subject_id = c.subject_id
+                WHERE sch.student_id = s.student_id AND sch.syear = :syear2 AND cs.title = :advisory
+                AND (sch.end_date IS NULL OR sch.end_date >= CURRENT_DATE)
+                ORDER BY sch.start_date DESC LIMIT 1
+            ) sec ON TRUE
+            ' . ($where === [] ? '' : 'WHERE ' . implode(' AND ', $where)) . '
+            ORDER BY g.sort_order NULLS LAST, g.id NULLS LAST, sec.section NULLS LAST, s.last_name, s.first_name, s.student_id',
             $params
         );
     }

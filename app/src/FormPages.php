@@ -285,24 +285,7 @@ final class FormPages
      */
     private static function csv(string $title, array $rows): array
     {
-        $out = fopen('php://memory', 'w+');
-
-        // UTF-8 BOM so Excel shows ñ and accents correctly.
-        fwrite($out, "\xEF\xBB\xBF");
-
-        foreach ($rows as $row) {
-            fputcsv($out, $row, ',', '"', '');
-        }
-
-        rewind($out);
-        $body = (string) stream_get_contents($out);
-        fclose($out);
-
-        return [
-            'name' => trim((string) preg_replace('/[^A-Za-z0-9]+/', '_', $title), '_') . '.csv',
-            'type' => 'text/csv; charset=utf-8',
-            'body' => $body,
-        ];
+        return CsvFile::build($title, $rows);
     }
 
     /**

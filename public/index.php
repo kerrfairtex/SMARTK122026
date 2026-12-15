@@ -508,38 +508,76 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* How enrollment works */
 
+.steps-intro { max-width: var(--measure); margin: 0 0 var(--space-4); color: var(--ink-2); }
+
+/* A numbered timeline: down the page on phones, across it on wide screens. */
 .steps {
     list-style: none;
     counter-reset: step;
     display: grid;
-    gap: var(--space-3);
     margin: 0;
     padding: 0;
 }
-@media (min-width: 864px) { .steps { grid-template-columns: repeat(4, 1fr); gap: var(--space-4); } }
 .steps li {
     counter-increment: step;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-2);
-    padding: var(--space-3);
+    position: relative;
+    padding: 0 0 var(--space-4) 3.5rem;
 }
+.steps li:last-child { padding-bottom: 0; }
 .steps li::before {
     content: counter(step);
-    display: inline-flex;
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    margin-bottom: var(--space-2);
+    width: 2.5rem;
+    height: 2.5rem;
     border-radius: 50%;
     background: var(--teal);
     color: var(--surface);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
-.steps h3 { margin: 0 0 var(--space-1); }
-.steps p { margin: 0; }
+/* The line joining one step to the next. */
+.steps li::after {
+    content: "";
+    position: absolute;
+    top: 2.5rem;
+    bottom: 0;
+    left: calc(1.25rem - 1px);
+    width: 2px;
+    background: var(--line);
+}
+.steps li:last-child::after { display: none; }
+.steps h3 {
+    font-family: var(--font-body);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    margin: 0.55rem 0 var(--space-1);
+}
+.steps p { margin: 0; color: var(--ink-2); }
+.steps .steps__detail {
+    margin-top: var(--space-2);
+    font-size: 0.875rem;
+    color: var(--muted);
+}
+
+@media (min-width: 864px) {
+    .steps { grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
+    .steps li { padding: 3.5rem 0 0; }
+    .steps li::after {
+        top: calc(1.25rem - 1px);
+        bottom: auto;
+        left: 3.25rem;
+        right: calc(0.75rem - var(--space-4));
+        width: auto;
+        height: 2px;
+    }
+    .steps h3 { margin-top: 0; }
+}
 
 
 /* Contact */
@@ -625,22 +663,27 @@ a:hover { text-decoration-thickness: 2px; }
         <section id="how" class="section" aria-labelledby="how-title">
             <div class="container">
                 <h2 id="how-title">How enrollment works</h2>
+                <p class="steps-intro">Four steps from application to enrollment. Nothing is paid online.</p>
                 <ol class="steps">
                     <li>
-                        <h3 class="h4">Apply</h3>
-                        <p>Fill in the online form below, or apply at the school. You get a reference number on screen and by text message.</p>
+                        <h3>Submit the application</h3>
+                        <p>Fill in the online form below, or apply in person at the school office.</p>
+                        <p class="steps__detail">You get a reference number. Keep it.</p>
                     </li>
                     <li>
-                        <h3 class="h4">The school reviews it</h3>
-                        <p>Staff check the application and send updates by text message to the parent or guardian's number.</p>
+                        <h3>The school reviews it</h3>
+                        <p>Staff check the details, then approve the application or explain why not.</p>
+                        <p class="steps__detail">Updates go by text message to the guardian's number.</p>
                     </li>
                     <li>
-                        <h3 class="h4">Bring the documents</h3>
-                        <p>PSA birth certificate, latest report card (SF9) and, for transferees, transfer credentials. You can choose a visit time on the <a href="/enroll_status.php">status page</a>.</p>
+                        <h3>Bring the documents</h3>
+                        <p>PSA birth certificate and latest report card (SF9). Transferees also bring transfer credentials.</p>
+                        <p class="steps__detail">Choose a visit time on the <a href="/enroll_status.php">status page</a>.</p>
                     </li>
                     <li>
-                        <h3 class="h4">Enrolled</h3>
-                        <p>The school confirms enrollment. Check your status any time with the reference number.</p>
+                        <h3>Enrollment confirmed</h3>
+                        <p>The school enrolls the learner and assigns a section.</p>
+                        <p class="steps__detail">Check your status any time with the reference number.</p>
                     </li>
                 </ol>
             </div>

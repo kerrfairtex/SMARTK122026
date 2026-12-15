@@ -148,7 +148,6 @@ a:hover { text-decoration-thickness: 2px; }
 .on-dark :focus-visible { outline-color: var(--gold); box-shadow: none; }
 
 .container { width: min(100% - 2rem, 68rem); margin-inline: auto; }
-.prose { max-width: var(--measure); }
 .soft { color: var(--text-soft); }
 .small { font-size: 0.875rem; }
 
@@ -299,7 +298,6 @@ a:hover { text-decoration-thickness: 2px; }
     margin-bottom: var(--space-3);
 }
 
-.hero__sub { font-size: 1.125rem; max-width: 34rem; color: var(--ink-2); }
 
 .notice {
     margin: var(--space-4) 0;
@@ -508,21 +506,6 @@ a:hover { text-decoration-thickness: 2px; }
 .event-item__title { font-weight: 600; margin: 0; }
 .event-item__body { margin: 0; color: var(--text-soft); font-size: 0.9375rem; }
 
-/* About */
-
-.facts {
-    display: grid;
-    grid-template-columns: minmax(8rem, max-content) 1fr;
-    gap: var(--space-2) var(--space-4);
-    max-width: var(--measure);
-    margin: 0;
-}
-.facts dt { color: var(--text-soft); }
-.facts dd { margin: 0; }
-@media (max-width: 480px) {
-    .facts { grid-template-columns: 1fr; gap: 0; }
-    .facts dd { margin-bottom: var(--space-2); }
-}
 
 /* How enrollment works */
 
@@ -623,7 +606,6 @@ a:hover { text-decoration-thickness: 2px; }
             <div class="container hero__grid">
                 <div>
                     <h1 class="hero__title">Batu-Batu National High School</h1>
-                    <p class="hero__sub">A public high school for Grades 7 to 12 in Batu-Batu, Panglima Sugala, Tawi-Tawi. A national high school since 1982.</p>
                     <div class="notice">
                         <?php if ($window === null) : ?>
                             <p><strong>Enroll online</strong> or at the school. Contact the school for this year's enrollment dates.</p>
@@ -968,24 +950,6 @@ a:hover { text-decoration-thickness: 2px; }
             </div>
         </section>
 
-        <section id="about" class="section">
-            <div class="container">
-                <h2>About the school</h2>
-                <div class="prose">
-                    <p>A public high school under DepEd for the coastal and farming communities of Panglima Sugala, so learners can finish Junior High School (Grades 7&ndash;10) and Senior High School (Grades 11&ndash;12) close to home.</p>
-                </div>
-
-                <dl class="facts">
-                    <dt>DepEd School ID</dt><dd>305053</dd>
-                    <dt>Grades</dt><dd>7 to 12 (Junior and Senior High School)</dd>
-                    <dt>Division</dt><dd>DepEd Tawi-Tawi Schools Division</dd>
-                    <dt>Address</dt><dd>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM</dd>
-                    <dt>National high school since</dt><dd>14 November 1982 (Batas Pambansa Blg. 290)</dd>
-                </dl>
-
-            </div>
-        </section>
-
         <section id="contact" class="section">
             <div class="container">
                 <h2>Contact</h2>
@@ -1019,7 +983,7 @@ a:hover { text-decoration-thickness: 2px; }
                     </ul>
                 </div>
             </div>
-            <p class="footer-base">&copy; 2026 Batu-Batu National High School. Sources: DepEd, Supreme Court E-Library (B.P. Blg. 290).</p>
+            <p class="footer-base">&copy; 2026 Batu-Batu National High School.</p>
         </div>
     </footer>
 

@@ -6,6 +6,14 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
 
+// Browsers keep /css and /js for a day: a version from the file's content
+// makes them fetch the new copy right after a deploy.
+$asset = static function (string $path): string {
+    $hash = @md5_file(__DIR__ . $path);
+
+    return htmlspecialchars($path . ($hash ? '?v=' . substr($hash, 0, 8) : ''), ENT_QUOTES);
+};
+
 // Enrollment dates come from the database (staff set them in the app).
 // If the database can't be reached, the page still loads and the form stays
 // up: enroll_api.php checks the dates again on submit.
@@ -81,7 +89,7 @@ $earlyWho = 'It is for learners entering Grade 7 or Grade 11 and for transferees
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap">
-    <link rel="stylesheet" href="/css/tokens.css">
+    <link rel="stylesheet" href="<?= $asset('/css/tokens.css') ?>">
     <meta name="description" content="Batu-Batu National High School, a public K-12 school in Panglima Sugala, Tawi-Tawi, BARMM. Serving Batu-Batu since its conversion to a national high school in 1982.">
     <!-- PWA -->
     <link rel="manifest" href="/public/manifest.json">
@@ -674,12 +682,12 @@ a:hover { text-decoration-thickness: 2px; }
                     <li>
                         <h3>Submit the application</h3>
                         <p>Fill in the <a href="#admissions">online form</a>, or apply in person at the school office.</p>
-                        <p class="steps__detail">You get a reference number. Keep it.</p>
+                        <p class="steps__detail">Your reference number appears on screen right after you submit. Write it down or take a screenshot.</p>
                     </li>
                     <li>
                         <h3>The school reviews it</h3>
                         <p>Staff check the details, then approve the application or explain why not.</p>
-                        <p class="steps__detail">Updates go by text message to the guardian's number.</p>
+                        <p class="steps__detail">See the result on the status page with your reference number.</p>
                     </li>
                     <li>
                         <h3>Bring the documents</h3>
@@ -871,12 +879,12 @@ a:hover { text-decoration-thickness: 2px; }
                         <div data-wizard-step="2" hidden>
                             <h3 class="h4">Step 3 of 6: Parent or guardian</h3>
                             <div class="form-field">
-                                <label for="pname">Parent or guardian name <span class="form-note">(we text updates to this person)</span></label>
+                                <label for="pname">Parent or guardian name</label>
                                 <input type="text" id="pname" name="pname" maxlength="100" required data-error="Enter the parent or guardian's name" autocomplete="name">
                             </div>
                             <div class="form-field">
                                 <label for="pcontact">Mobile number</label>
-                                <p class="form-note" id="pcontact-hint">A Philippine mobile number, for example 0917 123 4567. We send application updates to it by text message.</p>
+                                <p class="form-note" id="pcontact-hint">A Philippine mobile number, for example 0917 123 4567. You need its last 4 digits to check the application status.</p>
                                 <input type="tel" id="pcontact" name="pcontact" maxlength="20" required inputmode="tel" autocomplete="tel" aria-describedby="pcontact-hint" data-check="mobile" data-error="Enter a mobile number like 0917 123 4567">
                             </div>
                             <div class="form-field">
@@ -1026,10 +1034,35 @@ a:hover { text-decoration-thickness: 2px; }
         </div>
     </footer>
 
-    <script src="/js/main.js" defer></script>
-    <script src="/js/stepper.js" defer></script>
-    <script src="/js/enhancements.js" defer></script>
-    <script src="/js/news.js" defer></script>
+    <script src="<?= $asset('/js/main.js') ?>" defer></script>
+    <script src="<?= $asset('/js/stepper.js') ?>" defer></script>
+    <script src="<?= $asset('/js/enhancements.js') ?>" defer></script>
+    <script src="<?= $asset('/js/news.js') ?>" defer></script>
+<script>
+// Show the enrollment form when a link asks for it. Kept here, next to the
+// <head> line that hides it, so a cached older main.js can never leave it hidden.
+(function () {
+  var root = document.documentElement;
+  function wantsForm(href) { return /^#(admissions|enroll-form)$/.test(href || ''); }
+  function showForm() {
+    if (!root.classList.contains('form-hidden')) return;
+    root.classList.remove('form-hidden');
+    var heading = document.querySelector('#admissions h2');
+    if (heading) heading.focus({ preventScroll: true });
+  }
+  // Capture phase: runs before main.js scrolls to the link's target.
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('a[href^="#"]');
+    if (link && wantsForm(link.getAttribute('href'))) showForm();
+  }, true);
+  window.addEventListener('hashchange', function () {
+    if (!wantsForm(location.hash)) return;
+    showForm();
+    var target = document.getElementById(location.hash.slice(1));
+    if (target) target.scrollIntoView({ block: 'start' });
+  });
+})();
+</script>
 <script>
 (function(){
   var btn = document.querySelector('.top-nav__toggle-label');

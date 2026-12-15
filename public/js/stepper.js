@@ -67,7 +67,7 @@
         var l = field.id ? wizard.querySelector('label[for="' + field.id + '"]') : null;
         var text = field.name;
         if (l) {
-            // Without hint text inside the label, such as "(we text updates to this person)".
+            // Without any .form-note hint text inside the label.
             var copy = l.cloneNode(true);
             copy.querySelectorAll('.form-note').forEach(function (n) { n.remove(); });
             text = copy.textContent;

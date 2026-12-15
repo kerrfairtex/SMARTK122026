@@ -229,8 +229,8 @@
                     // Build error state with actionable message
                     var errorMsg = res.j.error || res.j.message || 'Submission failed. Please try again.';
                     var errorDetail = '';
-                    if (res.j.error && res.j.error.includes('Missing required field')) {
-                        errorDetail = '<p class="submission-error__detail">Please review the highlighted information and try again.</p>';
+                    if (res.j.error && res.j.error.indexOf('Please fill in') === 0) {
+                        errorDetail = '<p class="submission-error__detail">Go back to that step, fill it in, and submit again.</p>';
                     } else if (res.j.error && (res.j.error.includes('not currently open') || res.j.error.includes('closed'))) {
                         errorDetail = '<p class="submission-error__detail">Enrollment is currently closed. Please contact the school for assistance.</p>';
                     } else if (res.j.error && res.j.error.toLowerCase().includes('rate limit')) {
@@ -241,7 +241,7 @@
                         '<h3 class="submission-error__title">We could not submit your application</h3>' +
                         '<p class="submission-error__message"></p>' +
                         errorDetail +
-                        '<p class="submission-error__help">Your information has been preserved. Please correct the highlighted fields and try again.</p>' +
+                        '<p class="submission-error__help">Your answers are still here. Fix the problem above and submit again.</p>' +
                         '</div>';
                     // Plain text: the message comes from the server.
                     result.querySelector('.submission-error__message').textContent = errorMsg;

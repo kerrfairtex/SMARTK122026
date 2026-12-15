@@ -706,19 +706,19 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                             <p class="form-note">Answer every question unless it says (optional).</p>
                             <div class="form-field">
                                 <label for="first_name">First name</label>
-                                <input type="text" id="first_name" name="first_name" required data-error="Enter the learner's first name" autocomplete="given-name">
+                                <input type="text" id="first_name" name="first_name" maxlength="60" required data-error="Enter the learner's first name" autocomplete="given-name">
                             </div>
                             <div class="form-field">
                                 <label for="middle_name">Middle name (optional)</label>
-                                <input type="text" id="middle_name" name="middle_name" autocomplete="additional-name">
+                                <input type="text" id="middle_name" name="middle_name" maxlength="60" autocomplete="additional-name">
                             </div>
                             <div class="form-field">
                                 <label for="last_name">Last name</label>
-                                <input type="text" id="last_name" name="last_name" required data-error="Enter the learner's last name" autocomplete="family-name">
+                                <input type="text" id="last_name" name="last_name" maxlength="60" required data-error="Enter the learner's last name" autocomplete="family-name">
                             </div>
                             <div class="form-field">
                                 <label for="name_suffix">Suffix (optional)</label>
-                                <input type="text" id="name_suffix" name="name_suffix" placeholder="e.g. Jr.">
+                                <input type="text" id="name_suffix" name="name_suffix" maxlength="10" placeholder="e.g. Jr.">
                             </div>
                             <div class="form-field">
                                 <label for="lrn">Learner Reference Number (LRN) (optional)</label>
@@ -745,11 +745,11 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                             </div>
                             <div class="form-field">
                                 <label for="birthplace">Birthplace</label>
-                                <input type="text" id="birthplace" name="birthplace" required data-error="Enter the learner's birthplace" placeholder="Municipality or city, province">
+                                <input type="text" id="birthplace" name="birthplace" maxlength="150" required data-error="Enter the learner's birthplace" placeholder="Municipality or city, province">
                             </div>
                             <div class="form-field">
                                 <label for="laddress">Home address</label>
-                                <input type="text" id="laddress" name="laddress" required data-error="Enter the home address" placeholder="e.g. Batu-Batu, Poblacion">
+                                <input type="text" id="laddress" name="laddress" maxlength="200" required data-error="Enter the home address" placeholder="e.g. Batu-Batu, Poblacion">
                             </div>
                             <div class="form-field">
                                 <label for="etype">The learner is</label>
@@ -849,16 +849,16 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                             <h3 class="h4">Step 3 of 6: Parent or guardian</h3>
                             <div class="form-field">
                                 <label for="pname">Parent or guardian name <span class="form-note">(we text updates to this person)</span></label>
-                                <input type="text" id="pname" name="pname" required data-error="Enter the parent or guardian's name" autocomplete="name">
+                                <input type="text" id="pname" name="pname" maxlength="100" required data-error="Enter the parent or guardian's name" autocomplete="name">
                             </div>
                             <div class="form-field">
                                 <label for="pcontact">Mobile number</label>
                                 <p class="form-note" id="pcontact-hint">A Philippine mobile number, for example 0917 123 4567. We send application updates to it by text message.</p>
-                                <input type="tel" id="pcontact" name="pcontact" required inputmode="tel" autocomplete="tel" aria-describedby="pcontact-hint" data-check="mobile" data-error="Enter a mobile number like 0917 123 4567">
+                                <input type="tel" id="pcontact" name="pcontact" maxlength="20" required inputmode="tel" autocomplete="tel" aria-describedby="pcontact-hint" data-check="mobile" data-error="Enter a mobile number like 0917 123 4567">
                             </div>
                             <div class="form-field">
                                 <label for="pemail">Email (optional)</label>
-                                <input type="email" id="pemail" name="pemail" autocomplete="email" data-check="email" data-error="Enter an email address like name@example.com, or leave it empty">
+                                <input type="email" id="pemail" name="pemail" maxlength="254" autocomplete="email" data-check="email" data-error="Enter an email address like name@example.com, or leave it empty">
                             </div>
                             <p class="form-note">For the learner's DepEd record:</p>
                             <div class="form-field">
@@ -890,12 +890,12 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                             <h3 class="h4">Step 4 of 6: Previous school</h3>
                             <div class="form-field">
                                 <label for="pschool">Previous school (if any)</label>
-                                <input type="text" id="pschool" name="pschool" aria-describedby="pschool-hint" data-check="prev-school" data-error="Enter the previous school: it is needed for a transferee or a returning learner">
+                                <input type="text" id="pschool" name="pschool" maxlength="150" aria-describedby="pschool-hint" data-check="prev-school" data-error="Enter the previous school: it is needed for a transferee or a returning learner">
                                 <p class="form-note" id="pschool-hint">Needed for a transferee or a returning learner. Leave blank if the learner has never been to school.</p>
                             </div>
                             <div class="form-field">
                                 <label for="plastgrade">Last grade completed</label>
-                                <input type="text" id="plastgrade" name="plastgrade" required data-error="Enter the last grade the learner completed, for example Grade 6">
+                                <input type="text" id="plastgrade" name="plastgrade" maxlength="100" required data-error="Enter the last grade the learner completed, for example Grade 6">
                             </div>
                             <div class="form-field">
                                 <label for="prev_sy">Last school year completed (optional)</label>

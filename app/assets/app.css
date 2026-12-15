@@ -222,8 +222,32 @@ label {
     gap: var(--space-3);
 }
 
+.account-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-3);
+}
+
 .account form {
     margin: 0;
+}
+
+/* Phones: the school name and "Sign out" share the first row; who is
+   signed in and "Change password" go on a quiet second row. */
+@media (max-width: 639px) {
+    .account {
+        display: contents;
+    }
+
+    .account form {
+        order: 1;
+    }
+
+    .account-who {
+        order: 2;
+        flex-basis: 100%;
+    }
 }
 
 .menu {
@@ -413,7 +437,6 @@ h2 {
 .num {
     text-align: right;
     font-family: var(--font-body);
-    font-variant-numeric: tabular-nums;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -1477,4 +1500,67 @@ details[open] > summary {
 
 .bulk-actions {
     margin-top: var(--space-3);
+}
+
+/* Phones: a wide list becomes one card per row, each value with its column
+   name (data-label), instead of a table that scrolls sideways. */
+@media (max-width: 639px) {
+    .table-stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    .table-stack,
+    .table-stack tbody,
+    .table-stack tr,
+    .table-stack th,
+    .table-stack td {
+        display: block;
+    }
+
+    .table-stack tr {
+        padding: var(--space-3);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .table-stack tr:last-child {
+        border-bottom: 0;
+    }
+
+    .table-stack th,
+    .table-stack td,
+    .table-stack td.num {
+        padding: 0;
+        border: 0;
+        text-align: left;
+    }
+
+    .table-stack th[scope="row"] {
+        margin-bottom: var(--space-2);
+        font-size: 1.0625rem;
+    }
+
+    /* The label sits in a fixed left column; the value flows normally, so
+       cells holding several tags or notes still wrap naturally. */
+    .table-stack td[data-label] {
+        position: relative;
+        padding: var(--space-1) 0 var(--space-1) 9.5rem;
+    }
+
+    .table-stack td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0;
+        width: 9rem;
+        color: var(--muted);
+        font-size: 0.875rem;
+        line-height: 1.75;
+    }
+
+    .table-stack td.pick {
+        float: right;
+    }
 }

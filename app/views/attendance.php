@@ -3,6 +3,7 @@
  * @var list<array{title:string, state_code:string, sessions:int}> $totals
  * @var list<array{date:string, code:string, state_code:string, subject:string, period:string, comment:string}> $exceptions
  */
+use SmartCampus\App\StudentRecords;
 use SmartCampus\App\View;
 ?>
 <h1>Attendance</h1>
@@ -40,6 +41,8 @@ use SmartCampus\App\View;
                 </li>
             <?php endforeach; ?>
         </ul>
-        <p class="muted small">Showing the 30 most recent.</p>
+        <?php if (count($exceptions) >= StudentRecords::EXCEPTIONS_SHOWN) : ?>
+            <p class="muted small">Showing the <?= StudentRecords::EXCEPTIONS_SHOWN ?> most recent.</p>
+        <?php endif; ?>
     <?php endif; ?>
 <?php endif; ?>

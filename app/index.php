@@ -224,12 +224,14 @@ if ($page === 'password') {
         } catch (Throwable $exception) {
             // The menu below still works without the summary.
             error_log('[SmartCampus app] student enrollment summary failed: ' . $exception->getMessage());
+            $summaryFailed = true;
         }
 
         try {
             $slip = (new ContinuingConfirmation(Db::pgConnectFromEnv(getenv()), Http::schoolYear(), date('Y-m-d')))->slip($user['id']);
         } catch (Throwable $exception) {
             error_log('[SmartCampus app] confirmation slip failed: ' . $exception->getMessage());
+            $summaryFailed = true;
         }
     }
 

@@ -7,7 +7,7 @@
  * @var array{school_year:string, next_grade:string, closes:string, continuing:?bool, confirmed_at:?string}|null $slip Students: next year's confirmation slip.
  * @var string $csrf
  * @var list<array{text:string, url:string, age:string, overdue:bool}>|null $attention Teachers: applications waiting.
- * @var bool $summaryFailed Staff: the enrollment summary could not load.
+ * @var bool $summaryFailed The enrollment summary (staff) or enrollment and slip (students) could not load.
  */
 use SmartCampus\App\Csrf;
 use SmartCampus\App\Format;

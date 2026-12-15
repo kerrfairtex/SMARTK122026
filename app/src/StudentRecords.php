@@ -16,6 +16,9 @@ final class StudentRecords
     /** The subject of a section's advisory class (SMARTCAMPUS_ADVISORY). */
     private const ADVISORY = 'Advisory';
 
+    /** Most absences and late arrivals the Attendance page lists. */
+    public const EXCEPTIONS_SHOWN = 30;
+
     public function __construct(
         private readonly PDO $db,
         private readonly int $studentId,
@@ -143,7 +146,7 @@ final class StudentRecords
      *
      * @return list<array<string,mixed>>
      */
-    public function attendanceExceptions(int $limit = 30): array
+    public function attendanceExceptions(int $limit = self::EXCEPTIONS_SHOWN): array
     {
         return $this->rows(
             "SELECT ap.school_date, ac.title AS code, COALESCE(ac.state_code, '') AS state_code,

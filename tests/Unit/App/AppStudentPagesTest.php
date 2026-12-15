@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use SmartCampus\App\Format;
 use SmartCampus\App\ReportCard;
 use SmartCampus\App\StudentPages;
+use SmartCampus\App\StudentRecords;
 use SmartCampus\App\View;
 
 final class AppStudentPagesTest extends TestCase
@@ -153,6 +154,16 @@ final class AppStudentPagesTest extends TestCase
             $this->assertStringNotContainsString('<img', $html);
             $this->assertStringContainsString('&lt;img', $html);
         }
+    }
+
+    public function testAttendanceSaysMostRecentOnlyWhenTheListIsCut(): void
+    {
+        $entry = ['date' => 'Mon Jun 1', 'code' => 'Absent', 'state_code' => 'A', 'subject' => 'Math', 'period' => 'P1', 'comment' => ''];
+        $totals = [['title' => 'Absent', 'state_code' => 'A', 'sessions' => 3]];
+        $render = static fn (int $n): string => View::render('attendance', ['totals' => $totals, 'exceptions' => array_fill(0, $n, $entry)]);
+
+        $this->assertStringNotContainsString('most recent', $render(3));
+        $this->assertStringContainsString('Showing the 30 most recent.', $render(StudentRecords::EXCEPTIONS_SHOWN));
     }
 
     public function testEmptyStatesRender(): void

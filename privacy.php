@@ -3,7 +3,7 @@
  * Privacy & Accessibility — static policy page for the public website.
  *
  * Contacts match the homepage: the school for records and Data Privacy Act
- * requests, the SmartCampus team (email) for the website.
+ * requests, and the school's email for the website.
  *
  * @package SmartCampus
  */
@@ -22,7 +22,7 @@ $school = [
     'phone' => '(062) 992-4151',
     'phone_link' => '+63629924151',
 ];
-$teamEmail = 'batubatucampus@gmail.com';
+$schoolEmail = 'batubatucampus@gmail.com';
 
 function pp_h(string $value): string
 {
@@ -98,13 +98,13 @@ function pp_h(string $value): string
       <li>Clear headings, labelled form fields and high-contrast text.</li>
       <li>If the online form is hard to use, the school office can enroll the learner in person.</li>
     </ul>
-    <p>If something on the site stops you, email the SmartCampus team and we will fix it.</p>
+    <p>If something on the site stops you, email the school at <a href="mailto:<?php echo pp_h($schoolEmail); ?>"><?php echo pp_h($schoolEmail); ?></a>.</p>
   </section>
 
   <section class="card" aria-labelledby="contact">
     <h2 id="contact">Contact</h2>
     <p><strong>Learner records, enrollment decisions and privacy requests:</strong> <?php echo pp_h($school['name']); ?>, through the DepEd Tawi-Tawi Schools Division Office, <a href="tel:<?php echo pp_h($school['phone_link']); ?>"><?php echo pp_h($school['phone']); ?></a>.</p>
-    <p><strong>The website and the online form:</strong> SmartCampus project team, <a href="mailto:<?php echo pp_h($teamEmail); ?>"><?php echo pp_h($teamEmail); ?></a>. The team runs this website and is not part of the school.</p>
+    <p><strong>Email:</strong> <a href="mailto:<?php echo pp_h($schoolEmail); ?>"><?php echo pp_h($schoolEmail); ?></a>.</p>
   </section>
 
   <p class="foot"><?php echo pp_h($school['name']); ?> (School ID <?php echo pp_h($school['id']); ?>), <?php echo pp_h($school['address']); ?>. See also the <a href="/citizens_charter.php">Citizen&rsquo;s Charter</a>.</p>

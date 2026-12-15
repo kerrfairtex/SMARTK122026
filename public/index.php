@@ -29,6 +29,9 @@ if (is_file(dirname(__DIR__) . '/config.inc.php')) {
     }
 }
 $formOpen = $window === null || $window['state'] === 'open';
+// /enroll (rewritten to ?view=form) shows only the enrollment form.
+$formPage = ($_GET['view'] ?? '') === 'form';
+$home = $formPage ? '/' : '';
 $longDate = static fn (string $date): string => date('j F Y', strtotime($date));
 $schoolYear = $window !== null ? $window['school_year'] : '';
 $yearLabel = $schoolYear !== '' ? 'SY ' . htmlspecialchars(str_replace('-', '–', $schoolYear), ENT_QUOTES) : '';
@@ -43,7 +46,7 @@ $earlyWho = 'It is for learners entering Grade 7 or Grade 11 and for transferees
   <!-- build: 220019fc2 2026-08-29T08:46:36.167090Z -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Batu-Batu National High School — SmartCampus K-12</title>
+    <title><?= $formPage ? 'Enroll online — Batu-Batu National High School' : 'Batu-Batu National High School — SmartCampus K-12' ?></title>
     <link rel="canonical" href="https://smartcampk12.onrender.com/">
     <script type="application/ld+json">
     {
@@ -540,9 +543,9 @@ a:hover { text-decoration-thickness: 2px; }
 .guide__steps li { margin-bottom: var(--space-2); padding-left: var(--space-1); }
 .guide__steps strong { color: var(--ink); }
 
-/* The enrollment form, shown when a link asks for it (inline script at the end). */
-.form-hidden #admissions { display: none; }
-#admissions h2:focus { outline: none; }
+/* The enrollment form page (/enroll) */
+.form-page__title { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem); margin: var(--space-3) 0; }
+.back-link { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* How enrollment works */
 
@@ -654,15 +657,17 @@ a:hover { text-decoration-thickness: 2px; }
 .h4 { font-size: 1rem; margin: 0 0 var(--space-3); }
     </style>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230A1420' stroke='%23F4B400' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23F4B400' stroke-width='1'/%3E%3Ctext x='16' y='20' font-size='10' text-anchor='middle' font-family='serif' font-weight='700' fill='%23F4B400'%3EB%3C/text%3E%3C/svg%3E">
-    <!-- The enrollment form stays hidden until asked for (a link to #admissions or #enroll-form). Without JavaScript it is always shown. -->
-    <script>if (!/^#(admissions|enroll-form)$/.test(location.hash)) document.documentElement.classList.add('form-hidden');</script>
+    <?php if (!$formPage) : ?>
+    <!-- Old links to the form on the home page go to its own page. -->
+    <script>if (/^#(admissions|enroll-form)$/.test(location.hash)) location.replace('/enroll');</script>
+    <?php endif; ?>
 </head>
 <body>
     <a href="#main" class="skip-link">Skip to main content</a>
 
     <nav class="top-nav on-dark" aria-label="Primary">
-        <a href="#home" class="top-nav__brand">
-            <img src="assets/images/seal-64.webp" width="36" height="36" alt="">
+        <a href="<?= $home ?>#home" class="top-nav__brand">
+            <img src="/assets/images/seal-64.webp" width="36" height="36" alt="">
             Batu-Batu NHS
         </a>
 
@@ -670,15 +675,16 @@ a:hover { text-decoration-thickness: 2px; }
         <label for="navToggle" class="top-nav__toggle-label" aria-expanded="false">Menu</label>
 
         <div class="top-nav__links">
-            <a class="top-nav__link" href="#admissions">Enroll</a>
-            <a class="top-nav__link" href="#how">How it works</a>
+            <a class="top-nav__link" href="/enroll"<?= $formPage ? ' aria-current="page"' : '' ?>>Enroll</a>
+            <a class="top-nav__link" href="<?= $home ?>#how">How it works</a>
             <a class="top-nav__link" href="/enroll_status.php">Check status</a>
-            <a class="top-nav__link" href="#contact">Contact</a>
+            <a class="top-nav__link" href="<?= $home ?>#contact">Contact</a>
             <a class="top-nav__link top-nav__link--signin" href="/app/">Sign in</a>
         </div>
     </nav>
 
     <main id="main">
+        <?php if (!$formPage) : ?>
         <section class="hero" id="home">
             <div class="container hero__grid">
                 <div>
@@ -707,7 +713,7 @@ a:hover { text-decoration-thickness: 2px; }
                 <ol class="steps">
                     <li>
                         <h3>Submit the application</h3>
-                        <p>Fill in the <a href="#admissions">online form</a>, or apply in person at the school office.</p>
+                        <p>Fill in the <a href="/enroll">online form</a>, or apply in person at the school office.</p>
                         <p class="steps__detail">Your reference number appears on screen right after you submit. Write it down or take a screenshot.</p>
                     </li>
                     <li>
@@ -729,7 +735,7 @@ a:hover { text-decoration-thickness: 2px; }
 
                 <div class="guides">
                     <details class="guide">
-                        <summary>Applying online: the form step by step</summary>
+                        <summary>How to apply online</summary>
                         <div class="guide__body">
                             <p><strong>Before you start.</strong> Keep the learner's PSA birth certificate and latest report card (SF9) nearby: the LRN and the last school's ID are printed on the report card. You also need the parent or guardian's mobile number. The form takes about 10 minutes.</p>
                             <ol class="guide__steps">
@@ -745,7 +751,7 @@ a:hover { text-decoration-thickness: 2px; }
                         </div>
                     </details>
                     <details class="guide">
-                        <summary>Applying at the school office or registrar</summary>
+                        <summary>How to apply at the school</summary>
                         <div class="guide__body">
                             <p>For families without internet, or for late enrollment after the online form has closed.</p>
                             <ol class="guide__steps">
@@ -762,9 +768,11 @@ a:hover { text-decoration-thickness: 2px; }
             </div>
         </section>
 
+        <?php else : ?>
         <section id="admissions" class="section">
             <div class="container">
-                <h2 tabindex="-1"><?= $yearLabel !== '' ? 'Enroll for ' . $yearLabel : 'Enroll' ?></h2>
+                <a class="back-link" href="/">&larr; Home</a>
+                <h1 class="form-page__title"><?= $yearLabel !== '' ? 'Enroll for ' . $yearLabel : 'Enroll' ?></h1>
                 <div class="enroll-grid">
                 <div>
                     <?php if ($formOpen) : ?>
@@ -1040,7 +1048,9 @@ a:hover { text-decoration-thickness: 2px; }
                 </div>
             </div>
         </section>
+        <?php endif; ?>
 
+        <?php if (!$formPage) : ?>
         <section id="news" class="section" aria-labelledby="news-title">
             <div class="container">
                 <h2 id="news-title">News and events</h2>
@@ -1062,19 +1072,19 @@ a:hover { text-decoration-thickness: 2px; }
                 <h2>Contact</h2>
                 <dl class="contact-list">
                     <div>
-                        <dt>Enrollment decisions, learner records, school policies and complaints</dt>
-                        <dd>Batu-Batu National High School, through the DepEd Tawi-Tawi Schools Division Office: <a href="tel:+63629924151">(062) 992-4151</a></dd>
+                        <dt>Email</dt>
+                        <dd><a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></dd>
                     </div>
                     <div>
-                        <dt>Online form, application status and website problems</dt>
-                        <dd>SmartCampus project team: <a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></dd>
+                        <dt>Phone</dt>
+                        <dd>Through the DepEd Tawi-Tawi Schools Division Office: <a href="tel:+63629924151">(062) 992-4151</a></dd>
                     </div>
                 </dl>
                 <h3>Where we are</h3>
                 <p>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM, Philippines. <a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener">Open the map</a></p>
-                <p class="small soft">The SmartCampus team runs this website and is not part of the school. For anything about enrollment decisions or learner records, contact the school.</p>
             </div>
         </section>
+        <?php endif; ?>
     </main>
 
     <footer class="site-footer on-dark">
@@ -1097,31 +1107,6 @@ a:hover { text-decoration-thickness: 2px; }
     <script src="<?= $asset('/js/stepper.js') ?>" defer></script>
     <script src="<?= $asset('/js/enhancements.js') ?>" defer></script>
     <script src="<?= $asset('/js/news.js') ?>" defer></script>
-<script>
-// Show the enrollment form when a link asks for it. Kept here, next to the
-// <head> line that hides it, so a cached older main.js can never leave it hidden.
-(function () {
-  var root = document.documentElement;
-  function wantsForm(href) { return /^#(admissions|enroll-form)$/.test(href || ''); }
-  function showForm() {
-    if (!root.classList.contains('form-hidden')) return;
-    root.classList.remove('form-hidden');
-    var heading = document.querySelector('#admissions h2');
-    if (heading) heading.focus({ preventScroll: true });
-  }
-  // Capture phase: runs before main.js scrolls to the link's target.
-  document.addEventListener('click', function (e) {
-    var link = e.target.closest && e.target.closest('a[href^="#"]');
-    if (link && wantsForm(link.getAttribute('href'))) showForm();
-  }, true);
-  window.addEventListener('hashchange', function () {
-    if (!wantsForm(location.hash)) return;
-    showForm();
-    var target = document.getElementById(location.hash.slice(1));
-    if (target) target.scrollIntoView({ block: 'start' });
-  });
-})();
-</script>
 <script>
 (function(){
   var btn = document.querySelector('.top-nav__toggle-label');

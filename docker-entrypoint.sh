@@ -99,6 +99,9 @@ cat << EOFVHOST > /etc/apache2/sites-available/000-default.conf
     
     # / -> public/index.php (landing page)
     RewriteRule ^/?$ public/index.php [L]
+    # /enroll -> the enrollment form on its own page (no trailing slash, so
+    # the page's relative links still resolve from /)
+    RewriteRule ^/?enroll$ public/index.php?view=form [L]
     
     # Sign-in is the SmartCampus app (/app/). The RosarioSIS screens and the
     # old staff pages it replaced redirect to their app equivalents.

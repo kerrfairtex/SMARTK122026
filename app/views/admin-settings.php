@@ -27,5 +27,5 @@ $team = ['Al-Khalid I. Kadil', 'Fatima Jahara Mendoza', 'James Kenneth Cagang', 
             <li><?= View::e($name) ?></li>
         <?php endforeach; ?>
     </ul>
-    <p class="muted small">Website or online form problems: <a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></p>
+    <p class="muted small">School email: <a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></p>
 </section>

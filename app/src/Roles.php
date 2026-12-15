@@ -22,7 +22,7 @@ final class Roles
     public static function label(string $role): string
     {
         return match ($role) {
-            self::ADMIN => 'Registrar / Admin',
+            self::ADMIN => 'Administrator',
             self::TEACHER => 'Teacher',
             self::STUDENT => 'Student',
             default => '',

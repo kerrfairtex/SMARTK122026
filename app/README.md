@@ -8,7 +8,7 @@ over when their pages are ready; RosarioSIS is removed at the end.
 |---|---|
 | Students | Home, Grades & Report Card, Attendance, Class Schedule, Calendar & Announcements |
 | Teachers | Home, My Classes, Take Attendance, Enter Grades, Student List, Enrollment, My Section, DepEd Forms, Announcements |
-| Registrar / Admin | Home, Enrollment, Students, Sections & Schedules, School Year & Quarters, Users & Passwords, DepEd Forms, Announcements |
+| Administrator | Home, Enrollment, Students, Sections & Schedules, School Year & Quarters, Users & Passwords, DepEd Forms, Announcements |
 
 There is no parent role: the app is for enrollment staff and students. Parents and guardians apply on the public site; their contact details stay on the application and get the SMS updates. An old parent account that signs in is told it is not active.
 

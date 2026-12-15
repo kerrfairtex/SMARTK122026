@@ -170,6 +170,8 @@ if ($page === 'password') {
     $content = View::render('not-found');
 } elseif ($item['page'] === 'home') {
     $overview = null;
+    // Shown in place of the enrollment summary when it can't load.
+    $summaryFailed = false;
 
     if ($user['role'] === Roles::ADMIN) {
         try {
@@ -177,6 +179,7 @@ if ($page === 'password') {
         } catch (Throwable $exception) {
             // The menu below still works without the overview.
             error_log('[SmartCampus app] admin overview failed: ' . $exception->getMessage());
+            $summaryFailed = true;
         }
     }
 
@@ -190,6 +193,7 @@ if ($page === 'password') {
             $attention = AdminOverview::attention(Db::pgConnectFromEnv(getenv()), date('Y-m-d'), false);
         } catch (Throwable $exception) {
             error_log('[SmartCampus app] teacher attention list failed: ' . $exception->getMessage());
+            $summaryFailed = true;
         }
     }
 
@@ -236,6 +240,7 @@ if ($page === 'password') {
         'enrolled' => $enrolled,
         'slip' => $slip,
         'attention' => $attention,
+        'summaryFailed' => $summaryFailed,
         'csrf' => Csrf::token($_SESSION),
     ]);
 } elseif (!$item['ready']) {

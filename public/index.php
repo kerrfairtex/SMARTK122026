@@ -735,7 +735,7 @@ a:hover { text-decoration-thickness: 2px; }
 
                 <div class="guides">
                     <details class="guide">
-                        <summary>Applying online: the form step by step</summary>
+                        <summary>How to apply online</summary>
                         <div class="guide__body">
                             <p><strong>Before you start.</strong> Keep the learner's PSA birth certificate and latest report card (SF9) nearby: the LRN and the last school's ID are printed on the report card. You also need the parent or guardian's mobile number. The form takes about 10 minutes.</p>
                             <ol class="guide__steps">
@@ -751,7 +751,7 @@ a:hover { text-decoration-thickness: 2px; }
                         </div>
                     </details>
                     <details class="guide">
-                        <summary>Applying at the school office or registrar</summary>
+                        <summary>How to apply at the school</summary>
                         <div class="guide__body">
                             <p>For families without internet, or for late enrollment after the online form has closed.</p>
                             <ol class="guide__steps">

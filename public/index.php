@@ -449,6 +449,9 @@ main li { text-wrap: pretty; hyphens: auto; }
 .news-item__title { font-size: 1.125rem; margin: var(--space-1) 0; }
 .news-item__body { margin: 0; }
 .news-item--advisory { padding-left: var(--space-3); border-left: 4px solid var(--warning); }
+.news-item--pinned .news-item__body { margin-top: var(--space-2); }
+.news-item__list { margin: var(--space-1) 0 0; padding-left: 1.25rem; }
+.news-item__list li + li { margin-top: 2px; }
 
 .event-list { list-style: none; margin: 0; padding: 0; }
 .event-item { display: flex; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--line); }
@@ -871,6 +874,32 @@ main li { text-wrap: pretty; hyphens: auto; }
                 <div class="news-layout">
                     <div>
                         <h3 class="news-heading">Latest news</h3>
+                        <article class="news-item news-item--advisory news-item--pinned">
+                            <div class="news-item__meta">Advisory · Enrollment</div>
+                            <h4 class="news-item__title">What to prepare for enrollment day</h4>
+                            <p class="news-item__body"><strong>Before you go</strong></p>
+                            <ul class="news-item__list">
+                                <li>The filled-in <a href="/public/forms/enrollment-form.pdf" download="Batu-Batu NHS enrollment form.pdf">enrollment form</a>, or your reference number if you applied online</li>
+                                <li>The learner's PSA birth certificate (original and a photocopy)</li>
+                                <li>The latest report card (SF9) and, for transferees, the school's records</li>
+                                <li>Two 1x1 ID photos of the learner</li>
+                                <li>A valid ID of the parent or guardian</li>
+                                <li>A long brown envelope to keep the papers together</li>
+                            </ul>
+                            <p class="news-item__body"><strong>Bring on the day</strong></p>
+                            <ul class="news-item__list">
+                                <li>A black or blue ballpen</li>
+                                <li>Drinking water and a snack: lines can be long</li>
+                                <li>An umbrella or hat for sun and rain</li>
+                                <li>A face mask, if you are unwell</li>
+                            </ul>
+                            <p class="news-item__body"><strong>After enrolling</strong></p>
+                            <ul class="news-item__list">
+                                <li>Keep your reference number and any papers the school gives you</li>
+                                <li>Bring any missing documents by the date the school tells you</li>
+                                <li>Watch this page for the first day of classes</li>
+                            </ul>
+                        </article>
                         <div id="newsList" class="news-list" aria-live="polite"><p class="news-empty">Loading announcements&hellip;</p></div>
                     </div>
                     <div>

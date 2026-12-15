@@ -63,28 +63,6 @@
             }
         });
     });
-
-    // ---------- Active nav link via IntersectionObserver ----------
-    var navLinks = document.querySelectorAll('.top-nav__link');
-    var map = {};
-    navLinks.forEach(function (a) {
-        var id = a.getAttribute('href').slice(1);
-        var t = document.getElementById(id);
-        if (t) map[id] = a;
-    });
-    if (Object.keys(map).length && 'IntersectionObserver' in window) {
-        var navIo = new IntersectionObserver(function (entries) {
-            entries.forEach(function (e) {
-                var a = map[e.target.id];
-                if (!a) return;
-                if (e.isIntersecting) {
-                    navLinks.forEach(function (l) { l.classList.remove('is-active'); });
-                    a.classList.add('is-active');
-                }
-            });
-        }, { rootMargin: '-40% 0px -55% 0px' });
-        Object.keys(map).forEach(function (id) { navIo.observe(document.getElementById(id)); });
-    }
 })();
 
 // --- PWA service worker (offline copy of the homepage) ---

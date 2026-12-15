@@ -231,66 +231,6 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .top-nav__brand img { width: 36px; height: 36px; border-radius: 50%; }
 
-.top-nav__toggle-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    opacity: 0;
-}
-
-.top-nav__toggle-label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid rgba(237, 230, 214, 0.5);
-    border-radius: var(--radius-2);
-    cursor: pointer;
-}
-.top-nav__toggle-label svg { width: 24px; height: 24px; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.top-nav__toggle-label .icon-close,
-.top-nav__toggle-input:checked + .top-nav__toggle-label .icon-open { display: none; }
-.top-nav__toggle-input:checked + .top-nav__toggle-label .icon-close { display: block; }
-.top-nav__toggle-input:focus-visible + .top-nav__toggle-label { outline: 3px solid var(--gold); outline-offset: 2px; }
-
-.top-nav__links { display: flex; align-items: center; gap: var(--space-1); }
-
-.top-nav__link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 var(--space-2);
-    color: inherit;
-    text-decoration: none;
-    white-space: nowrap;
-    border-bottom: 2px solid transparent;
-}
-.top-nav__link:hover,
-.top-nav__link.is-active { border-bottom-color: var(--sand); }
-.top-nav__link--signin {
-    margin-left: var(--space-2);
-    padding: 0 var(--space-3);
-    border: 2px solid var(--sand);
-    border-radius: var(--radius-2);
-}
-.top-nav__link--signin:hover { background: rgba(255, 255, 255, 0.12); }
-
-/* The menu stays behind the hamburger button at every width. */
-.top-nav .top-nav__links {
-    display: none;
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
-    padding-bottom: var(--space-2);
-}
-.top-nav__toggle-input:checked ~ .top-nav__links { display: flex; }
-.top-nav .top-nav__link { border-bottom: 1px solid rgba(237, 230, 214, 0.15); }
-.top-nav .top-nav__link--signin { justify-content: center; margin: var(--space-2) 0 0; }
 
 /* Hero: light, like a service start page; the title and one clear action. */
 
@@ -595,27 +535,12 @@ main li { text-wrap: pretty; hyphens: auto; }
 <body>
     <a href="#main" class="skip-link">Skip to main content</a>
 
-    <nav class="top-nav on-dark" aria-label="Primary">
+    <header class="top-nav on-dark">
         <a href="<?= $home ?>#home" class="top-nav__brand">
             <img src="/assets/images/seal-64.webp" width="36" height="36" alt="">
             Batu-Batu NHS
         </a>
-
-        <input type="checkbox" id="navToggle" class="top-nav__toggle-input">
-        <label for="navToggle" class="top-nav__toggle-label" aria-expanded="false">
-            <span class="visually-hidden">Menu</span>
-            <svg class="icon-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-            <svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-        </label>
-
-        <div class="top-nav__links">
-            <a class="top-nav__link" href="/enroll"<?= $formPage ? ' aria-current="page"' : '' ?>>Enroll</a>
-            <a class="top-nav__link" href="<?= $home ?>#how">How it works</a>
-            <a class="top-nav__link" href="/enroll_status.php">Check status</a>
-            <a class="top-nav__link" href="#contact">Contact</a>
-            <a class="top-nav__link top-nav__link--signin" href="/app/">Sign in</a>
-        </div>
-    </nav>
+    </header>
 
     <main id="main">
         <?php if (!$formPage) : ?>
@@ -980,7 +905,7 @@ main li { text-wrap: pretty; hyphens: auto; }
             <p class="footer-name">Batu-Batu National High School</p>
             <p>Batu-Batu, Poblacion, Panglima Sugala, <span class="nowrap">Tawi-Tawi</span><span class="footer-wide">, BARMM, Philippines</span></p>
             <p><a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a> <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="tel:+63629924151">(062) 992-4151</a><span class="footer-wide"> (DepEd Tawi-Tawi Division Office)</span></p>
-            <p class="footer-legal">&copy; 2026 <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/citizens_charter.php">Citizen&rsquo;s Charter</a> <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/privacy.php">Privacy</a></p>
+            <p class="footer-legal">&copy; 2026 <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/citizens_charter.php">Citizen&rsquo;s Charter</a> <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/privacy.php">Privacy</a> <span class="footer-dot" aria-hidden="true">&middot;</span> <a href="/app/"><em>Sign in</em></a></p>
         </div>
     </footer>
 
@@ -988,18 +913,5 @@ main li { text-wrap: pretty; hyphens: auto; }
     <script src="<?= $asset('/js/stepper.js') ?>" defer></script>
     <script src="<?= $asset('/js/enhancements.js') ?>" defer></script>
     <script src="<?= $asset('/js/news.js') ?>" defer></script>
-<script>
-(function(){
-  var btn = document.querySelector('.top-nav__toggle-label');
-  var cb = document.getElementById('navToggle');
-  if (btn && cb) {
-    btn.addEventListener('click', function(e){
-      e.preventDefault();
-      cb.checked = !cb.checked;
-      btn.setAttribute('aria-expanded', cb.checked ? 'true' : 'false');
-    });
-  }
-})();
-</script>
 </body>
 </html>

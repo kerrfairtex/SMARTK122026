@@ -1,11 +1,14 @@
 <?php
 /**
  * @var string $error
+ * @var string $notice Why the user was signed out, if they were.
  * @var string $username
  * @var string $csrf
  */
 use SmartCampus\App\Csrf;
 use SmartCampus\App\View;
+
+$notice ??= '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -20,6 +23,8 @@ use SmartCampus\App\View;
 
     <?php if ($error !== '') : ?>
         <p class="alert" role="alert"><?= View::e($error) ?></p>
+    <?php elseif ($notice !== '') : ?>
+        <p class="notice" role="status"><?= View::e($notice) ?></p>
     <?php endif; ?>
 
     <form method="post" action="./?page=login" class="stack">

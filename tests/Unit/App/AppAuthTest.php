@@ -153,6 +153,16 @@ final class AppAuthTest extends TestCase
         $this->assertFalse(Auth::passwordMatches($hash, ''));
     }
 
+    public function testUnknownUsernameIsCheckedAgainstARealLookingHash(): void
+    {
+        // Same hash type and cost as real accounts, so an unknown name
+        // takes as long as a wrong password.
+        $this->assertMatchesRegularExpression('/^\$6\$[^$]+\$[.\/0-9A-Za-z]{86}$/', Auth::DUMMY_HASH);
+        $this->assertSame(password_get_info(self::rosarioHash('x'))['algo'], password_get_info(Auth::DUMMY_HASH)['algo']);
+        $this->assertFalse(Auth::passwordMatches(Auth::DUMMY_HASH, 'password'));
+        $this->assertFalse(Auth::passwordMatches(Auth::DUMMY_HASH, ''));
+    }
+
     public function testLearnerEnrolledAheadIsToldWhenTheyCanSignIn(): void
     {
         $this->store->upcoming['NEWBIE'] = [

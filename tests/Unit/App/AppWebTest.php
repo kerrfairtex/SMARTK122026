@@ -76,6 +76,31 @@ final class AppWebTest extends TestCase
         $this->assertStringNotContainsString('You\'re enrolled', $html);
     }
 
+    public function testIdleUserIsSignedOutWithANote(): void
+    {
+        $now = 1_000_000;
+        $active = ['user' => ['id' => 1], 'last_seen' => $now - Session::IDLE_SECONDS, 'csrf' => 't'];
+        $this->assertFalse(Session::expireIdle($active, $now), 'exactly at the limit: still signed in');
+        $this->assertSame(['id' => 1], $active['user']);
+        $this->assertSame($now, $active['last_seen']);
+
+        $idle = ['user' => ['id' => 1], 'last_seen' => $now - Session::IDLE_SECONDS - 1, 'csrf' => 't'];
+        $this->assertTrue(Session::expireIdle($idle, $now));
+        $this->assertSame(['signed_out_idle' => true, 'last_seen' => $now], $idle, 'user and token gone');
+
+        $visitor = ['last_seen' => $now - 99999];
+        $this->assertFalse(Session::expireIdle($visitor, $now), 'nobody signed in: nothing to sign out');
+    }
+
+    public function testLoginPageShowsWhyTheUserWasSignedOut(): void
+    {
+        $html = View::render('login', ['error' => '', 'notice' => 'You were signed out after 2 hours without activity. Please sign in again.', 'username' => '', 'csrf' => 'x']);
+        $this->assertStringContainsString('class="notice" role="status">You were signed out after 2 hours', $html);
+
+        $html = View::render('login', ['error' => 'Wrong.', 'notice' => 'You were signed out.', 'username' => '', 'csrf' => 'x']);
+        $this->assertStringNotContainsString('signed out', $html, 'an error takes its place');
+    }
+
     public function testClientIpUsesFirstValidForwardedAddress(): void
     {
         $this->assertSame('203.0.113.5', Http::clientIp(['HTTP_X_FORWARDED_FOR' => '203.0.113.5, 10.0.0.1', 'REMOTE_ADDR' => '10.0.0.1']));

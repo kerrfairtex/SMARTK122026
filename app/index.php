@@ -43,6 +43,9 @@ if ($page === 'login') {
 
     $error = '';
     $username = '';
+    // Set by Session::expireIdle(); shown once.
+    $notice = !empty($_SESSION['signed_out_idle']) ? 'You were signed out after 2 hours without activity. Please sign in again.' : '';
+    unset($_SESSION['signed_out_idle']);
 
     if ($isPost) {
         $username = trim(is_string($_POST['username'] ?? null) ? $_POST['username'] : '');
@@ -85,6 +88,7 @@ if ($page === 'login') {
 
     echo View::render('login', [
         'error' => $error,
+        'notice' => $error === '' ? $notice : '',
         'username' => $username,
         'csrf' => Csrf::token($_SESSION),
     ]);

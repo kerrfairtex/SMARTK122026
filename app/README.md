@@ -236,8 +236,8 @@ There is no parent role: the app is for enrollment staff and students. Parents a
   reference. A rejection shows its reason. The JSON API
   (POST enroll_api.php?action=status) uses the same check.
 
-- Sharing and page weight (done): shared links show a 1200x630 photo of the
-  school (public/assets/images/og-school-1200x630.jpg, ~100 KB), on the
+- Sharing and page weight (done): shared links show a 1200x630 image of the
+  school seal (public/assets/images/og-seal-1200x630.jpg, ~65 KB), on the
   homepage and the status page. apple-touch-icon.png was an 845px JPEG
   (531 KB) named .png; it is now a real 180px PNG (21 KB) of the seal on
   the site's background. The status page loads the same two font families

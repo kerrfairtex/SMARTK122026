@@ -78,7 +78,6 @@ $earlyWho = 'It is for learners entering Grade 7 or Grade 11 and for transferees
     <meta name="twitter:image" content="https://smartcampk12.onrender.com/assets/images/og-seal-1200x630.jpg">
     <meta name="twitter:title" content="Batu-Batu National High School — SmartCampus K-12">
     <meta name="twitter:description" content="Batu-Batu National High School, a public K-12 school in Panglima Sugala, Tawi-Tawi, BARMM.">
-    <link rel="preload" as="image" href="assets/images/school-staff-1200.webp" imagesrcset="assets/images/school-staff-640.webp 640w, assets/images/school-staff-1200.webp 1200w" imagesizes="(min-width: 864px) 31rem, 100vw" fetchpriority="high">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap">
@@ -112,8 +111,6 @@ html {
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 4.5rem;
 }
-
-html.a11y-large { font-size: 112.5%; }
 
 @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
@@ -151,7 +148,6 @@ a:hover { text-decoration-thickness: 2px; }
 .on-dark :focus-visible { outline-color: var(--gold); box-shadow: none; }
 
 .container { width: min(100% - 2rem, 68rem); margin-inline: auto; }
-.prose { max-width: var(--measure); }
 .soft { color: var(--text-soft); }
 .small { font-size: 0.875rem; }
 
@@ -302,7 +298,6 @@ a:hover { text-decoration-thickness: 2px; }
     margin-bottom: var(--space-3);
 }
 
-.hero__sub { font-size: 1.125rem; max-width: 34rem; color: var(--ink-2); }
 
 .notice {
     margin: var(--space-4) 0;
@@ -511,21 +506,6 @@ a:hover { text-decoration-thickness: 2px; }
 .event-item__title { font-weight: 600; margin: 0; }
 .event-item__body { margin: 0; color: var(--text-soft); font-size: 0.9375rem; }
 
-/* About */
-
-.facts {
-    display: grid;
-    grid-template-columns: minmax(8rem, max-content) 1fr;
-    gap: var(--space-2) var(--space-4);
-    max-width: var(--measure);
-    margin: 0;
-}
-.facts dt { color: var(--text-soft); }
-.facts dd { margin: 0; }
-@media (max-width: 480px) {
-    .facts { grid-template-columns: 1fr; gap: 0; }
-    .facts dd { margin-bottom: var(--space-2); }
-}
 
 /* How enrollment works */
 
@@ -583,10 +563,6 @@ a:hover { text-decoration-thickness: 2px; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; }
 .site-footer li { margin-bottom: var(--space-1); }
 .footer-grid { display: grid; gap: var(--space-4); }
-@media (min-width: 864px) { .footer-grid { grid-template-columns: 1.4fr 1fr 1fr; } }
-.footer-a11y { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.footer-a11y .btn { min-height: 40px; font-size: 0.875rem; padding: 0 var(--space-3); border-width: 1px; }
-.footer-a11y .btn[aria-pressed="true"] { background: var(--sand); color: var(--ink); }
 .footer-base {
     margin-top: var(--space-4);
     padding-top: var(--space-3);
@@ -596,7 +572,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 @media print {
-    .top-nav, .site-footer .footer-a11y { display: none; }
+    .top-nav { display: none; }
     .hero { background: none; color: var(--ink); border: 0; }
 }
 
@@ -630,7 +606,6 @@ a:hover { text-decoration-thickness: 2px; }
             <div class="container hero__grid">
                 <div>
                     <h1 class="hero__title">Batu-Batu National High School</h1>
-                    <p class="hero__sub">A public high school for Grades 7 to 12 in Batu-Batu, Panglima Sugala, Tawi-Tawi. A national high school since 1982.</p>
                     <div class="notice">
                         <?php if ($window === null) : ?>
                             <p><strong>Enroll online</strong> or at the school. Contact the school for this year's enrollment dates.</p>
@@ -975,24 +950,6 @@ a:hover { text-decoration-thickness: 2px; }
             </div>
         </section>
 
-        <section id="about" class="section">
-            <div class="container">
-                <h2>About the school</h2>
-                <div class="prose">
-                    <p>A public high school under DepEd for the coastal and farming communities of Panglima Sugala, so learners can finish Junior High School (Grades 7&ndash;10) and Senior High School (Grades 11&ndash;12) close to home.</p>
-                </div>
-
-                <dl class="facts">
-                    <dt>DepEd School ID</dt><dd>305053</dd>
-                    <dt>Grades</dt><dd>7 to 12 (Junior and Senior High School)</dd>
-                    <dt>Division</dt><dd>DepEd Tawi-Tawi Schools Division</dd>
-                    <dt>Address</dt><dd>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM</dd>
-                    <dt>National high school since</dt><dd>14 November 1982 (Batas Pambansa Blg. 290)</dd>
-                </dl>
-
-            </div>
-        </section>
-
         <section id="contact" class="section">
             <div class="container">
                 <h2>Contact</h2>
@@ -1025,25 +982,8 @@ a:hover { text-decoration-thickness: 2px; }
                         <li><a href="/privacy.php">Privacy and accessibility</a></li>
                     </ul>
                 </div>
-                <div>
-                    <h2>SmartCampus project team</h2>
-                    <ul>
-                        <li>Al-Khalid I. Kadil</li>
-                        <li>Fatima Jahara Mendoza</li>
-                        <li>James Kenneth Cagang</li>
-                        <li>Avon Madali</li>
-                        <li>Safry Manalo</li>
-                    </ul>
-                </div>
-                <div>
-                    <h2>Reading help</h2>
-                    <div class="footer-a11y">
-                        <button class="btn btn--ghost" id="a11yHc" type="button" aria-pressed="false">High contrast</button>
-                        <button class="btn btn--ghost" id="a11yLarge" type="button" aria-pressed="false">Larger text</button>
-                    </div>
-                </div>
             </div>
-            <p class="footer-base">&copy; 2026 Batu-Batu National High School. Sources: DepEd, Supreme Court E-Library (B.P. Blg. 290).</p>
+            <p class="footer-base">&copy; 2026 Batu-Batu National High School.</p>
         </div>
     </footer>
 

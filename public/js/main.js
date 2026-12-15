@@ -1,6 +1,6 @@
 /* =====================================================================
  * SmartCampus K-12 — main.js
- * Tier detection · nav · a11y toggles · connection badge
+ * Tier detection · nav · connection badge
  * PR-2 search and PR-3 floating button are loaded as separate modules.
  * ===================================================================== */
 (function () {
@@ -28,48 +28,10 @@
     }
     applyTier(detectTier());
 
-    // ---------- Accessibility toggles ----------
-    var A11Y_KEYS = { hc: 'a11y_hc', dys: 'a11y_dys', large: 'a11y_large' };
-    function readA11y() {
-        try {
-            return {
-                hc: localStorage.getItem(A11Y_KEYS.hc) === '1',
-                dys: localStorage.getItem(A11Y_KEYS.dys) === '1',
-                large: localStorage.getItem(A11Y_KEYS.large) === '1'
-            };
-        } catch (e) { return { hc: false, dys: false, large: false }; }
-    }
-    function writeA11y(s) {
-        try {
-            localStorage.setItem(A11Y_KEYS.hc, s.hc ? '1' : '0');
-            localStorage.setItem(A11Y_KEYS.dys, s.dys ? '1' : '0');
-            localStorage.setItem(A11Y_KEYS.large, s.large ? '1' : '0');
-        } catch (e) {}
-    }
-    function applyA11y(s) {
-        root.classList.toggle('a11y-hc', s.hc);
-        // The dyslexia font option was removed; clear it for anyone who had it on.
-        root.classList.remove('a11y-dyslexic');
-        root.classList.toggle('a11y-large', s.large);
-        // Per spec Part 2: a11y toggles gate the animated tier (reduce-motion friendly)
-        if (s.hc) applyTier('css-only');
-        var btnHc = document.getElementById('a11yHc');
-        var btnLarge = document.getElementById('a11yLarge');
-        if (btnHc) btnHc.setAttribute('aria-pressed', s.hc ? 'true' : 'false');
-        if (btnLarge) btnLarge.setAttribute('aria-pressed', s.large ? 'true' : 'false');
-    }
-    function toggleA11y(key) {
-        var s = readA11y();
-        s[key] = !s[key];
-        writeA11y(s);
-        applyA11y(s);
-    }
-    ['a11yHc', 'a11yLarge'].forEach(function (id, i) {
-        var k = ['hc', 'large'][i];
-        var b = document.getElementById(id);
-        if (b) b.addEventListener('click', function () { toggleA11y(k); });
-    });
-    applyA11y(readA11y());
+    // The reading-help toggles were removed: clear what earlier visits saved.
+    try {
+        ['a11y_hc', 'a11y_dys', 'a11y_large'].forEach(function (key) { localStorage.removeItem(key); });
+    } catch (e) {}
 
     // ---------- Connection badge ----------
     var connBadge = document.getElementById('connBadge');

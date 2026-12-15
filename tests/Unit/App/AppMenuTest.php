@@ -29,7 +29,7 @@ final class AppMenuTest extends TestCase
     public function testAdminMenu(): void
     {
         $this->assertSame(
-            ['Home', 'Enrollment', 'Students', 'Sections & Schedules', 'School Year & Quarters', 'Users & Passwords', 'DepEd Forms', 'Announcements'],
+            ['Home', 'Enrollment', 'Students', 'Sections & Schedules', 'School Year & Quarters', 'Users & Passwords', 'DepEd Forms', 'Announcements', 'Settings'],
             array_column(Menu::forRole(Roles::ADMIN), 'label')
         );
     }

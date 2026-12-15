@@ -188,7 +188,6 @@ a:hover { text-decoration-thickness: 2px; }
 .on-dark .btn--ghost:hover,
 .on-dark .btn--secondary:hover { background: rgba(255, 255, 255, 0.12); }
 .btn--loading { opacity: 0.7; cursor: progress; }
-.btn-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* Header */
 
@@ -618,14 +617,6 @@ a:hover { text-decoration-thickness: 2px; }
                         <?php else : ?>
                             <p><strong>Online enrollment for <?= $yearLabel ?> closed</strong> on <?= $longDate($window['closes']) ?>. For late enrollment or transfers, contact the school.</p>
                         <?php endif; ?>
-                    </div>
-                    <div class="btn-row">
-                        <?php if ($formOpen) : ?>
-                            <a href="#enroll-form" class="btn btn--primary">Enroll online</a>
-                        <?php else : ?>
-                            <a href="#contact" class="btn btn--primary">Contact the school</a>
-                        <?php endif; ?>
-                        <a href="/enroll_status.php" class="btn btn--ghost">Check application status</a>
                     </div>
                 </div>
             </div>

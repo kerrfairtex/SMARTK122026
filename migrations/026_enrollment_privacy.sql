@@ -12,16 +12,33 @@
 --
 -- Clearing sets the personal columns to NULL, so they must allow it. The live
 -- table predates migration 004 and its constraints are not known: DROP NOT
--- NULL is a no-op where the column already allows NULL. parent_address and
--- prev_school_address may be missing live (see 004), so they are added first.
+-- NULL is a no-op where the column already allows NULL. Every column cleared
+-- is added first if missing: the live table had no "notes", which made this
+-- whole file fail (and roll back) on every deploy until 2026-12-16.
 --
 -- Only touches schema kerrfairtex. Additive, safe to re-run.
 
 ALTER TABLE kerrfairtex.enrollment_applications
     ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS purged_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS learner_name TEXT,
+    ADD COLUMN IF NOT EXISTS first_name TEXT,
+    ADD COLUMN IF NOT EXISTS middle_name TEXT,
+    ADD COLUMN IF NOT EXISTS last_name TEXT,
+    ADD COLUMN IF NOT EXISTS name_suffix TEXT,
+    ADD COLUMN IF NOT EXISTS birth_date DATE,
+    ADD COLUMN IF NOT EXISTS birthplace TEXT,
+    ADD COLUMN IF NOT EXISTS address TEXT,
+    ADD COLUMN IF NOT EXISTS parent_name TEXT,
+    ADD COLUMN IF NOT EXISTS parent_relationship TEXT,
+    ADD COLUMN IF NOT EXISTS parent_contact TEXT,
     ADD COLUMN IF NOT EXISTS parent_address TEXT,
-    ADD COLUMN IF NOT EXISTS prev_school_address TEXT;
+    ADD COLUMN IF NOT EXISTS parent_email TEXT,
+    ADD COLUMN IF NOT EXISTS prev_school TEXT,
+    ADD COLUMN IF NOT EXISTS prev_school_address TEXT,
+    ADD COLUMN IF NOT EXISTS learner_ref_no TEXT,
+    ADD COLUMN IF NOT EXISTS notes TEXT,
+    ADD COLUMN IF NOT EXISTS decision_note TEXT;
 
 ALTER TABLE kerrfairtex.enrollment_applications
     ALTER COLUMN learner_name DROP NOT NULL,

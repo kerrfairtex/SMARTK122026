@@ -162,15 +162,13 @@
         box.appendChild(title);
         box.appendChild(el('p', 'submission-success__label', 'Your reference number'));
         box.appendChild(el('p', 'submission-success__ref', j.ref));
-        box.appendChild(el('p', 'submission-success__help', j.sms_sent
-            ? 'We also sent it by text message to the parent or guardian. Write it down or take a screenshot: you need it to check the status.'
-            : 'Write it down or take a screenshot of this page: you need it to check the status.'));
+        box.appendChild(el('p', 'submission-success__help', 'Write it down or take a screenshot of this page: you need it to check the status.'));
         box.appendChild(el('h4', 'submission-success__next', 'What happens next'));
         var steps = el('ol', 'submission-success__steps');
-        steps.appendChild(el('li', '', 'The school checks the application. We send a text message when it is approved, or if it is not approved and why.'));
+        steps.appendChild(el('li', '', 'The school checks the application. Check the status page with your reference number to see if it is approved, or why it is not.'));
         var by = day(j.documents_by);
         steps.appendChild(el('li', '', 'Bring the PSA birth certificate and the latest report card (SF9) to the school' + (by ? ' by ' + by : '') + '. Transferees also bring transfer credentials.'));
-        steps.appendChild(el('li', '', 'When the learner is enrolled, we text you the section' + (j.school_year ? ' for SY ' + j.school_year.replace('-', '\u2013') : '') + '.'));
+        steps.appendChild(el('li', '', 'When the learner is enrolled' + (j.school_year ? ' for SY ' + j.school_year.replace('-', '\u2013') : '') + ', the status page shows it.'));
         box.appendChild(steps);
         var link = el('a', 'btn btn--primary submission-success__link', 'Check application status');
         link.href = 'enroll_status.php?ref=' + encodeURIComponent(j.ref);

@@ -207,7 +207,7 @@ if ($statusResult) {
   <main class="wrap" id="main">
     <a class="back" href="/#admissions">&larr; Back to enrollment</a>
     <h1>Check your application</h1>
-    <p class="lead">Enter the reference number from the confirmation page or text message.</p>
+    <p class="lead">Enter the reference number shown on the confirmation page after you applied.</p>
 
     <div class="card">
       <form method="post" action="/enroll_status.php" class="status-form">
@@ -215,7 +215,7 @@ if ($statusResult) {
         <div class="form-field">
           <label for="ref">Reference number</label>
           <input type="text" id="ref" name="ref" value="<?= htmlspecialchars($ref) ?>" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="ref-hint" required>
-          <p class="hint" id="ref-hint">From the confirmation page or text message, for example BATU-2026-123456.</p>
+          <p class="hint" id="ref-hint">From the confirmation page, for example BATU-2026-123456.</p>
         </div>
         <div class="form-field">
           <label for="phone_last4">Last 4 digits of the guardian's mobile number</label>

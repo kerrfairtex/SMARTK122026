@@ -51,28 +51,11 @@
         window.addEventListener('offline', updateConn);
     }
 
-    // ---------- Enrollment form: hidden until a link asks for it ----------
-    var FORM_IDS = ['admissions', 'enroll-form'];
-    function showForm(id) {
-        if (FORM_IDS.indexOf(id) === -1 || !root.classList.contains('form-hidden')) return;
-        root.classList.remove('form-hidden');
-        // Move keyboard and screen-reader focus to the form's heading.
-        var heading = document.querySelector('#admissions h2');
-        if (heading) heading.focus({ preventScroll: true });
-    }
-    window.addEventListener('hashchange', function () {
-        var id = location.hash.slice(1);
-        showForm(id);
-        var t = document.getElementById(id);
-        if (t && FORM_IDS.indexOf(id) !== -1) t.scrollIntoView({ block: 'start' });
-    });
-
     // ---------- Smooth scroll for nav links ----------
     document.querySelectorAll('a[href^="#"]').forEach(function (a) {
         a.addEventListener('click', function (e) {
             var id = a.getAttribute('href').slice(1);
             var t = document.getElementById(id);
-            showForm(id);
             if (t) {
                 e.preventDefault();
                 t.scrollIntoView({ behavior: 'smooth', block: 'start' });

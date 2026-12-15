@@ -176,7 +176,8 @@ if ($statusResult) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
   <style>
-    /* Status check: the form and the answer in white cards on the light page. */
+    /* Status check: a plain form on the page; the answer in a white card. */
+    .status-check { margin-bottom: var(--space-4); }
     .form-field { margin-bottom: var(--space-4); }
     label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
     input[type="text"], select { width: 100%; min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-2); background: var(--surface); color: var(--ink); font: 1rem var(--font-body); }
@@ -205,22 +206,22 @@ if ($statusResult) {
     </div>
   </header>
   <main class="wrap" id="main">
-    <a class="back" href="/enroll">&larr; Back to enrollment</a>
+    <a class="back" href="/">&larr; Home</a>
     <h1>Check your application</h1>
-    <p class="lead">Enter the reference number shown on the confirmation page after you applied.</p>
+    <p class="lead">Use the reference number from your confirmation page.</p>
 
-    <div class="card">
+    <div class="status-check">
       <form method="post" action="/enroll_status.php" class="status-form">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
         <div class="form-field">
           <label for="ref">Reference number</label>
           <input type="text" id="ref" name="ref" value="<?= htmlspecialchars($ref) ?>" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="ref-hint" required>
-          <p class="hint" id="ref-hint">From the confirmation page, for example 2627-0012-150310-14.</p>
+          <p class="hint" id="ref-hint">For example, 2627-0012-150310-14</p>
         </div>
         <div class="form-field">
           <label for="phone_last4">Last 4 digits of the guardian's mobile number</label>
           <input type="text" id="phone_last4" name="phone_last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="input-short" aria-describedby="phone-hint" required>
-          <p class="hint" id="phone-hint">The number given on the application. For 0917 123 4567, enter 4567.</p>
+          <p class="hint" id="phone-hint">For 0917 123 4567, enter 4567</p>
         </div>
         <button type="submit" class="btn btn--primary">Check status</button>
       </form>

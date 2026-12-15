@@ -517,8 +517,8 @@ a:hover { text-decoration-thickness: 2px; }
 .event-item__body { margin: 0; color: var(--text-soft); font-size: 0.9375rem; }
 
 
-/* Step-by-step guides under How enrollment works */
-.guides { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: 48rem; }
+/* Step-by-step guides (How it works) */
+.guides { display: grid; gap: var(--space-2); max-width: 48rem; }
 .guide { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-2); }
 .guide summary {
     display: flex;
@@ -542,91 +542,11 @@ a:hover { text-decoration-thickness: 2px; }
 .guide__steps { margin: 0 0 var(--space-3); padding-left: 1.5rem; color: var(--ink-2); }
 .guide__steps li { margin-bottom: var(--space-2); padding-left: var(--space-1); }
 .guide__steps strong { color: var(--ink); }
+.guide__body .guide__action { margin-top: var(--space-4); }
 
 /* The enrollment form page (/enroll) */
 .form-page__title { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem); margin: var(--space-3) 0; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; }
-
-/* How enrollment works */
-
-.steps-intro { max-width: var(--measure); margin: 0 0 var(--space-4); color: var(--ink-2); }
-
-/* A numbered timeline: down the page on phones, across it on wide screens. */
-.steps {
-    list-style: none;
-    counter-reset: step;
-    display: grid;
-    margin: 0;
-    padding: 0;
-}
-.steps li {
-    counter-increment: step;
-    position: relative;
-    padding: 0 0 var(--space-4) 3.5rem;
-}
-.steps li:last-child { padding-bottom: 0; }
-.steps li::before {
-    content: counter(step);
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
-    background: var(--teal);
-    color: var(--surface);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-/* The line joining one step to the next. */
-.steps li::after {
-    content: "";
-    position: absolute;
-    top: 2.5rem;
-    bottom: 0;
-    left: calc(1.25rem - 1px);
-    width: 2px;
-    background: var(--line);
-}
-.steps li:last-child::after { display: none; }
-.steps h3 {
-    font-family: var(--font-body);
-    font-size: 1.0625rem;
-    font-weight: 600;
-    line-height: 1.3;
-    margin: 0.55rem 0 var(--space-1);
-}
-.steps p { margin: 0; color: var(--ink-2); }
-.steps .steps__detail {
-    margin-top: var(--space-2);
-    font-size: 0.875rem;
-    color: var(--muted);
-}
-
-@media (min-width: 864px) {
-    .steps { grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
-    .steps li { padding: 3.5rem 0 0; }
-    .steps li::after {
-        top: calc(1.25rem - 1px);
-        bottom: auto;
-        left: 3.25rem;
-        right: calc(0.75rem - var(--space-4));
-        width: auto;
-        height: 2px;
-    }
-    .steps h3 { margin-top: 0; }
-}
-
-
-/* Contact */
-
-.contact-list { display: grid; gap: var(--space-4); max-width: 48rem; margin: 0; }
-@media (min-width: 864px) { .contact-list { grid-template-columns: 1fr 1fr; } }
-.contact-list dt { font-weight: 600; margin-bottom: var(--space-1); }
-.contact-list dd { margin: 0; }
 
 /* Footer */
 
@@ -637,10 +557,13 @@ a:hover { text-decoration-thickness: 2px; }
     font-size: 0.9375rem;
 }
 .site-footer a { color: var(--sand); }
-.site-footer h2 { font-family: var(--font-body); font-size: 1rem; margin-bottom: var(--space-2); }
-.site-footer ul { list-style: none; margin: 0; padding: 0; }
-.site-footer li { margin-bottom: var(--space-1); }
-.footer-grid { display: grid; gap: var(--space-4); }
+.site-footer h2 { font-family: var(--font-body); font-size: 1rem; margin-bottom: var(--space-1); }
+.site-footer p { margin: 0 0 var(--space-1); }
+.site-footer .container { text-align: center; }
+.footer-grid { display: grid; gap: var(--space-4); justify-items: center; }
+.footer-label { font-weight: 600; }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-4); list-style: none; margin: 0; padding: 0; }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .footer-base {
     margin-top: var(--space-4);
     padding-top: var(--space-3);
@@ -678,7 +601,7 @@ a:hover { text-decoration-thickness: 2px; }
             <a class="top-nav__link" href="/enroll"<?= $formPage ? ' aria-current="page"' : '' ?>>Enroll</a>
             <a class="top-nav__link" href="<?= $home ?>#how">How it works</a>
             <a class="top-nav__link" href="/enroll_status.php">Check status</a>
-            <a class="top-nav__link" href="<?= $home ?>#contact">Contact</a>
+            <a class="top-nav__link" href="#contact">Contact</a>
             <a class="top-nav__link top-nav__link--signin" href="/app/">Sign in</a>
         </div>
     </nav>
@@ -706,33 +629,8 @@ a:hover { text-decoration-thickness: 2px; }
             </div>
         </section>
 
-        <section id="how" class="section" aria-labelledby="how-title">
+        <section id="how" class="section">
             <div class="container">
-                <h2 id="how-title">How enrollment works</h2>
-                <p class="steps-intro">Four steps from application to enrollment. Nothing is paid online.</p>
-                <ol class="steps">
-                    <li>
-                        <h3>Submit the application</h3>
-                        <p>Fill in the <a href="/enroll">online form</a>, or apply in person at the school office.</p>
-                        <p class="steps__detail">Your reference number appears on screen right after you submit. Write it down or take a screenshot.</p>
-                    </li>
-                    <li>
-                        <h3>The school reviews it</h3>
-                        <p>Staff check the details, then approve the application or explain why not.</p>
-                        <p class="steps__detail">See the result on the status page with your reference number.</p>
-                    </li>
-                    <li>
-                        <h3>Bring the documents</h3>
-                        <p>PSA birth certificate and latest report card (SF9). Transferees also bring transfer credentials.</p>
-                        <p class="steps__detail">Choose a visit time on the <a href="/enroll_status.php">status page</a>.</p>
-                    </li>
-                    <li>
-                        <h3>Enrollment confirmed</h3>
-                        <p>The school enrolls the learner and assigns a section.</p>
-                        <p class="steps__detail">Check your status any time with the reference number.</p>
-                    </li>
-                </ol>
-
                 <div class="guides">
                     <details class="guide">
                         <summary>How to apply online</summary>
@@ -748,6 +646,7 @@ a:hover { text-decoration-thickness: 2px; }
                             </ol>
                             <p>Press <em>Next</em> to move to the following step. If an answer is missing or not in the right format, the form says what to fix before you go on.</p>
                             <p><strong>After you submit.</strong> Your reference number appears on screen, for example BATU-2026-123456. Write it down or take a screenshot. With it and the last 4 digits of the mobile number you can check the application on the <a href="/enroll_status.php">status page</a> and choose a visit time to bring the documents.</p>
+                            <p class="guide__action"><a class="btn btn--primary" href="/enroll"><?= $formOpen ? 'Start the online form' : 'See when the online form opens' ?></a></p>
                         </div>
                     </details>
                     <details class="guide">
@@ -1067,39 +966,30 @@ a:hover { text-decoration-thickness: 2px; }
             </div>
         </section>
 
-        <section id="contact" class="section">
-            <div class="container">
-                <h2>Contact</h2>
-                <dl class="contact-list">
-                    <div>
-                        <dt>Email</dt>
-                        <dd><a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></dd>
-                    </div>
-                    <div>
-                        <dt>Phone</dt>
-                        <dd>Through the DepEd Tawi-Tawi Schools Division Office: <a href="tel:+63629924151">(062) 992-4151</a></dd>
-                    </div>
-                </dl>
-                <h3>Where we are</h3>
-                <p>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM, Philippines. <a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener">Open the map</a></p>
-            </div>
-        </section>
         <?php endif; ?>
     </main>
 
-    <footer class="site-footer on-dark">
+    <footer class="site-footer on-dark" id="contact">
         <div class="container">
             <div class="footer-grid">
                 <div>
                     <h2>Batu-Batu National High School</h2>
-                    <p>Public high school, Grades 7 to 12. Panglima Sugala, Tawi-Tawi, BARMM.</p>
-                    <ul>
-                        <li><a href="/citizens_charter.php">Citizen&rsquo;s Charter</a></li>
-                        <li><a href="/privacy.php">Privacy and accessibility</a></li>
-                    </ul>
+                    <p>Public high school, Grades 7 to 12.</p>
+                    <p>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM, Philippines. <a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener">Open the map</a></p>
+                </div>
+                <div>
+                    <h2>Contact</h2>
+                    <p><span class="footer-label">Email:</span> <a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></p>
+                    <p><span class="footer-label">Phone:</span> <a href="tel:+63629924151">(062) 992-4151</a>, through the DepEd Tawi-Tawi Schools Division Office</p>
                 </div>
             </div>
-            <p class="footer-base">&copy; 2026 Batu-Batu National High School.</p>
+            <div class="footer-base">
+                <ul class="footer-links">
+                    <li><a href="/citizens_charter.php">Citizen&rsquo;s Charter</a></li>
+                    <li><a href="/privacy.php">Privacy and accessibility</a></li>
+                </ul>
+                <p>&copy; 2026 Batu-Batu National High School</p>
+            </div>
         </div>
     </footer>
 

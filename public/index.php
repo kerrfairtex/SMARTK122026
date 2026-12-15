@@ -66,16 +66,16 @@ $earlyWho = 'It is for learners entering Grade 7 or Grade 11 and for transferees
     <meta property="og:description" content="Batu-Batu National High School, a public K-12 school in Panglima Sugala, Tawi-Tawi, BARMM. Serving Batu-Batu since its conversion to a national high school in 1982.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://smartcampk12.onrender.com/">
-    <!-- Shared links (Facebook, Messenger, Viber): a wide photo of the school, 1200x630, ~100 KB. -->
-    <meta property="og:image" content="https://smartcampk12.onrender.com/assets/images/og-school-1200x630.jpg">
+    <!-- Shared links (Facebook, Messenger, Viber): the school seal, 1200x630, ~65 KB. -->
+    <meta property="og:image" content="https://smartcampk12.onrender.com/assets/images/og-seal-1200x630.jpg">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Teachers and staff in front of Batu-Batu National High School.">
+    <meta property="og:image:alt" content="The seal of Batu-Batu National High School.">
     <meta property="og:site_name" content="SmartCampus K-12">
     <meta property="og:locale" content="en_PH">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://smartcampk12.onrender.com/assets/images/og-school-1200x630.jpg">
+    <meta name="twitter:image" content="https://smartcampk12.onrender.com/assets/images/og-seal-1200x630.jpg">
     <meta name="twitter:title" content="Batu-Batu National High School — SmartCampus K-12">
     <meta name="twitter:description" content="Batu-Batu National High School, a public K-12 school in Panglima Sugala, Tawi-Tawi, BARMM.">
     <link rel="preload" as="image" href="assets/images/school-staff-1200.webp" imagesrcset="assets/images/school-staff-640.webp 640w, assets/images/school-staff-1200.webp 1200w" imagesizes="(min-width: 864px) 31rem, 100vw" fetchpriority="high">
@@ -314,13 +314,9 @@ a:hover { text-decoration-thickness: 2px; }
 .notice p { margin: 0; }
 .notice strong { color: var(--ink); }
 
-.hero__photo { margin: 0; }
-.hero__photo img { width: 100%; border-radius: var(--radius-3); }
-.hero__photo figcaption { margin-top: var(--space-2); font-size: 0.875rem; color: var(--muted); }
 
 @media (min-width: 864px) {
     .hero { padding: var(--space-5) 0; }
-    .hero__grid { grid-template-columns: 1.05fr 0.95fr; gap: var(--space-5); }
 }
 
 /* Sections */
@@ -531,42 +527,40 @@ a:hover { text-decoration-thickness: 2px; }
     .facts dd { margin-bottom: var(--space-2); }
 }
 
-.history { list-style: none; margin: 0; padding: 0; max-width: var(--measure); border-left: 2px solid var(--line); }
-.history li { position: relative; padding: 0 0 var(--space-3) var(--space-4); }
-.history li::before {
-    content: "";
-    position: absolute;
-    left: -7px;
-    top: 0.45em;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--teal);
-}
-.history__year { display: block; font-weight: 600; color: var(--teal); }
-.history p { margin: 0; }
-.history .small { color: var(--text-soft); }
+/* How enrollment works */
 
-.photos {
+.steps {
+    list-style: none;
+    counter-reset: step;
     display: grid;
     gap: var(--space-3);
-    margin-top: var(--space-4);
+    margin: 0;
+    padding: 0;
 }
-@media (min-width: 560px) { .photos { grid-template-columns: 1fr 1fr; } }
-@media (min-width: 864px) { .photos { grid-template-columns: repeat(4, 1fr); } }
-.photos figure { margin: 0; }
-.photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-2); }
-.photos figcaption { margin-top: var(--space-2); color: var(--text-soft); font-size: 0.875rem; }
-
-.split { display: grid; gap: var(--space-4); align-items: start; }
-@media (min-width: 864px) { .split { grid-template-columns: 1fr 1fr; gap: var(--space-5); } }
-.split figure { margin: 0; }
-.split img { border-radius: var(--radius-2); }
-.split figcaption { margin-top: var(--space-2); color: var(--text-soft); font-size: 0.875rem; }
-
-details.deped { max-width: var(--measure); margin-top: var(--space-4); border-top: 1px solid var(--line); }
-details.deped summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; color: var(--teal); }
-details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
+@media (min-width: 864px) { .steps { grid-template-columns: repeat(4, 1fr); gap: var(--space-4); } }
+.steps li {
+    counter-increment: step;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-2);
+    padding: var(--space-3);
+}
+.steps li::before {
+    content: counter(step);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    margin-bottom: var(--space-2);
+    border-radius: 50%;
+    background: var(--teal);
+    color: var(--surface);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.steps h3 { margin: 0 0 var(--space-1); }
+.steps p { margin: 0; }
 
 
 /* Contact */
@@ -624,8 +618,8 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
 
         <div class="top-nav__links">
             <a class="top-nav__link" href="#admissions">Enroll</a>
-            <a class="top-nav__link" href="#news">News</a>
-            <a class="top-nav__link" href="#about">About</a>
+            <a class="top-nav__link" href="#how">How it works</a>
+            <a class="top-nav__link" href="/enroll_status.php">Check status</a>
             <a class="top-nav__link" href="#contact">Contact</a>
             <a class="top-nav__link top-nav__link--signin" href="/app/">Sign in</a>
         </div>
@@ -659,14 +653,30 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                         <a href="/enroll_status.php" class="btn btn--ghost">Check application status</a>
                     </div>
                 </div>
-                <figure class="hero__photo">
-                    <img src="assets/images/school-staff-1200.webp"
-                         srcset="assets/images/school-staff-640.webp 640w, assets/images/school-staff-1200.webp 1200w"
-                         sizes="(min-width: 864px) 31rem, 100vw"
-                         width="1200" height="675" fetchpriority="high"
-                         alt="Teachers and staff standing in front of the two-storey school building, its name painted above the classrooms.">
-                    <figcaption>Teachers and staff in front of the main building.</figcaption>
-                </figure>
+            </div>
+        </section>
+
+        <section id="how" class="section" aria-labelledby="how-title">
+            <div class="container">
+                <h2 id="how-title">How enrollment works</h2>
+                <ol class="steps">
+                    <li>
+                        <h3 class="h4">Apply</h3>
+                        <p>Fill in the online form below, or apply at the school. You get a reference number on screen and by text message.</p>
+                    </li>
+                    <li>
+                        <h3 class="h4">The school reviews it</h3>
+                        <p>Staff check the application and send updates by text message to the parent or guardian's number.</p>
+                    </li>
+                    <li>
+                        <h3 class="h4">Bring the documents</h3>
+                        <p>PSA birth certificate, latest report card (SF9) and, for transferees, transfer credentials. You can choose a visit time on the <a href="/enroll_status.php">status page</a>.</p>
+                    </li>
+                    <li>
+                        <h3 class="h4">Enrolled</h3>
+                        <p>The school confirms enrollment. Check your status any time with the reference number.</p>
+                    </li>
+                </ol>
             </div>
         </section>
 
@@ -969,11 +979,9 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
             <div class="container">
                 <h2>About the school</h2>
                 <div class="prose">
-                    <p>The school was built so that young people from the coastal and farming communities of Panglima Sugala could finish high school close to home, without travelling to Bongao. It began as a barangay high school and became a national high school under DepEd in 1982.</p>
-                    <p>Besides the DepEd curriculum for Junior High School (Grades 7&ndash;10) and Senior High School (Grades 11&ndash;12), the school runs technical-vocational training with TESDA to build local livelihood skills. Learners take part in municipal and provincial events, sharing the traditions of the Muslim Filipino communities of Tawi-Tawi.</p>
+                    <p>A public high school under DepEd for the coastal and farming communities of Panglima Sugala, so learners can finish Junior High School (Grades 7&ndash;10) and Senior High School (Grades 11&ndash;12) close to home.</p>
                 </div>
 
-                <h3>School facts</h3>
                 <dl class="facts">
                     <dt>DepEd School ID</dt><dd>305053</dd>
                     <dt>Grades</dt><dd>7 to 12 (Junior and Senior High School)</dd>
@@ -982,69 +990,6 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                     <dt>National high school since</dt><dd>14 November 1982 (Batas Pambansa Blg. 290)</dd>
                 </dl>
 
-                <h3>History</h3>
-                <ol class="history">
-                    <li>
-                        <span class="history__year">Before 1979</span>
-                        <p>Batu-Batu is the capital of Tawi-Tawi until the provincial government moves to Bongao in 1979.</p>
-                    </li>
-                    <li>
-                        <span class="history__year">14 November 1982</span>
-                        <p>Batas Pambansa Blg. 290 converts Batu-Batu Barangay High School in Balimbing, Tawi-Tawi, into Batu-Batu National High School.</p>
-                        <p class="small">Source: Supreme Court E-Library, B.P. Blg. 290.</p>
-                    </li>
-                    <li>
-                        <span class="history__year">4 July 1991</span>
-                        <p>The municipality of Balimbing is renamed Panglima Sugala. The barangay and the school keep the name Batu-Batu.</p>
-                    </li>
-                    <li>
-                        <span class="history__year">Today</span>
-                        <p>A public high school for Grades 7 to 12 under the Tawi-Tawi Schools Division Office. Learners can enroll online or in person.</p>
-                    </li>
-                </ol>
-
-                <h3>School life</h3>
-                <div class="photos">
-                    <figure>
-                        <img src="assets/images/graduation-640.webp" width="640" height="480" loading="lazy" alt="Graduates on stage under the school seal at the 52nd graduation exercises.">
-                        <figcaption>52nd graduation exercises and 4th moving-up ceremony.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/baccalaureate-720.webp" width="720" height="540" loading="lazy" alt="Learners and teachers in pink and white seated on stage below a baccalaureate service banner.">
-                        <figcaption>Joint baccalaureate service and recognition day.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/tvet-scholars-720.webp" width="720" height="405" loading="lazy" alt="Trainees and staff behind a table with a Bangsamoro Scholarship Program for TVET banner.">
-                        <figcaption>Training induction for the Bangsamoro Scholarship Program for TVET.</figcaption>
-                    </figure>
-                    <figure>
-                        <img src="assets/images/school-garden-600.webp" width="600" height="802" loading="lazy" alt="A flower garden with potted plants in front of the school's classroom building.">
-                        <figcaption>The garden in front of the classrooms.</figcaption>
-                    </figure>
-                </div>
-
-                <h3>Our community</h3>
-                <div class="split">
-                    <div class="prose">
-                        <p>Tawi-Tawi is the Philippines&rsquo; southernmost province: islands, a maritime way of life, and Sama, Jama Mapun, Badjao and Tausug communities.</p>
-                        <p>Barangay Batu-Batu has 3,936 residents, Panglima Sugala 52,657 and Tawi-Tawi 482,645 (2024 Census, Philippine Statistics Authority).</p>
-                    </div>
-                    <figure>
-                        <img src="assets/images/bud-bongao-800.webp" width="800" height="601" loading="lazy" alt="Bud Bongao, a forested peak rising behind stilt houses over the water.">
-                        <figcaption>Bud Bongao, Tawi-Tawi.</figcaption>
-                    </figure>
-                </div>
-
-                <details class="deped">
-                    <summary>DepEd mission, vision and core values</summary>
-                    <h4>Mission</h4>
-                    <p>To protect and promote the right of every Filipino to quality, equitable, culture-based, and complete basic education that makes them globally competitive, fosters a deep sense of patriotism and national pride, and prepares them for productive civic engagement and meaningful participation in the broader community.</p>
-                    <h4>Vision</h4>
-                    <p>Filipinos who love their country and whose values and competencies enable them to realize their full potential and contribute meaningfully to building the nation.</p>
-                    <h4>Core values</h4>
-                    <p>Maka-Diyos (God-loving), Maka-tao (people-oriented), Makakalikasan (nature-loving), Makabansa (nation-loving).</p>
-                    <p class="small soft">Source: <a href="https://www.deped.gov.ph/about-deped/vision-mission-core-values-and-mandate" target="_blank" rel="noopener">DepEd Vision, Mission, Core Values and Mandate</a>.</p>
-                </details>
             </div>
         </section>
 
@@ -1098,7 +1043,7 @@ details.deped h4 { margin: var(--space-3) 0 var(--space-1); }
                     </div>
                 </div>
             </div>
-            <p class="footer-base">&copy; 2026 Batu-Batu National High School. Sources: DepEd, Supreme Court E-Library (B.P. Blg. 290), PSA 2024 Census.</p>
+            <p class="footer-base">&copy; 2026 Batu-Batu National High School. Sources: DepEd, Supreme Court E-Library (B.P. Blg. 290).</p>
         </div>
     </footer>
 

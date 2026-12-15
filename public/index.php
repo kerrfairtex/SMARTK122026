@@ -514,7 +514,33 @@ a:hover { text-decoration-thickness: 2px; }
 .event-item__body { margin: 0; color: var(--text-soft); font-size: 0.9375rem; }
 
 
-/* The enrollment form, shown when a link asks for it (see main.js). */
+/* Step-by-step guides under How enrollment works */
+.guides { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: 48rem; }
+.guide { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-2); }
+.guide summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    font-weight: 600;
+    color: var(--teal);
+    cursor: pointer;
+    list-style: none;
+}
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary::after { content: "+"; font-size: 1.25rem; line-height: 1; }
+.guide[open] summary::after { content: "\2212"; }
+.guide[open] summary { border-bottom: 1px solid var(--line); }
+.guide__body { padding: var(--space-3); }
+.guide__body p { margin: 0 0 var(--space-3); color: var(--ink-2); }
+.guide__body p:last-child { margin-bottom: 0; }
+.guide__steps { margin: 0 0 var(--space-3); padding-left: 1.5rem; color: var(--ink-2); }
+.guide__steps li { margin-bottom: var(--space-2); padding-left: var(--space-1); }
+.guide__steps strong { color: var(--ink); }
+
+/* The enrollment form, shown when a link asks for it (inline script at the end). */
 .form-hidden #admissions { display: none; }
 #admissions h2:focus { outline: none; }
 
@@ -700,6 +726,39 @@ a:hover { text-decoration-thickness: 2px; }
                         <p class="steps__detail">Check your status any time with the reference number.</p>
                     </li>
                 </ol>
+
+                <div class="guides">
+                    <details class="guide">
+                        <summary>Applying online: the form step by step</summary>
+                        <div class="guide__body">
+                            <p><strong>Before you start.</strong> Keep the learner's PSA birth certificate and latest report card (SF9) nearby: the LRN and the last school's ID are printed on the report card. You also need the parent or guardian's mobile number. The form takes about 10 minutes.</p>
+                            <ol class="guide__steps">
+                                <li><strong>Learner.</strong> First, middle and last name (and suffix, if any); the LRN, a 12-digit number on the report card (leave it blank if the learner has never been enrolled in a Philippine school); date of birth as day, month and year; sex; birthplace; home address; whether the learner is new, transferring, returning after a break or already studying here; and the grade level. For Grade 11 or 12, also choose the semester and the track.</li>
+                                <li><strong>About the learner.</strong> DepEd's enrollment questions: PSA birth certificate number, mother tongue, religion, Indigenous Peoples community, 4Ps household ID, permanent address and any disability or special education need. All are optional: answer what you know.</li>
+                                <li><strong>Parent or guardian.</strong> Their name and mobile number. Remember the last 4 digits: you need them to check the application. Email and the father's, mother's and legal guardian's details are optional.</li>
+                                <li><strong>Previous school.</strong> The last grade the learner completed. Transferees and returning learners also give the previous school's name. The last school year and the school's 6-digit DepEd School ID are optional.</li>
+                                <li><strong>Documents.</strong> Tick the documents you already have. Nothing is uploaded: you bring them to the school.</li>
+                                <li><strong>Check and submit.</strong> Read your answers, and use <em>Back</em> to fix any. Tick the box to agree to the privacy notice, then press <em>Submit Application</em>.</li>
+                            </ol>
+                            <p>Press <em>Next</em> to move to the following step. If an answer is missing or not in the right format, the form says what to fix before you go on.</p>
+                            <p><strong>After you submit.</strong> Your reference number appears on screen, for example BATU-2026-123456. Write it down or take a screenshot. With it and the last 4 digits of the mobile number you can check the application on the <a href="/enroll_status.php">status page</a> and choose a visit time to bring the documents.</p>
+                        </div>
+                    </details>
+                    <details class="guide">
+                        <summary>Applying at the school office or registrar</summary>
+                        <div class="guide__body">
+                            <p>For families without internet, or for late enrollment after the online form has closed.</p>
+                            <ol class="guide__steps">
+                                <li><strong>Go to the school office</strong> (registrar), Monday to Friday, 8:00 AM to 5:00 PM, except holidays.</li>
+                                <li><strong>Bring</strong> the learner's PSA birth certificate, latest report card (SF9), transfer credentials for a transferee, the LRN if the learner has one, and the parent or guardian's mobile number.</li>
+                                <li><strong>Answer the enrollment questions.</strong> Staff enter the application with you: the same questions as the online form. They record the documents you brought.</li>
+                                <li><strong>Keep the reference number</strong> staff give you. Use it, with the last 4 digits of the mobile number, to check the application on the <a href="/enroll_status.php">status page</a>.</li>
+                                <li><strong>The school reviews and enrolls</strong> the learner and assigns a section. Check the status page or ask at the office.</li>
+                            </ol>
+                            <p>Missing a document? A learner may be enrolled first and bring the missing documents until 31 October of the school year (DepEd Order No. 017, s. 2025).</p>
+                        </div>
+                    </details>
+                </div>
             </div>
         </section>
 

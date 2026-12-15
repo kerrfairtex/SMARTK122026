@@ -59,7 +59,7 @@ $yesNo = static function (string $name, string $question, string $detail, string
 <?php else : ?>
     <p class="muted">For a family who came to the office. It goes to <strong>SY <?= View::e(str_replace('-', '–', (string) $window['school_year'])) ?></strong>
         <?= $window['state'] === 'open' ? '' : '(online enrollment is ' . ($window['state'] === 'upcoming' ? 'not open yet' : 'closed') . ', but walk-ins can still be entered)' ?>.
-        The family gets the usual text message with the reference number.</p>
+        After saving, give the family the reference number shown on the application: they need it to check the status.</p>
 
     <div class="panel">
         <?php if ($errors !== []) : ?>

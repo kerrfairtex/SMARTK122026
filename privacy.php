@@ -94,7 +94,7 @@ function pp_h(string $value): string
     <h2 id="accessibility">Accessibility</h2>
     <ul>
       <li>Works on phones and small screens, and loads on slow connections.</li>
-      <li>&ldquo;High contrast&rdquo; and &ldquo;Larger text&rdquo; buttons at the bottom of the homepage.</li>
+      <li>Text grows with your phone's text size or your browser's zoom.</li>
       <li>Clear headings, labelled form fields and high-contrast text.</li>
       <li>If the online form is hard to use, the school office can enroll the learner in person.</li>
     </ul>

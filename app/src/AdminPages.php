@@ -9,14 +9,14 @@ use InvalidArgumentException;
 use PDO;
 
 /**
- * Registrar / admin pages: Students, Users & Passwords, Announcements.
+ * Registrar / admin pages: Students, Users & Passwords, Announcements, Settings.
  *
  * handle() returns ['html' => ...] or ['redirect' => ...] after a
  * successful form post (message left in $session['flash']).
  */
 final class AdminPages
 {
-    public const PAGES = ['students', 'users', 'announcements'];
+    public const PAGES = ['students', 'users', 'announcements', 'settings'];
 
     public function __construct(
         private readonly PDO $db,
@@ -46,6 +46,7 @@ final class AdminPages
             'students' => $this->students($get, $post, $isPost, $session, $csrf),
             'users' => $this->users($get, $post, $isPost, $session, $csrf),
             'announcements' => $this->announcements($get, $post, $isPost, $session, $csrf),
+            'settings' => ['html' => View::render('admin-settings', [])],
             default => throw new InvalidArgumentException('Unknown admin page: ' . $page),
         };
     }

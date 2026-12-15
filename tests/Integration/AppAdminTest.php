@@ -148,6 +148,17 @@ final class AppAdminTest extends TestCase
             DELETE FROM courses WHERE course_id = 701; DELETE FROM course_subjects WHERE subject_id = 701');
     }
 
+    public function testSettingsPageListsSetupAndTheTeam(): void
+    {
+        $session = [];
+        $page = (new AdminPages(self::$db, 1, self::SYEAR, new DateTimeImmutable('2026-12-15')))->handle('settings', [], [], false, $session)['html'];
+
+        $this->assertStringContainsString('Enrollment dates', $page);
+        $this->assertStringContainsString('Change your password', $page);
+        $this->assertStringContainsString('Al-Khalid I. Kadil', $page);
+        $this->assertStringContainsString('Safry Manalo', $page);
+    }
+
     public function testStudentValidationAndUpdate(): void
     {
         $directory = new StudentDirectory(self::$db, self::SYEAR);

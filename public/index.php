@@ -78,7 +78,6 @@ $earlyWho = 'It is for learners entering Grade 7 or Grade 11 and for transferees
     <meta name="twitter:image" content="https://smartcampk12.onrender.com/assets/images/og-seal-1200x630.jpg">
     <meta name="twitter:title" content="Batu-Batu National High School — SmartCampus K-12">
     <meta name="twitter:description" content="Batu-Batu National High School, a public K-12 school in Panglima Sugala, Tawi-Tawi, BARMM.">
-    <link rel="preload" as="image" href="assets/images/school-staff-1200.webp" imagesrcset="assets/images/school-staff-640.webp 640w, assets/images/school-staff-1200.webp 1200w" imagesizes="(min-width: 864px) 31rem, 100vw" fetchpriority="high">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap">
@@ -112,8 +111,6 @@ html {
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 4.5rem;
 }
-
-html.a11y-large { font-size: 112.5%; }
 
 @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
@@ -583,10 +580,6 @@ a:hover { text-decoration-thickness: 2px; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; }
 .site-footer li { margin-bottom: var(--space-1); }
 .footer-grid { display: grid; gap: var(--space-4); }
-@media (min-width: 864px) { .footer-grid { grid-template-columns: 1.4fr 1fr 1fr; } }
-.footer-a11y { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.footer-a11y .btn { min-height: 40px; font-size: 0.875rem; padding: 0 var(--space-3); border-width: 1px; }
-.footer-a11y .btn[aria-pressed="true"] { background: var(--sand); color: var(--ink); }
 .footer-base {
     margin-top: var(--space-4);
     padding-top: var(--space-3);
@@ -596,7 +589,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 @media print {
-    .top-nav, .site-footer .footer-a11y { display: none; }
+    .top-nav { display: none; }
     .hero { background: none; color: var(--ink); border: 0; }
 }
 
@@ -1024,23 +1017,6 @@ a:hover { text-decoration-thickness: 2px; }
                         <li><a href="/citizens_charter.php">Citizen&rsquo;s Charter</a></li>
                         <li><a href="/privacy.php">Privacy and accessibility</a></li>
                     </ul>
-                </div>
-                <div>
-                    <h2>SmartCampus project team</h2>
-                    <ul>
-                        <li>Al-Khalid I. Kadil</li>
-                        <li>Fatima Jahara Mendoza</li>
-                        <li>James Kenneth Cagang</li>
-                        <li>Avon Madali</li>
-                        <li>Safry Manalo</li>
-                    </ul>
-                </div>
-                <div>
-                    <h2>Reading help</h2>
-                    <div class="footer-a11y">
-                        <button class="btn btn--ghost" id="a11yHc" type="button" aria-pressed="false">High contrast</button>
-                        <button class="btn btn--ghost" id="a11yLarge" type="button" aria-pressed="false">Larger text</button>
-                    </div>
                 </div>
             </div>
             <p class="footer-base">&copy; 2026 Batu-Batu National High School. Sources: DepEd, Supreme Court E-Library (B.P. Blg. 290).</p>

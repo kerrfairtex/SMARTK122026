@@ -39,6 +39,7 @@ final class Menu
             ['page' => 'users', 'label' => 'Users & Passwords', 'summary' => 'Teacher, administrator and student accounts.', 'ready' => true],
             ['page' => 'forms', 'label' => 'DepEd Forms', 'summary' => 'SF1, SF2 and report cards.', 'ready' => true],
             ['page' => 'announcements', 'label' => 'Announcements', 'summary' => 'Post news for students and teachers.', 'ready' => true],
+            ['page' => 'settings', 'label' => 'Settings', 'summary' => 'School setup, your password and about SmartCampus.', 'ready' => true],
         ],
     ];
 

@@ -205,7 +205,7 @@ if ($statusResult) {
     </div>
   </header>
   <main class="wrap" id="main">
-    <a class="back" href="/#admissions">&larr; Back to enrollment</a>
+    <a class="back" href="/enroll">&larr; Back to enrollment</a>
     <h1>Check your application</h1>
     <p class="lead">Enter the reference number shown on the confirmation page after you applied.</p>
 

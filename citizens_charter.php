@@ -22,8 +22,7 @@ $school = [
     'address' => 'Barangay Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM',
     'phone' => '(062) 992-4151',
     'phone_link' => '+63629924151',
-    // The SmartCampus team's address (website and online form), not the school's.
-    'team_email' => 'batubatucampus@gmail.com',
+    'email' => 'batubatucampus@gmail.com',
     'hours' => 'Monday to Friday, 8:00 AM – 5:00 PM (except holidays)',
 ];
 
@@ -177,7 +176,7 @@ td.time { white-space: nowrap; font-variant-numeric: tabular-nums; }
       <li>Talk to the school office or call <a href="tel:<?php echo cc_h($school['phone_link']); ?>"><?php echo cc_h($school['phone']); ?></a>.</li>
       <li>Concerns not resolved by the school may be raised with the Schools Division Office of Tawi-Tawi.</li>
       <li>Government service complaints may also be reported to the 8888 Citizens' Complaint Hotline.</li>
-      <li>Problems with the website or the online form: email the SmartCampus project team at <a href="mailto:<?php echo cc_h($school['team_email']); ?>"><?php echo cc_h($school['team_email']); ?></a>. The team runs this website and is not part of the school.</li>
+      <li>Problems with the website or the online form: email the school at <a href="mailto:<?php echo cc_h($school['email']); ?>"><?php echo cc_h($school['email']); ?></a>.</li>
     </ul>
   </section>
 

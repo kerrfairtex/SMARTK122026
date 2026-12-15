@@ -542,6 +542,7 @@ a:hover { text-decoration-thickness: 2px; }
 .guide__steps { margin: 0 0 var(--space-3); padding-left: 1.5rem; color: var(--ink-2); }
 .guide__steps li { margin-bottom: var(--space-2); padding-left: var(--space-1); }
 .guide__steps strong { color: var(--ink); }
+.guide__body .guide__action { margin-top: var(--space-4); }
 
 /* The enrollment form page (/enroll) */
 .form-page__title { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem); margin: var(--space-3) 0; }
@@ -645,6 +646,7 @@ a:hover { text-decoration-thickness: 2px; }
                             </ol>
                             <p>Press <em>Next</em> to move to the following step. If an answer is missing or not in the right format, the form says what to fix before you go on.</p>
                             <p><strong>After you submit.</strong> Your reference number appears on screen, for example BATU-2026-123456. Write it down or take a screenshot. With it and the last 4 digits of the mobile number you can check the application on the <a href="/enroll_status.php">status page</a> and choose a visit time to bring the documents.</p>
+                            <p class="guide__action"><a class="btn btn--primary" href="/enroll"><?= $formOpen ? 'Start the online form' : 'See when the online form opens' ?></a></p>
                         </div>
                     </details>
                     <details class="guide">

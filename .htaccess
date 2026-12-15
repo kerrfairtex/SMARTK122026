@@ -60,6 +60,9 @@ RewriteRule ^pwabuilder-sw\.js$ pwabuilder-sw.js [L]
 
 </IfModule>
 
+# No folder listings; a folder address gets the branded 403 page.
+Options -Indexes
+
 # Branded error pages (status read from REDIRECT_STATUS in error.php).
 ErrorDocument 403 /error.php
 ErrorDocument 404 /error.php

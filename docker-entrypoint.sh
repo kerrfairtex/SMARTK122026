@@ -77,8 +77,16 @@ cat << EOFVHOST > /etc/apache2/sites-available/000-default.conf
     ServerAdmin webmaster@localhost
     ${CANONICAL_NAME}
     DocumentRoot /var/www/html
+    # Branded error pages. Set here as well as in .htaccess: the rules below
+    # refuse some paths before .htaccess is read, and those must not fall
+    # back to Apache's plain page (which also names the server version).
+    ErrorDocument 403 /error.php
+    ErrorDocument 404 /error.php
+    ErrorDocument 500 /error.php
+    ServerSignature Off
     <Directory /var/www/html>
-        Options Indexes FollowSymLinks
+        # No folder listings (uploads and photos live under /assets).
+        Options -Indexes +FollowSymLinks
         AllowOverride All
         # Prevent mod_dir (DirectoryIndex index.php) from intercepting /
         # before mod_rewrite can serve the SmartCampus landing page.

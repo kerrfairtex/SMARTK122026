@@ -25,7 +25,7 @@ use SmartCampus\App\View;
                 </p>
                 <p class="actions">
                     <?php if ($class['takes_attendance']) : ?>
-                        <a class="button button-quiet" href="<?= View::e(TeacherPages::url('take-attendance')) ?>">Take attendance</a>
+                        <a class="button button-quiet" href="<?= View::e(TeacherPages::url('take-attendance', ['cp' => $class['course_period_id']])) ?>">Take attendance</a>
                     <?php endif; ?>
                     <a class="button button-quiet" href="<?= View::e(TeacherPages::url('students', ['class' => $class['course_period_id']])) ?>">Student list</a>
                     <a class="button button-quiet" href="<?= View::e(TeacherPages::url('announcements', ['class' => $class['course_period_id']])) ?>">Post announcement</a>

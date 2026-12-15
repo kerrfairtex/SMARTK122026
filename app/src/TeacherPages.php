@@ -120,6 +120,28 @@ final class TeacherPages
             return ['html' => View::render('take-attendance', $view + ['meetings' => []])];
         }
 
+        if ($coursePeriodId !== null && $periodId === null) {
+            // From "Take attendance" on My Classes: this class's meetings today.
+            $meetings = array_values(array_filter(
+                $taker->meetings($date),
+                static fn (array $m): bool => (int) $m['course_period_id'] === $coursePeriodId
+            ));
+
+            if (count($meetings) === 1) {
+                return ['redirect' => self::url('take-attendance', [
+                    'date' => $date,
+                    'cp' => $coursePeriodId,
+                    'period' => (int) $meetings[0]['period_id'],
+                ])];
+            }
+
+            if ($meetings === []) {
+                $view['problem'] = 'This class doesn\'t meet, or doesn\'t take attendance, on this day. Choose another date.';
+            }
+
+            return ['html' => View::render('take-attendance', $view + ['meetings' => $meetings])];
+        }
+
         if ($coursePeriodId === null || $periodId === null) {
             return ['html' => View::render('take-attendance', $view + ['meetings' => $taker->meetings($date)])];
         }

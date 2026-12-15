@@ -33,6 +33,33 @@ final class Http
         exit;
     }
 
+    /**
+     * The in-app address a signed-out visitor asked for, to return to after
+     * sign-in (e.g. a bookmarked application). Always "./?page=…" built from
+     * short plain values, so it can never point outside the app; '' when
+     * there is nothing worth returning to.
+     *
+     * @param array<string,mixed> $get
+     */
+    public static function returnTo(array $get): string
+    {
+        $page = $get['page'] ?? 'home';
+
+        if (!is_string($page) || !preg_match('/^[a-z-]{1,40}$/', $page) || in_array($page, ['home', 'login', 'logout'], true)) {
+            return '';
+        }
+
+        $params = ['page' => $page];
+
+        foreach ($get as $key => $value) {
+            if (is_string($key) && $key !== 'page' && preg_match('/^[a-z_]{1,20}$/', $key) && is_string($value) && strlen($value) <= 100) {
+                $params[$key] = $value;
+            }
+        }
+
+        return './?' . http_build_query($params);
+    }
+
     public static function redirect(string $location): never
     {
         header('Location: ' . $location, true, 303);

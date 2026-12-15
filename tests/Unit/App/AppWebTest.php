@@ -108,6 +108,28 @@ final class AppWebTest extends TestCase
         $this->assertSame('198.51.100.8', Http::clientIp(['HTTP_CF_CONNECTING_IP' => 'junk', 'HTTP_TRUE_CLIENT_IP' => '198.51.100.8']));
     }
 
+    public function testTakeAttendanceOnMyClassesOpensThatClass(): void
+    {
+        $html = View::render('classes', ['classes' => [[
+            'course_period_id' => 7, 'subject' => 'Math', 'section' => 'M7', 'meets' => '', 'room' => '',
+            'students' => 3, 'takes_attendance' => true,
+        ]]]);
+        $this->assertStringContainsString('href="./?page=take-attendance&amp;cp=7"', $html);
+    }
+
+    public function testSignInReturnsOnlyToPagesInsideTheApp(): void
+    {
+        $this->assertSame('./?page=enrollment&id=12', Http::returnTo(['page' => 'enrollment', 'id' => '12']));
+        $this->assertSame('./?page=take-attendance&date=2026-12-15&cp=3', Http::returnTo(['page' => 'take-attendance', 'date' => '2026-12-15', 'cp' => '3']));
+        $this->assertSame('', Http::returnTo([]), 'home needs no return');
+        $this->assertSame('', Http::returnTo(['page' => 'logout']));
+        $this->assertSame('', Http::returnTo(['page' => 'https://evil.example/']));
+        $this->assertSame('', Http::returnTo(['page' => ['x']]));
+        // Odd keys and values are dropped; the address stays in the app.
+        $this->assertSame('./?page=users', Http::returnTo(['page' => 'users', 'Next' => '//evil', 'q' => ['a'], 'x' => str_repeat('a', 101)]));
+        $this->assertStringStartsWith('./?page=students', Http::returnTo(['page' => 'students', 'q' => '//evil.example']));
+    }
+
     public function testAFakedForwardedAddressIsIgnored(): void
     {
         // The visitor sent the first entry; the proxy added the last one.

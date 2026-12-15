@@ -581,6 +581,16 @@ main li { text-wrap: pretty; hyphens: auto; }
 .footer-item { white-space: nowrap; }
 .footer-dot { margin: 0 var(--space-2); color: rgba(237, 230, 214, 0.6); }
 
+/* Phones: exactly three small lines, each spread edge to edge (justified).
+   The longer details are left out so every line fits. */
+@media (max-width: 599px) {
+    .site-footer { padding: var(--space-3) 0; font-size: clamp(0.5625rem, 2.85vw, 0.75rem); line-height: 1.4; }
+    .site-footer p { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+    .site-footer a { padding: 8px 0; }
+    .footer-dot,
+    .footer-wide { display: none; }
+}
+
 @media print {
     .top-nav { display: none; }
     .hero { background: none; color: var(--ink); border: 0; }
@@ -984,9 +994,9 @@ main li { text-wrap: pretty; hyphens: auto; }
 
     <footer class="site-footer on-dark" id="contact">
         <div class="container">
-            <p><span class="footer-item">&copy; 2026 Batu-Batu National High School</span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item">Public high school, Grades 7 to 12</span></p>
-            <p><span>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM</span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener">Map</a></span></p>
-            <p><span class="footer-item"><a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="tel:+63629924151">(062) 992-4151</a> (DepEd Tawi-Tawi Division Office)</span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="/citizens_charter.php">Citizen&rsquo;s Charter</a></span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="/privacy.php">Privacy</a></span></p>
+            <p><span class="footer-item">&copy; 2026 Batu-Batu National High School</span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><span class="footer-wide">Public high school, </span>Grades 7 to 12</span></p>
+            <p><span>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi<span class="footer-wide">, BARMM</span></span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener">Map</a></span></p>
+            <p><span class="footer-item"><a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="tel:+63629924151">(062) 992-4151</a><span class="footer-wide"> (DepEd Tawi-Tawi Division Office)</span></span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="/citizens_charter.php"><span class="footer-wide">Citizen&rsquo;s </span>Charter</a></span> <span class="footer-dot" aria-hidden="true">&middot;</span> <span class="footer-item"><a href="/privacy.php">Privacy</a></span></p>
         </div>
     </footer>
 

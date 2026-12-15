@@ -621,13 +621,6 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 
-/* Contact */
-
-.contact-list { display: grid; gap: var(--space-4); max-width: 48rem; margin: 0; }
-@media (min-width: 864px) { .contact-list { grid-template-columns: 1fr 1fr; } }
-.contact-list dt { font-weight: 600; margin-bottom: var(--space-1); }
-.contact-list dd { margin: 0; }
-
 /* Footer */
 
 .site-footer {
@@ -637,10 +630,13 @@ a:hover { text-decoration-thickness: 2px; }
     font-size: 0.9375rem;
 }
 .site-footer a { color: var(--sand); }
-.site-footer h2 { font-family: var(--font-body); font-size: 1rem; margin-bottom: var(--space-2); }
-.site-footer ul { list-style: none; margin: 0; padding: 0; }
-.site-footer li { margin-bottom: var(--space-1); }
+.site-footer h2 { font-family: var(--font-body); font-size: 1rem; margin-bottom: var(--space-1); }
+.site-footer p { margin: 0 0 var(--space-1); }
 .footer-grid { display: grid; gap: var(--space-4); }
+@media (min-width: 864px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+.footer-label { font-weight: 600; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); list-style: none; margin: 0; padding: 0; }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .footer-base {
     margin-top: var(--space-4);
     padding-top: var(--space-3);
@@ -678,7 +674,7 @@ a:hover { text-decoration-thickness: 2px; }
             <a class="top-nav__link" href="/enroll"<?= $formPage ? ' aria-current="page"' : '' ?>>Enroll</a>
             <a class="top-nav__link" href="<?= $home ?>#how">How it works</a>
             <a class="top-nav__link" href="/enroll_status.php">Check status</a>
-            <a class="top-nav__link" href="<?= $home ?>#contact">Contact</a>
+            <a class="top-nav__link" href="#contact">Contact</a>
             <a class="top-nav__link top-nav__link--signin" href="/app/">Sign in</a>
         </div>
     </nav>
@@ -1067,39 +1063,30 @@ a:hover { text-decoration-thickness: 2px; }
             </div>
         </section>
 
-        <section id="contact" class="section">
-            <div class="container">
-                <h2>Contact</h2>
-                <dl class="contact-list">
-                    <div>
-                        <dt>Email</dt>
-                        <dd><a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></dd>
-                    </div>
-                    <div>
-                        <dt>Phone</dt>
-                        <dd>Through the DepEd Tawi-Tawi Schools Division Office: <a href="tel:+63629924151">(062) 992-4151</a></dd>
-                    </div>
-                </dl>
-                <h3>Where we are</h3>
-                <p>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM, Philippines. <a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener">Open the map</a></p>
-            </div>
-        </section>
         <?php endif; ?>
     </main>
 
-    <footer class="site-footer on-dark">
+    <footer class="site-footer on-dark" id="contact">
         <div class="container">
             <div class="footer-grid">
                 <div>
                     <h2>Batu-Batu National High School</h2>
-                    <p>Public high school, Grades 7 to 12. Panglima Sugala, Tawi-Tawi, BARMM.</p>
-                    <ul>
-                        <li><a href="/citizens_charter.php">Citizen&rsquo;s Charter</a></li>
-                        <li><a href="/privacy.php">Privacy and accessibility</a></li>
-                    </ul>
+                    <p>Public high school, Grades 7 to 12.</p>
+                    <p>Batu-Batu, Poblacion, Panglima Sugala, Tawi-Tawi, BARMM, Philippines. <a href="https://www.openstreetmap.org/?mlat=4.7&amp;mlon=119.9#map=14/4.7/119.9" target="_blank" rel="noopener">Open the map</a></p>
+                </div>
+                <div>
+                    <h2>Contact</h2>
+                    <p><span class="footer-label">Email:</span> <a href="mailto:batubatucampus@gmail.com">batubatucampus@gmail.com</a></p>
+                    <p><span class="footer-label">Phone:</span> <a href="tel:+63629924151">(062) 992-4151</a>, through the DepEd Tawi-Tawi Schools Division Office</p>
                 </div>
             </div>
-            <p class="footer-base">&copy; 2026 Batu-Batu National High School.</p>
+            <div class="footer-base">
+                <ul class="footer-links">
+                    <li><a href="/citizens_charter.php">Citizen&rsquo;s Charter</a></li>
+                    <li><a href="/privacy.php">Privacy and accessibility</a></li>
+                </ul>
+                <p>&copy; 2026 Batu-Batu National High School</p>
+            </div>
         </div>
     </footer>
 

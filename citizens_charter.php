@@ -109,44 +109,40 @@ function cc_h($value): string
 <meta name="description" content="Frontline services of <?php echo cc_h($school['name']); ?>: requirements, steps, fees and processing times.">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="stylesheet" href="/css/tokens.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/css/page.css">
 <style>
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--ink-deep); color: var(--sand); font-family: var(--font-body); line-height: 1.6; }
-.wrap { max-width: 960px; margin: 0 auto; padding: var(--space-4) var(--space-3) var(--space-5); }
-a { color: var(--sun-gold); }
-.home { display: inline-flex; align-items: center; min-height: 44px; }
-.eyebrow { font-family: var(--font-utility); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sun-gold); }
-h1 { font-family: var(--font-display); font-size: clamp(1.6rem, 4vw, 2.2rem); margin: var(--space-1) 0 var(--space-2); }
-h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0 0 var(--space-3); }
-.lead { color: var(--foam); margin: 0 0 var(--space-4); }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-2) var(--space-4); background: var(--ink-overlay-40); border: 1px solid var(--foam-overlay-16); border-radius: var(--radius-2); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); font-size: 0.9rem; }
-.facts b { display: block; color: var(--foam); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.service { background: var(--ink-overlay-40); border: 1px solid var(--foam-overlay-16); border-left: 4px solid var(--sun-gold); border-radius: var(--radius-2); padding: var(--space-4); margin-bottom: var(--space-4); }
-.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); font-size: 0.9rem; }
-.meta b { display: block; color: var(--foam); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
-h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sun-gold); margin: var(--space-3) 0 var(--space-2); }
-ul { margin: 0; padding-left: 1.2rem; }
+/* Charter: plain facts, one card per service, quiet tables. */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); }
+.facts b, .meta b { display: block; color: var(--muted); font-weight: 600; font-size: 0.8125rem; }
+.service { margin-bottom: var(--space-4); padding: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-3); box-shadow: var(--shadow-1); }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); font-size: 0.9375rem; }
+h3 { font-size: 1rem; margin: var(--space-4) 0 var(--space-2); }
+ul { margin: 0; }
 .table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 0.9rem; }
-th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--foam-overlay-16); }
-th { color: var(--foam); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
-td.time { white-space: nowrap; font-family: var(--font-utility); font-size: 0.85rem; }
+table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 0.9375rem; }
+th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 0.8125rem; }
+td.time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); list-style: none; padding: 0; margin: var(--space-3) 0 0; }
-.links a { display: inline-flex; align-items: center; min-height: 44px; }
-.note { color: var(--foam); font-size: 0.85rem; border-top: 1px solid var(--foam-overlay-16); padding-top: var(--space-3); }
-a:focus-visible { outline: 2px solid var(--sun-gold); outline-offset: 2px; }
-@media print { body { background: #fff; color: #111; } .service, .facts { background: none; border-color: #999; } a { color: #111; } .home { display: none; } }
+.links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.note { color: var(--muted); font-size: 0.875rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <a class="home" href="/">&larr; Back to homepage</a>
-  <div class="eyebrow">Citizen's Charter</div>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a href="/"><img src="/assets/images/seal-64.webp" width="32" height="32" alt=""> Batu-Batu National High School</a>
+  </div>
+</header>
+<main class="wrap wrap--wide" id="main">
+  <a class="back" href="/">&larr; Back to homepage</a>
+  <p class="eyebrow">Citizen's Charter</p>
   <h1><?php echo cc_h($school['name']); ?></h1>
   <p class="lead">The frontline services of the school: who may avail, what to bring, the steps, fees and processing times. Basic education services in public schools are free of charge.</p>
 
-  <div class="facts">
+  <div class="card facts">
     <span><b>School ID</b><?php echo cc_h($school['id']); ?></span>
     <span><b>Office hours</b><?php echo cc_h($school['hours']); ?></span>
     <span><b>Address</b><?php echo cc_h($school['address']); ?></span>
@@ -169,7 +165,7 @@ a:focus-visible { outline: 2px solid var(--sun-gold); outline-offset: 2px; }
       <h3>Steps</h3>
       <div class="table-wrap">
         <table>
-          <caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Steps for <?php echo cc_h($service['title']); ?></caption>
+          <caption class="sr-only">Steps for <?php echo cc_h($service['title']); ?></caption>
           <thead><tr><th scope="col">Client steps</th><th scope="col">School action</th><th scope="col">Time</th></tr></thead>
           <tbody>
             <?php foreach ($service['steps'] as [$client, $school_action, $time]): ?>
@@ -197,6 +193,14 @@ a:focus-visible { outline: 2px solid var(--sun-gold); outline-offset: 2px; }
   </section>
 
   <p class="note">Processing times shown are proposed targets for the SmartCampus K-12 pilot. Where they differ, the school's approved Citizen's Charter prevails. See also <a href="/privacy.php">Privacy &amp; Accessibility</a>.</p>
-</div>
+</main>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <a href="/">Home</a>
+    <a href="/enroll_status.php">Check application status</a>
+    <a href="/privacy.php">Privacy</a>
+    <a href="/citizens_charter.php">Citizen&rsquo;s Charter</a>
+  </div>
+</footer>
 </body>
 </html>

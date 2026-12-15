@@ -163,6 +163,7 @@ mkdir -p /var/www/html/css /var/www/html/js
 ln -sfn /var/www/html/public/css/components.css /var/www/html/css/components.css
 ln -sfn /var/www/html/public/css/base.css       /var/www/html/css/base.css
 ln -sfn /var/www/html/public/css/tokens.css     /var/www/html/css/tokens.css
+ln -sfn /var/www/html/public/css/page.css       /var/www/html/css/page.css
 ln -sfn /var/www/html/public/js/main.js         /var/www/html/js/main.js
 ln -sfn /var/www/html/public/js/reveal.js       /var/www/html/js/reveal.js
 ln -sfn /var/www/html/public/js/enhancements.js /var/www/html/js/enhancements.js

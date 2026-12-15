@@ -24,4 +24,11 @@ final class EnrollmentDocumentsTest extends TestCase
         $this->assertSame('', Enrollment::documentsDue(''));
         $this->assertSame('', Enrollment::documentsDue('SY 26'));
     }
+
+    public function testEveryStatusHasOneTagTone(): void
+    {
+        $tones = array_map(Enrollment::statusTone(...), array_keys(Enrollment::STATUSES));
+        $this->assertSame(['tag-info', 'tag-warning', 'tag-success', 'tag-success', 'tag-alert'], $tones);
+        $this->assertSame('', Enrollment::statusTone('something_else'));
+    }
 }

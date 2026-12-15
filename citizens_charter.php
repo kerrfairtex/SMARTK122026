@@ -43,10 +43,6 @@ $services = [
             ['Bring the documents to the school office. You can pick a visit time on the status page.', 'Checks the documents and the LRN.', '15 minutes'],
             ['Check the application status online with the reference number and the last 4 digits of the guardian\'s mobile number.', 'Approves the application, encodes the learner and assigns a section.', '1 working day'],
         ],
-        'links' => [
-            ['/#enroll-form', 'Online enrollment form'],
-            ['/enroll_status.php', 'Check application status'],
-        ],
         'fee' => 'None',
         'total' => '1 working day after complete requirements',
         'office' => 'Registrar / enrollment committee',
@@ -124,8 +120,6 @@ table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 0.9
 th, td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; font-size: 0.8125rem; }
 td.time { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); list-style: none; padding: 0; margin: var(--space-3) 0 0; }
-.links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .note { color: var(--muted); font-size: 0.875rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 </style>
@@ -174,11 +168,6 @@ td.time { white-space: nowrap; font-variant-numeric: tabular-nums; }
           </tbody>
         </table>
       </div>
-      <?php if (!empty($service['links'])): ?>
-        <ul class="links">
-          <?php foreach ($service['links'] as [$href, $label]): ?><li><a href="<?php echo cc_h($href); ?>"><?php echo cc_h($label); ?></a></li><?php endforeach; ?>
-        </ul>
-      <?php endif; ?>
     </section>
   <?php endforeach; ?>
 
@@ -197,7 +186,6 @@ td.time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 <footer class="site-footer">
   <div class="site-footer__inner">
     <a href="/">Home</a>
-    <a href="/enroll_status.php">Check application status</a>
     <a href="/privacy.php">Privacy</a>
     <a href="/citizens_charter.php">Citizen&rsquo;s Charter</a>
   </div>

@@ -1017,7 +1017,6 @@ a:hover { text-decoration-thickness: 2px; }
                     <h2>Batu-Batu National High School</h2>
                     <p>Public high school, Grades 7 to 12. Panglima Sugala, Tawi-Tawi, BARMM.</p>
                     <ul>
-                        <li><a href="/enroll_status.php">Check application status</a></li>
                         <li><a href="/citizens_charter.php">Citizen&rsquo;s Charter</a></li>
                         <li><a href="/privacy.php">Privacy and accessibility</a></li>
                     </ul>

@@ -31,15 +31,29 @@ final class Session
         ]);
         session_start();
 
-        $now = time();
-        $lastSeen = (int) ($_SESSION['last_seen'] ?? $now);
-
-        if (isset($_SESSION['user']) && $now - $lastSeen > self::IDLE_SECONDS) {
-            $_SESSION = [];
+        if (self::expireIdle($_SESSION, time())) {
             session_regenerate_id(true);
         }
+    }
 
-        $_SESSION['last_seen'] = $now;
+    /**
+     * Signs out a user idle for more than IDLE_SECONDS, leaving a note so
+     * the sign-in page can say why. True when it did.
+     *
+     * @param array<string,mixed> $session
+     */
+    public static function expireIdle(array &$session, int $now): bool
+    {
+        $lastSeen = (int) ($session['last_seen'] ?? $now);
+        $expired = isset($session['user']) && $now - $lastSeen > self::IDLE_SECONDS;
+
+        if ($expired) {
+            $session = ['signed_out_idle' => true];
+        }
+
+        $session['last_seen'] = $now;
+
+        return $expired;
     }
 
     /**

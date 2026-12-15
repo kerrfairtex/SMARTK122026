@@ -10,6 +10,14 @@ namespace SmartCampus\App;
  */
 final class Auth
 {
+    /**
+     * Checked when no account has the username, so an unknown name takes as
+     * long as a wrong password and response time doesn't reveal which
+     * usernames exist. Same kind of hash as real accounts; its password is
+     * random and was never kept.
+     */
+    public const DUMMY_HASH = '$6$a426fc0a4455c837$zt3QG6r.x7u0.m8XR6YnG/yWB8Jpf9mWDBVStlncufBs/EskdIbinNSrp2nbgJfMZe/qFS7UW3VdoVaOcilHg.';
+
     public function __construct(
         private readonly AccountStore $store,
         private readonly int $syear
@@ -50,6 +58,10 @@ final class Auth
             $this->store->recordAttempt($this->syear, $username, Roles::STUDENT, $ip, $userAgent, null);
 
             return LoginResult::notYet($upcoming['syear'], $upcoming['starts_later'] ? $upcoming['starts'] : null);
+        }
+
+        if ($staff === null && $student === null && $upcoming === null) {
+            self::passwordMatches(self::DUMMY_HASH, $password);
         }
 
         $this->store->recordAttempt($this->syear, $username, '', $ip, $userAgent, null);

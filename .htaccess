@@ -18,6 +18,8 @@ RewriteRule ^(tests|migrations|bbnihs)(/|$) - [F]
 # New app: only index.php and assets/ are public; code and templates are not.
 RewriteRule ^app/(src|views)(/|$) - [F]
 RewriteRule ^app/bootstrap\.php$ - [F]
+# Command-line scripts: never run from the web
+RewriteRule ^migrate\.php$ - [F]
 RewriteRule (^|/)(Dockerfile|docker-entrypoint\.sh|render\.yaml|vercel\.json|phpunit\.xml|Gruntfile\.js)$ - [F]
 RewriteCond %{REQUEST_URI} !^/robots\.txt$
 RewriteRule \.(txt|yml|yaml|sh|lock|log|bak|orig|swp)$ - [F]
@@ -40,8 +42,8 @@ RewriteRule ^$ public/index.php [L]
 RewriteRule ^app$ /app/ [R=301,L]
 RewriteRule ^app/$ app/index.php [L]
 
-# Serve login processor at /login.php
-RewriteRule ^login\.php$ index.php [L]
+# Old sign-in address (RosarioSIS, removed): send bookmarks to the app
+RewriteRule ^login\.php$ /app/ [R=301,L]
 
 # Ensure assets/images resolves (symlinked in entrypoint)
 RewriteRule ^assets/images/(.*)$ public/assets/images/$1 [L]

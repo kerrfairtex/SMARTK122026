@@ -5,6 +5,13 @@
  * Safe to run on every container start.
  */
 
+// Command line only (docker-entrypoint.sh). The file sits in the web root,
+// so a page visit must never change the shared database.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 $config = __DIR__ . '/config.inc.php';
 if (!file_exists($config)) {
     fwrite(STDERR, "[MIGRATION] config.inc.php not found, skipping\n");

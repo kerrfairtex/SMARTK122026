@@ -141,15 +141,45 @@
 
     // ---------- Wizard submit (Part 3 §6) ----------
 
+    function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text) node.textContent = text;
+        return node;
+    }
+
+    // The family's own copy of what they sent: the reference number and the
+    // answers from the last step, printed alone so it can be saved as a PDF.
+    function printCopy(j) {
+        var old = document.getElementById('printCopy');
+        if (old) old.remove();
+        var copy = el('div', 'print-copy');
+        copy.id = 'printCopy';
+        copy.appendChild(el('p', 'print-copy__school', 'Batu-Batu National High School'));
+        copy.appendChild(el('h1', 'print-copy__title', 'Enrollment application'));
+        var submitted = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        copy.appendChild(el('p', 'print-copy__meta', 'Reference number: ' + j.ref
+            + (j.school_year ? '  \u00B7  SY ' + j.school_year.replace('-', '\u2013') : '')
+            + '  \u00B7  Submitted ' + submitted));
+        var answers = document.getElementById('answers');
+        if (answers) {
+            var list = answers.cloneNode(true);
+            list.removeAttribute('id');
+            list.querySelectorAll('button, .answers__change').forEach(function (n) { n.remove(); });
+            copy.appendChild(list);
+        }
+        copy.appendChild(el('p', 'print-copy__note', 'Keep this copy. Bring the PSA birth certificate and the latest report card (SF9) to the school.'));
+        document.body.appendChild(copy);
+        document.documentElement.classList.add('printing-copy');
+        window.print();
+    }
+    window.addEventListener('afterprint', function () {
+        document.documentElement.classList.remove('printing-copy');
+    });
+
     // GOV.UK-style confirmation: the reference number large, then what
     // happens next with dates. Built with textContent: values come from the server.
     function confirmation(j) {
-        function el(tag, className, text) {
-            var node = document.createElement(tag);
-            if (className) node.className = className;
-            if (text) node.textContent = text;
-            return node;
-        }
         function day(ymd) {
             var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
             if (!m) return '';
@@ -163,6 +193,10 @@
         box.appendChild(el('p', 'submission-success__label', 'Your reference number'));
         box.appendChild(el('p', 'submission-success__ref', j.ref));
         box.appendChild(el('p', 'submission-success__help', 'Write it down or take a screenshot of this page: you need it to check the status.'));
+        var download = el('button', 'btn btn--secondary submission-success__copy', 'Download a copy');
+        download.type = 'button';
+        download.addEventListener('click', function () { printCopy(j); });
+        box.appendChild(download);
         box.appendChild(el('h4', 'submission-success__next', 'What happens next'));
         var steps = el('ol', 'submission-success__steps');
         steps.appendChild(el('li', '', 'The school checks the application. Check the status page with your reference number to see if it is approved, or why it is not.'));

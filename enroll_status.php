@@ -202,7 +202,8 @@ if ($statusResult) {
 <body>
   <header class="site-header">
     <div class="site-header__inner">
-      <a href="/"><img src="/assets/images/seal-216.webp" width="108" height="108" alt=""> Batu-Batu National High School</a>
+      <a href="/" class="site-header__seal"><img src="/assets/images/seal-216.webp" width="108" height="108" alt="Batu-Batu National High School, home"></a>
+      <a href="/enroll" class="site-header__brand">Enroll Now!</a>
     </div>
   </header>
   <main class="wrap" id="main">

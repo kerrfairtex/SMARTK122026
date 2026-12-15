@@ -33,20 +33,35 @@ h1 {
 h2 { margin: 0 0 var(--space-3); font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; }
 p { margin: 0 0 var(--space-3); text-wrap: pretty; }
 
-/* Header band: the school's seal and name, linking home. */
-.site-header { background: var(--teal-band); color: var(--sand); }
-.site-header__inner { width: min(100% - 2rem, 60rem); margin-inline: auto; }
-.site-header a {
+/* Header band: the same as the home page (public/index.php .top-nav). */
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--teal-band);
+    color: var(--sand);
+    border-bottom: 1px solid rgba(237, 230, 214, 0.15);
+}
+.site-header__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    width: min(100% - 2rem, 68rem);
+    margin-inline: auto;
+    padding: var(--space-2) 0;
+}
+.site-header__seal { display: inline-flex; flex: none; }
+.site-header__seal img { width: 108px; height: 108px; border-radius: 50%; }
+.site-header__brand {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    min-height: 56px;
-    padding: var(--space-2) 0;
+    min-height: 44px;
     color: inherit;
+    font-size: 1.125rem;
     font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
 }
-.site-header img { width: 108px; height: 108px; border-radius: 50%; }
 .site-header :focus-visible { outline-color: var(--gold); box-shadow: none; }
 
 .wrap { flex: 1; width: min(100% - 2rem, 48rem); margin: 0 auto; padding: var(--space-4) 0; }
